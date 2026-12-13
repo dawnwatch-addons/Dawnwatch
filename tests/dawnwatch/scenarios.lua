@@ -514,7 +514,7 @@ scenario("field paths: guild review, shared points, uniforms and class theme", f
 end)
 
 
-scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn Rider credit", function(sim, check)
+scenario("patrol presets: independent PvE routes and Overlord reports", function(sim, check)
 	local A, B, C = Guild(sim)
 	for _, client in ipairs({ A, B, C }) do
 		local officers = client.ns.Officers
@@ -527,36 +527,8 @@ scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn 
 		if route.starter then starterCount = starterCount + 1 end
 		check(#route.stops == 3 and route.instructions ~= nil, route.title .. " has three stops and orders")
 	end
-	check(#routes.list == 15 and starterCount == 5, "five starter and ten Dawn Path presets")
-	local function Zone(id, x, options)
-		options = options or {}
-		return { id = id, name = id, center = {x, 50}, status = options.status or "available",
-			owner = options.owner, updatedAt = options.updatedAt or 0,
-			_loginSyncUnconfirmed = options.unconfirmed, blocked = options.blocked }
-	end
-	local nearby = {
-		Zone("horde-close", 26, { owner = "Horde" }),
-		Zone("alliance-close", 28, { owner = "Alliance" }),
-		Zone("unknown-close", 25, { owner = "Unknown" }),
-		Zone("unsynced-close", 26, { unconfirmed = true }),
-		Zone("locked-close", 27, { status = "locked" }),
-		Zone("active-close", 27, { status = "in_progress", updatedAt = A.ns.Now() }),
-		Zone("blocked-close", 29, { blocked = true }),
-		Zone("neutral-far", 62),
-		Zone("neutral-near", 30),
-	}
-	A.env.Overlord = { Version = "2.8.6", IsInitialized = true,
-		Fronts = { Order = {"nearby", "remote"}, Registry = {
-			nearby = { mapName = "Nearby front", zones = nearby },
-			remote = { mapName = "Remote front", zones = {Zone("other-continent", 26)} },
-		}, GetMapID = function(_, id) return id == "nearby" and 1444 or 1429 end },
-		Zones = { IsZoneAttackable = function(_, zone) return not zone.blocked end } }
-	A.ns.Geo.Yards = function(site, objective)
-		if objective.map ~= 1429 then return math.abs(objective.x - site.x) * 1000 end
-	end
-	local closest = A.ns.Overlord.ClosestNeutral(routes.byId.solarsal.stops[3])
-	check(closest and closest.id == "neutral-near", "uses the closest eligible neutral even without recent activity")
-	check(not A.ns.Overlord.Get("unknown-close").neutral, "unknown ownership does not qualify as neutral")
+	check(#routes.list == 15 and starterCount == 5, "five starter and ten Kalimdor PvE presets")
+	check(A.env.Overlord == nil, "the publishing client has no Overlord addon")
 	local function Publish(key, confirmed)
 		local route = routes.byId[key]
 		local rally = route.stops[1]
@@ -585,7 +557,7 @@ scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn 
 	check(not Publish("wyrmbog", false), "other route drafts also need confirmation")
 	A:slash("/dw patrols")
 	A:click("Start Patrol")
-	check(A:button("Starter Patrols  v") ~= nil and A:button("Kalimdor / Dawn Path  v") ~= nil, "Start Patrol separates Starter Patrols from Dawn Path")
+	check(A:button("Starter Patrols  v") ~= nil and A:button("Kalimdor PvE Patrols  v") ~= nil, "Start Patrol separates Starter Patrols from Kalimdor PvE Patrols")
 	A:click("Starter Patrols  v")
 	A:click("Candles Out")
 	check(A:box("patrol-title"):GetText() == "Candles Out", "choosing a route fills the form")
@@ -597,7 +569,7 @@ scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn 
 		local campaign = member.Get(id)
 		check(campaign and campaign.preset == key and member.Accept(id), "guildmate receives and joins " .. key)
 		local stops = member.Stops(campaign)
-		check(#stops == (routes.byId[key].starter and 3 or 4), "all route stops synchronize")
+		check(#stops == 3 and campaign.kind == "pve" and campaign.objectiveId == "", "the route has three PvE stops and no Overlord objective")
 		local expectedPoints = ({ candles = 5, solarsal = 20, jaedenar = 20 })[key]
 		check(campaign.standing == expectedPoints, key .. " uses the preset tier even with a level one entry floor")
 		B.openMapByGame(stops[1].map)
@@ -620,12 +592,11 @@ scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn 
 	check(qualifying == 0 and starter == 1, "starter is participation but never Dawn Rider credit")
 	Run("solarsal")
 	Run("solarsal")
-	check(C.ns.Patrols.PromotionCredit(B.ns.Me()) == 1, "two runs of one preset count once")
+	check(C.ns.Patrols.PromotionCredit(B.ns.Me()) == 0, "Kalimdor PvE presets give no Overlord promotion credit")
 	Run("jaedenar")
-	check(C.ns.Patrols.PromotionCredit(B.ns.Me()) == 2, "a second distinct Overlord preset counts")
 	local leader = C.ns.Patrols.Leaderboard()[1]
-	check(leader and leader.points == 65 and leader.crimson == 35 and leader.dawn == 30,
-		"starter and mixed patrol points synchronize to the leaderboard")
+	check(leader and leader.points == 65 and leader.crimson == 65 and leader.dawn == 0,
+		"all presets award Crimson Points")
 	check(member.Get(mixed).mixed and member.Accept(mixed), "custom mixed orders travel to guildmates")
 	check(not member.Submit(""), "mixed patrol reports must describe both legs")
 	check(member.Submit("Cleared both creature packs and helped scout the PvP objective."), "member submits both legs for review")
@@ -635,9 +606,9 @@ scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn 
 	sim.advance(75)
 	local standings = C.ns.Patrols
 	local personal = standings.Standing(B.ns.Me())
-	check(personal.points == 90 and personal.crimson == 47 and personal.dawn == 43,
+	check(personal.points == 90 and personal.crimson == 77 and personal.dawn == 13,
 		"the odd mixed reward awards 12 Crimson and 13 Dawn")
-	check(standings.Leaderboard("crimson")[1].crimson == 47 and standings.Leaderboard("dawn")[1].dawn == 43,
+	check(standings.Leaderboard("crimson")[1].crimson == 77 and standings.Leaderboard("dawn")[1].dawn == 13,
 		"both leaderboard rankings expose their own totals")
 	local saved = standings.decisions:Get(mixedClaim.id).fields
 	check(saved.crimson == 12 and saved.dawn == 13, "the split is persisted with the approval")
@@ -646,17 +617,42 @@ scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn 
 	check(restored and restored.crimson == 12 and restored.dawn == 13, "the approval split survives the wire format")
 	local older = standings.decisions:Get(mixedClaim.id).fields
 	older.crimson, older.dawn = nil, nil
-	check(standings.Standing(B.ns.Me()).dawn == 43, "older approvals derive their split from the assignment")
+	check(standings.Standing(B.ns.Me()).dawn == 13, "older approvals derive their split from the assignment")
 	older.crimson, older.dawn = 12, 13
 	B:slash("/dw leaderboard")
 	B:click("Total points  v")
 	B:click("Dawn Points")
 	check(B:button("Dawn Points  v") ~= nil, "members can switch the leaderboard to Dawn Points")
+	B:slash("/dw overlordreport")
+	check(B:button("Submit Overlord Report") ~= nil, "the standalone report opens from its command")
+	check(not member.ReportOverlord("Arathi Highlands", "", "Captured with the guild."), "blank objective is refused")
+	check(member.ReportOverlord("Arathi Highlands", "Stone Circle", "Helped capture and hold it with the guild."),
+		"a member can report completed Overlord participation without the addon installed")
+	check(not member.ReportOverlord("arathi highlands", "stone circle", "Captured with the guild."),
+		"case variations cannot create a duplicate pending claim")
+	check(member.ReportOverlord("Arathi Highlands", "Farm", "Helped secure the farm after the fight."),
+		"another objective can be reported on the same day")
+	sim.advance(75)
+	check(standings.Standing(B.ns.Me()).dawn == 13, "pending reports do not award points")
+	local reports = patrol.Claims(true)
+	check(#reports == 2 and reports[1].standalone and reports[2].standalone, "officers receive both standalone reports")
+	for _, report in ipairs(reports) do
+		check(patrol.Decide(report.id, true, "Verified with the group."), "officer approves the Overlord report")
+	end
+	sim.advance(75)
+	check(not member.ReportOverlord("Arathi Highlands", "Stone Circle", "Captured with the guild."),
+		"an approved objective cannot pay twice on the same day")
+	personal = standings.Standing(B.ns.Me())
+	check(personal.crimson == 77 and personal.dawn == 63, "both approved objectives award 25 Dawn Points apiece")
 	local state, message = C.ns.Paths.Check("O", B.ns.Me())
-	check(state == "yes" and message == "2 of 2 qualifying patrols approved", "Paths shows the two-run requirement")
-	table.remove(nearby)
-	table.remove(nearby)
-	check(not Publish("hive-relay", true), "no reachable neutral objective blocks Dawn Path publication")
+	check(state == "yes" and message == "2 of 2 Overlord objectives approved", "Paths counts distinct approved Overlord objectives")
+	local route = routes.byId["hive-relay"]
+	local legacy = patrol.Get(high)
+	legacy.kind, legacy.preset, legacy.objectiveId, legacy.objectiveName = "overlord", route.id, "old-objective", "Old Objective"
+	legacy.rallyMap, legacy.rallyX, legacy.rallyY = route.map, route.stops[1].x, route.stops[1].y
+	legacy.created, legacy.expires = A.ns.Now(), A.ns.Now() + 3600
+	local oldId = patrol.campaigns:Write(nil, legacy)
+	check(oldId and patrol.Get(oldId).retired and not patrol.Get(oldId).active, "previously published Overlord presets are archived")
 end)
 
 return scenarios

@@ -41,8 +41,8 @@ local function ShowReport(item)
     local assignment = Patrols.Get(item.campaign)
     local lines = {
         item.name .. " | " .. item.title,
-        assignment and Patrols.PointText(Patrols.PointSplit(assignment)) or (item.standing .. " total points"),
-        assignment and Patrols.Goal(assignment) or "Waiting for assignment synchronization.",
+        item.standalone and Patrols.PointText(0, item.standing) or (assignment and Patrols.PointText(Patrols.PointSplit(assignment)) or (item.standing .. " total points")),
+        item.standalone and ("Overlord objective in " .. item.zone) or (assignment and Patrols.Goal(assignment) or "Waiting for assignment synchronization."),
         assignment and assignment.note or "",
         item.evidence,
         item.note,
@@ -87,6 +87,35 @@ local function BuildReviews(page)
     reports.onSelect = ShowReport
 end
 
+local function BuildOverlord(page)
+    local help = Kit.Text(page, 12, "text")
+    help:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -4)
+    help:SetPoint("TOPRIGHT", page, "TOPRIGHT", -4, -4)
+    help:SetHeight(38)
+    help:SetWordWrap(true)
+    help:SetText(("Report an Overlord objective you completed. An officer can approve it for %d Dawn Points."):format(Patrols.OVERLORD_REPORT_POINTS))
+    local zone = Kit.Edit(page, 280, 24, "overlord-report-zone", "Zone name", 36)
+    zone:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -50)
+    local objective = Kit.Edit(page, 280, 24, "overlord-report-objective", "Overlord objective name", 40)
+    objective:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -86)
+    local contribution = Kit.Edit(page, ns.Hub.PAGE_WIDTH - 16, 26, "overlord-report-contribution",
+        "What did you complete and how did you contribute?", 280)
+    Kit.Stretch(contribution, page, 4, 122, 12, nil)
+    local submit = Kit.Button(page, "Submit Overlord Report", 174, 26, "gold")
+    submit:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -162)
+    local status = Kit.Text(page, 12, "goldHi")
+    status:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -202)
+    status:SetPoint("RIGHT", page, "RIGHT", -12, 0)
+    status:SetWordWrap(true)
+    submit:SetScript("OnClick", function()
+        local ok, message = Patrols.ReportOverlord(zone:GetText(), objective:GetText(), contribution:GetText())
+        status:SetText(message)
+        if ok then zone:SetText(""); objective:SetText(""); contribution:SetText("") end
+    end)
+end
+
+ns.Hub.AddTab({ key = "overlordreport", title = "Overlord Reports", section = "rally", order = 2.55,
+    about = "Report Overlord objectives you completed to earn Dawn Points after officer review.", build = BuildOverlord })
 ns.Hub.AddTab({ key = "leaderboard", title = "Guild Leaderboard", section = "rally", order = 2.6,
     about = "Guild members ranked by approved patrol and campaign points.",
     build = BuildStandings, refresh = DrawStandings })

@@ -10,7 +10,7 @@ local HELP = {
 	"/dw rally - call the guild for backup (a draft; nothing is sent until you confirm)",
 	"/dw find <words> - find a page by its name, its old name or what it holds",
 	"/dw muster (or calls) - the board of calls and who rides",
-	"/dw patrols, leaderboard, uniforms - field assignments, guild points and cosmetic sets",
+	"/dw patrols, overlordreport, leaderboard, uniforms - field assignments, guild points and cosmetic sets",
 	"/dw secure - mark your own call secured",
 	"/dw home; character: guide, gear, attunements, wishlist, achievements, profile - open that page",
 	"/dw chat; guild (Members): roster, news, nearby, activity, makeup, invites; board, polls, needs",

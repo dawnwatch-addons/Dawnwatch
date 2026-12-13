@@ -23,11 +23,11 @@ local presets = {
     { "hive-relay", "Hive Relay", 1451, "Silithus", 57, 60, "Cenarion Hold", 52, 38, "Hive'Regal entrance", 58, 77, "Outside Hive'Regal", 57, 74,
       "Clear the entrance pack, then rotate a scout into the hive while the group secures the exit. Regroup after the scout returns." },
     { "wyrmbog", "Wyrmbog Watch", 1445, "Dustwallow Marsh", 40, 46, "Theramore", 67, 50, "Wyrmbog outside Onyxia's Lair", 53, 76, "Wyrmbog regroup", 54, 73,
-      "Defeat two designated dragonkin outside the lair. Regroup before the Overlord leg." },
+      "Defeat two designated dragonkin outside the lair. Regroup outside the approach." },
     { "chasm", "Into the Chasm", 1446, "Tanaris", 45, 50, "Gadgetzan", 52, 28, "Gaping Chasm hive", 55, 70, "Gaping Chasm entrance", 55, 67,
       "Clear a designated silithid pack in the hive and regroup at the entrance." },
     { "salt-flats", "Salt Flats Sweep", 1441, "Thousand Needles", 30, 36, "Mirage Raceway", 78, 77, "Shimmering Flats basilisk sweep", 82, 67, "Raceway regroup", 78, 77,
-      "Clear designated basilisks. Cross the exposed flats together before moving to the Overlord objective." },
+      "Clear designated basilisks. Cross the exposed flats together and regroup at the raceway." },
     { "crater", "Crater Detour", 1449, "Un'Goro Crater", 50, 56, "Marshal's Refuge", 45, 8, "Fire Plume Ridge or creature detour", 49, 45, "North of Fire Plume Ridge", 49, 37,
       "Choose a ridge checkpoint or complete the leader's designated creature detour. Report the leg taken before regrouping." },
 }

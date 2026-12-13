@@ -13,6 +13,7 @@ Patrols.VICTIM_COOLDOWN = 10 * 60
 local TYPES = { patrol = true, pvp = true, overlord = true, pve = true, gold = true }
 local REPORTED = { pve = true, gold = true }
 local PRESETS = ns.PatrolPresets.byId
+Patrols.OVERLORD_REPORT_POINTS = 25
 
 -- Reward the route's suggested level or a custom patrol's minimum level.
 function Patrols.PointsForLevel(level)
@@ -27,7 +28,7 @@ end
 function Patrols.PointSplit(campaign)
     local total = campaign.standing
     local route = PRESETS[campaign.preset]
-    if campaign.mixed or (route and not route.starter) then
+    if campaign.mixed or (route and campaign.kind == "overlord") then
         local crimson = math.floor(total / 2)
         return crimson, total - crimson
     end
@@ -44,7 +45,7 @@ function Patrols.Stops(campaign)
     if not route then return {} end
     local stops = U.Copy(route.stops)
     stops[1].map, stops[1].x, stops[1].y = campaign.rallyMap, campaign.rallyX, campaign.rallyY
-    if not route.starter then
+    if campaign.kind == "overlord" then
         stops[4] = { title = campaign.objectiveName, map = campaign.map, x = campaign.x, y = campaign.y }
     end
     return stops
@@ -105,6 +106,15 @@ end
 local function SoundId(id)
     return type(id) == "string" and P.ParseId(id) ~= nil
 end
+-- Standalone reports use the objective and the server day for one credit per member.
+local function OverlordReportId(objective, at)
+    local day = math.floor(at / 86400) * 86400
+    return P.MakeId("Overlord", day, U.TextNumber(objective))
+end
+local function IsOverlordReport(id)
+    local owner, day = P.ParseId(id)
+    return owner == "Overlord" and day > 0 and day % 86400 == 0
+end
 local function Key(name, campaign)
     return P.MakeId(name, 0, U.TextNumber(campaign))
 end
@@ -145,12 +155,12 @@ local function DecodeCampaign(text)
     local key = Sheets.Text(r.preset, 24)
     if key ~= "" then
         local route = PRESETS[key]
-        if not route or f.kind ~= (route.starter and "pve" or "overlord") then return nil end
+        if not route or (f.kind ~= "pve" and (route.starter or f.kind ~= "overlord")) then return nil end
         local map, x, y = Sheets.Num(r.rm,1,999999), Sheets.Num(r.rx,0,1000000), Sheets.Num(r.ry,0,1000000)
         if map~=route.map or not x or not y or (x==0 and y==0) then return nil end
         f.preset, f.rallyMap, f.rallyX, f.rallyY = key, map, x/1000000, y/1000000
         f.objectiveName = Sheets.Text(r.objective, 100)
-        if not route.starter and f.objectiveName == "" then return nil end
+        if f.kind == "overlord" and f.objectiveName == "" then return nil end
     end
     return f
 end
@@ -167,9 +177,15 @@ local function DecodeClaim(text)
     f.map,f.progress,f.target,f.standing=Sheets.Num(r.m,1,999999),Sheets.Num(r.p,0,100),Sheets.Num(r.q,1,100),Sheets.Num(r.s,1,100)
     f.startedAt,f.submittedAt=Sheets.Num(r.a,1,ns.Now()+240),Sheets.Num(r.b,1,ns.Now()+240)
     local verified=Sheets.Num(r.v,0,1)
-    if not ValidName(f.name) or not SoundId(f.campaign) or not TYPES[f.kind] or f.title=="" or not f.map
+    if not ValidName(f.name) or not SoundId(f.campaign) or not TYPES[f.kind] or f.title==""
         or not f.progress or not f.target or f.progress>f.target or not f.standing or not f.startedAt
         or not f.submittedAt or f.submittedAt<f.startedAt or verified==nil then return nil end
+    if IsOverlordReport(f.campaign) then
+        if f.kind~="overlord" or f.zone=="" or f.objectiveId~=U.Fold(f.zone).."/"..U.Fold(f.title)
+            or #f.note<8 or verified~=0
+            or f.progress~=0 or f.target~=1 or f.standing~=Patrols.OVERLORD_REPORT_POINTS
+            or f.campaign~=OverlordReportId(f.objectiveId,f.startedAt) then return nil end
+    elseif not f.map then return nil end
     local notes = Sheets.List(r.stops, 4, 100)
     f.stopReports = {}
     for index = 1, math.min(4, #notes) do f.stopReports[index] = U.Clean(notes[index], 100) end
@@ -266,6 +282,9 @@ end)
 Harden(decisions,function(f,id,sender,held)
     if not DecisionWriter(sender,held,f,id) then return false end
     if held and held.fields.status=="approved" and EncodeDecision(f)~=EncodeDecision(held.fields) then return false end
+    if IsOverlordReport(f.campaign) and f.status=="approved" then
+        return f.standing==Patrols.OVERLORD_REPORT_POINTS and f.crimson==0 and f.dawn==f.standing
+    end
     local campaign=campaigns:Get(f.campaign)
     if campaign and f.status=="approved" then
         if f.standing~=campaign.fields.standing then return false end
@@ -310,7 +329,8 @@ function Patrols.Get(id)
     if not sheet then return nil end
     local f=Copy(sheet.fields)
     f.id,f.rev=id,sheet.rev
-    f.active=(f.closedAt or 0)==0 and ns.Now()<f.expires
+    f.retired=f.preset ~= nil and f.kind == "overlord"
+    f.active=not f.retired and (f.closedAt or 0)==0 and ns.Now()<f.expires
     return f
 end
 function Patrols.List(includeClosed)
@@ -328,7 +348,7 @@ function Patrols.Create(values)
     local route = PRESETS[values.preset]
     if values.preset and values.preset ~= "" and not route then return nil,"Choose a known route preset." end
     if route and values.confirmed ~= true then return nil,"Confirm the draft pins and creature targets in Forever before publishing." end
-    local kind = route and (route.starter and "pve" or "overlord") or values.kind or "patrol"
+    local kind = route and "pve" or values.kind or "patrol"
     if not TYPES[kind] then return nil,"Choose a valid assignment type." end
     local f={title=U.Clean(values.title or "",60),kind=kind,map=tonumber(values.map),x=tonumber(values.x),y=tonumber(values.y),
         zone=U.Clean(values.zone or "",60),target=tonumber(values.target) or 1,standing=kind=="pvp" and (tonumber(values.standing) or 25) or nil,
@@ -341,18 +361,16 @@ function Patrols.Create(values)
     if route then
         if f.map~=route.map or not ns.Geo.Valid(f.map,f.x,f.y) or (f.x==0 and f.y==0) then return nil,"Set a rally point on the preset zone map." end
         f.preset, f.rallyMap, f.rallyX, f.rallyY = route.id, f.map, f.x, f.y
-        f.zone, f.target = route.zone, 1
+        f.zone, f.target, f.objectiveId = route.zone, 1, ""
         if f.title=="" then f.title=route.title end
         if f.note=="" then f.note=route.instructions end
     end
     if kind=="overlord" then
-        local objective, reason
-        if route then objective, reason = ns.Overlord.ClosestNeutral(route.stops[3])
-        else objective = ns.Overlord.Get(f.objectiveId) end
-        if not objective then return nil,reason or "That Overlord objective is unavailable." end
+        local objective = ns.Overlord.Get(f.objectiveId)
+        if not objective then return nil,"That Overlord objective is unavailable. You can report participation separately." end
         f.objectiveId, f.objectiveName = objective.id, objective.name
         f.map,f.x,f.y=objective.map,objective.x,objective.y
-        if not route then f.zone=objective.frontName or f.zone end
+        f.zone=objective.frontName or f.zone
         if f.title=="" then f.title=U.Clean("Patrol: "..objective.name,60) end
     end
     if kind~="pvp" and not REPORTED[kind] then f.target=1 end
@@ -612,6 +630,7 @@ function Patrols.Submit(note)
     local f=work and Patrols.Get(work.campaign)
     if not work or not f or not Member(ns.Me()) then return false,"Accept an assignment before submitting a report." end
     if work.submitted then return false,"Your report is already waiting for officer review." end
+    if f.retired then return false,"This older route was retired. Clear it and join the PvE version." end
     if ns.Now()>f.expires+7*86400 then return false,"This assignment's report window has expired." end
     note=U.Clean(note or "",280)
     if not CompleteStops(f, work.stopReports) then return false,"Record the outcome at each required stop before submitting." end
@@ -631,12 +650,35 @@ function Patrols.Submit(note)
     Changed()
     return true,"Report sent for officer review. Standing is awarded once an officer approves it."
 end
+function Patrols.ReportOverlord(zone, objective, contribution)
+    local name, now = ns.Me(), ns.Now()
+    if not ns.Guild() or not Member(name) then return false,"Wait for your guild roster to load." end
+    zone, objective = U.Clean(zone or "", 36), U.Clean(objective or "", 40)
+    contribution = U.Clean(contribution or "",280)
+    if zone == "" or objective == "" or #contribution < 8 then
+        return false,"Enter the zone, the Overlord objective name and what you completed."
+    end
+    local objectiveId = U.Fold(zone) .. "/" .. U.Fold(objective)
+    local campaign = OverlordReportId(objectiveId, now)
+    local id = Key(name, campaign)
+    local decision, prior = decisions:Get(id), claims:Get(id)
+    if decision and decision.fields.status == "approved" then return false,"You already earned points for this objective today." end
+    if prior and not DecisionFor(id, prior.rev) then return false,"That objective is already awaiting review." end
+    local written, why = claims:Write(id, {name=name,campaign=campaign,title=objective,kind="overlord",zone=zone,
+        progress=0,target=1,standing=Patrols.OVERLORD_REPORT_POINTS,startedAt=now,submittedAt=now,verified=false,
+        evidence="Member-reported Overlord participation.",note=contribution,objectiveId=objectiveId})
+    if not written then return false,why end
+    Changed()
+    return true,"Overlord objective sent for officer review."
+end
+
 function Patrols.Claims(openOnly)
     local out={}
     for _,sheet in ipairs(claims:List()) do
         local f=Copy(sheet.fields)
         local decision=DecisionFor(sheet.id,sheet.rev)
         f.id,f.rev,f.status=sheet.id,sheet.rev,decision and decision.status or "pending"
+        f.standalone=IsOverlordReport(f.campaign)
         f.reviewedBy,f.reviewedAt,f.reviewNote=decision and decision.reviewedBy,decision and decision.reviewedAt,decision and decision.note
         if not openOnly or not decision then out[#out+1]=f end
     end
@@ -655,6 +697,9 @@ local function Reviewable(id,approve)
     -- the action that requires the current member and complete matching policy.
     if not approve then return claim,nil,f end
     if not Member(claim.fields.name) then return nil,"That guild member is no longer available." end
+    if IsOverlordReport(claim.fields.campaign) then
+        return claim,nil,{id=claim.fields.campaign,title=claim.fields.title,kind="overlord",standing=Patrols.OVERLORD_REPORT_POINTS}
+    end
     if not f then return nil,"Wait for the assignment to synchronize before reviewing its report." end
     local report=claim.fields
     if report.startedAt<f.created or report.startedAt>=f.expires or report.submittedAt>f.expires+7*86400
@@ -707,7 +752,7 @@ function Patrols.Standing(name)
     for _,claim in ipairs(Patrols.Claims(true)) do if claim.name==name then out.pending=out.pending+1 end end
     return out
 end
--- Count published preset identities, so reruns and renamed copies cannot satisfy both patrols.
+-- Count distinct approved Overlord objectives for Dawn Rider, including older Overlord patrols.
 function Patrols.PromotionCredit(name)
     local distinct, qualifying, starter = {}, 0, 0
     for _, sheet in ipairs(decisions:List()) do
@@ -716,10 +761,18 @@ function Patrols.PromotionCredit(name)
             local campaign = Patrols.Get(award.campaign)
             local route = campaign and PRESETS[campaign.preset]
             local claim = claims:Get(sheet.id)
-            if route and claim and claim.rev == award.claimRev and CompleteStops(campaign, claim.fields.stopReports) then
-                if route.starter then starter = starter + 1
-                elseif campaign.objectiveId ~= "" and claim.fields.objectiveId == campaign.objectiveId and not distinct[route.id] then
-                    distinct[route.id], qualifying = true, qualifying + 1
+            if claim and claim.rev == award.claimRev then
+                local objective
+                if IsOverlordReport(award.campaign) then
+                    objective = claim.fields.objectiveId
+                elseif campaign and campaign.kind == "overlord" and campaign.objectiveId ~= ""
+                    and claim.fields.objectiveId == campaign.objectiveId and CompleteStops(campaign, claim.fields.stopReports) then
+                    objective = campaign.objectiveId
+                elseif route and route.starter and CompleteStops(campaign, claim.fields.stopReports) then
+                    starter = starter + 1
+                end
+                if objective and not distinct[objective] then
+                    distinct[objective], qualifying = true, qualifying + 1
                 end
             end
         end

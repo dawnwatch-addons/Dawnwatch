@@ -35,7 +35,7 @@ Paths.CRITERIA = {
 	R = { name = "Raid ready, in an officer's word", short = "raid ready", officer = true },
 	L = { name = "Level " .. Config.MAX_LEVEL, short = "level " .. Config.MAX_LEVEL },
 	P = { name = "PvP as their main interest", short = "PvP first" },
-	O = { name = "Dawn Path patrols", short = "two distinct approved Overlord patrols" },
+	O = { name = "Overlord objectives", short = "two distinct approved Overlord objectives" },
 }
 
 -- Crimson Dawn's ranks, lowest first, and its standard steps (the guide of 2026-12-08). Words about a rank name
@@ -680,7 +680,7 @@ function Paths.Check(letter, name, qualifyingPatrols)
 		return "no", level > 0 and ("level " .. level) or "level not known"
 	elseif letter == "O" then
 		local count = qualifyingPatrols or (ns.Patrols and ns.Patrols.PromotionCredit(name)) or 0
-		return count >= 2 and "yes" or "no", math.min(count, 2) .. " of 2 qualifying patrols approved"
+		return count >= 2 and "yes" or "no", math.min(count, 2) .. " of 2 Overlord objectives approved"
 	elseif letter == "P" then
 		local profile = ns.Roster.Profile(name)
 		if type(profile) == "table" and profile.pvpmain then return "yes", "says so on My Profile" end

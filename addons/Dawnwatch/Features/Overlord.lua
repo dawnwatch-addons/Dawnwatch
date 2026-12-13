@@ -120,22 +120,6 @@ function Overlord.Objectives()
 	return result, #result == 0 and "Overlord has no readable objective destinations yet." or nil
 end
 
--- Select using the current provider snapshot, measured from the route's regroup stop.
-function Overlord.ClosestNeutral(site)
-	local rows, why = Overlord.Objectives()
-	local closest, distance
-	for _, objective in ipairs(rows) do
-		if objective.synchronized and objective.neutral and objective.status == "available" and objective.attackable then
-			local yards = ns.Geo.Yards(site, objective)
-			if yards and (not distance or yards < distance or (yards == distance and objective.id < closest.id)) then
-				closest, distance = objective, yards
-			end
-		end
-	end
-	if not closest then return nil, why or "No reachable neutral Overlord objective is available to attack." end
-	return closest, nil, distance
-end
-
 function Overlord.Get(id)
 	if not ID(id) then return nil end
 	for _, objective in ipairs(Overlord.Objectives()) do if objective.id == id then return objective end end

@@ -10,7 +10,7 @@ local availableButton, mineButton, publishButton, reviewButton
 local fields, objectiveChoice, objectiveInfo = {}, nil, nil
 local mode, selected, objectiveId = "available", nil, ""
 local objectives = {}
-local presetId, starterChoice, dawnChoice, confirmed = "", nil, nil, nil
+local presetId, starterChoice, kalimdorChoice, confirmed = "", nil, nil, nil
 local stopChoice, stopNote, saveStop, stopCampaign
 local pointsPreview, mixedCheck
 local presets = ns.PatrolPresets
@@ -119,7 +119,9 @@ local function DrawMine()
         lines[#lines + 1] = ns.Patrols.Goal(own.campaign) .. " | " .. Patrols.PointText(Patrols.PointSplit(own.campaign)) .. " on approval"
         lines[#lines + 1] = own.evidence
         lines[#lines + 1] = ns.Patrols.TrackingStatus()
-        if own.state == "denied" then
+        if own.campaign.retired and not own.submitted then
+            lines[#lines + 1] = "This old route is retired. Clear it and join the PvE preset when published."
+        elseif own.state == "denied" then
             lines[#lines + 1] = "The report was denied. Clear this assignment and accept it again to provide new evidence."
         elseif own.state == "submitted" then
             lines[#lines + 1] = "Your report is in Officers > Field Reviews. You can accept another assignment while it is reviewed."
@@ -156,7 +158,7 @@ local function DrawMine()
     stopNote:SetShown(reporting)
     saveStop:SetShown(reporting)
     mineBody:SetText(table.concat(lines, "\n\n"))
-    submitReport:SetOn(own ~= nil and not own.submitted and own.state ~= "approved")
+    submitReport:SetOn(own ~= nil and not own.campaign.retired and not own.submitted and own.state ~= "approved")
     clearAssignment:SetOn(own ~= nil)
     mineNavigate:SetLabel(#stops > 0 and "Open selected stop" or "Navigate to assignment")
     mineNavigate:SetOn(own ~= nil)
@@ -220,12 +222,7 @@ DrawPublish = function()
             if index == 1 then x, y = tonumber(fields.x:GetText()) or x, tonumber(fields.y:GetText()) or y end
             lines[#lines + 1] = ("%d. %s (%.1f, %.1f)"):format(index, stop.title, x, y)
         end
-        if not route.starter then
-            local nearest, reason, yards = ns.Overlord.ClosestNeutral(route.stops[3])
-            lines[#lines + 1] = nearest and ("4. " .. nearest.name .. " (about " .. math.floor(yards) .. " yards from regroup)")
-                or reason
-            lines[#lines + 1] = "Dawnwatch checks again at publication and assigns the closest neutral objective that can be attacked."
-        else
+        if route.starter then
             lines[#lines + 1] = ("Suggested levels %d-%d. Initiates can scout, escort or write the report. Guardsmen can lead with a mentor."):format(route.minLevel, route.maxLevel)
         end
         objectiveInfo:SetText(table.concat(lines, "\n\n"))
@@ -359,7 +356,7 @@ local function BuildPublish(width)
         mixedCheck:Set(false)
         if presetId ~= "" then
             presetId = ""
-            starterChoice:Set(""); dawnChoice:Set(""); confirmed:Set(false)
+            starterChoice:Set(""); kalimdorChoice:Set(""); confirmed:Set(false)
         end
         if kind == "overlord" then RefreshObjectives() else DrawPublish() end
     end)
@@ -416,9 +413,9 @@ local function BuildPublish(width)
     Kit.Stretch(help, publishPage, 390, 0, 0, 0)
     Text(help, "Patrol orders", 12, 12, width - 414, 22, 16, "goldHi")
     local starterOptions = {{"", "Starter Patrols"}}
-    local dawnOptions = {{"", "Kalimdor / Dawn Path"}}
+    local kalimdorOptions = {{"", "Kalimdor PvE Patrols"}}
     for _, route in ipairs(presets.list) do
-        local options = route.starter and starterOptions or dawnOptions
+        local options = route.starter and starterOptions or kalimdorOptions
         options[#options + 1] = {route.id, route.title}
     end
     local function Pick(key)
@@ -427,11 +424,11 @@ local function BuildPublish(width)
         mixedCheck:Set(false)
         local route = presets.byId[key]
         starterChoice:Set(route and route.starter and key or "")
-        dawnChoice:Set(route and not route.starter and key or "")
+        kalimdorChoice:Set(route and not route.starter and key or "")
         if route then
             local rally = route.stops[1]
             fields.title:SetText(route.title)
-            fields.kind:Set(route.starter and "pve" or "overlord")
+            fields.kind:Set("pve")
             fields.map:SetText(tostring(rally.map))
             fields.x:SetText(tostring(rally.x * 100)); fields.y:SetText(tostring(rally.y * 100))
             fields.zone:SetText(route.zone)
@@ -444,11 +441,11 @@ local function BuildPublish(width)
     end
     starterChoice = Kit.Choice(help, width - 414, starterOptions, Pick)
     starterChoice:SetPoint("TOPLEFT", help, "TOPLEFT", 12, -42)
-    dawnChoice = Kit.Choice(help, width - 414, dawnOptions, Pick)
-    dawnChoice:SetPoint("TOPLEFT", help, "TOPLEFT", 12, -70)
+    kalimdorChoice = Kit.Choice(help, width - 414, kalimdorOptions, Pick)
+    kalimdorChoice:SetPoint("TOPLEFT", help, "TOPLEFT", 12, -70)
     confirmed = Kit.Check(help, "Confirmed in Forever", nil)
     confirmed:SetPoint("TOPLEFT", help, "TOPLEFT", 12, -102)
-    Kit.Tip(confirmed, "Confirmed in Forever", "Check the rally, creature targets and regroup pin in the client. For Dawn Path, check the current proposed Overlord leg too.")
+    Kit.Tip(confirmed, "Confirmed in Forever", "Check the rally, creature targets and regroup pin in the client.")
     objectiveInfo = Kit.ReadText(help, 12, 128, 12, 12, 11, "text")
     for _, key in ipairs({"map", "x", "y"}) do
         fields[key].dwOnChange = function(_, userInput)
@@ -467,7 +464,11 @@ local function Build(frame)
     mineButton:SetScript("OnClick", function() mode = "mine"; Draw() end)
     publishButton = Kit.Button(page, "Start Patrol", 164, 28, "plain")
     publishButton:SetPoint("LEFT", mineButton, "RIGHT", 8, 0)
-    publishButton:SetScript("OnClick", function() if Officer() then mode = "publish"; RefreshObjectives(); Draw() end end)
+    publishButton:SetScript("OnClick", function() if Officer() then
+            mode = "publish"
+            if fields.kind:Get() == "overlord" then RefreshObjectives() end
+            Draw()
+        end end)
     reviewButton = Kit.Button(page, "Officer reviews", 142, 28, "plain")
     reviewButton:SetPoint("LEFT", publishButton, "RIGHT", 8, 0)
     reviewButton:SetScript("OnClick", function() if Officer() then ns.Hub.Open("fieldreviews") end end)
@@ -482,7 +483,7 @@ local function Build(frame)
     status = Text(page, "", 0, 0, width, 26, 10, "goldHi")
     status:ClearAllPoints()
     status:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
-    RefreshObjectives()
+    DrawPublish()
 end
 ns.Hub.AddTab({key = "patrols", title = "Patrols", section = "rally", order = 2.5,
     build = Build, refresh = Draw,
