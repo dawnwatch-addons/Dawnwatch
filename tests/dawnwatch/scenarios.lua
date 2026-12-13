@@ -472,4 +472,45 @@ scenario("names: the realm's spelling of the player's own name is learned, and a
 	check(A.ns.Me() == "Song Sky", "the spelling is remembered across a reload")
 end)
 
+
+scenario("field paths: guild review, shared points, uniforms and class theme", function(sim, check)
+	local A, B, C = Guild(sim)
+	for _, client in ipairs({ A, B, C }) do
+		local officers = client.ns.Officers
+		officers.IsOfficer = function(name) return name == A.ns.Me() end
+		officers.Am = function() return officers.IsOfficer(client.ns.Me()) end
+	end
+	local officer, member = A.ns.Patrols, B.ns.Patrols
+	local site = A.ns.Geo.Here()
+	local orders = { title = "Crimson farming", kind = "gold", map = site.map, x = site.x, y = site.y,
+		target = 12, standing = 20, note = "Farm vendorable loot on the southern route." }
+	check(not member.Create(orders), "members cannot publish field assignments")
+	local id, reason = officer.Create(orders)
+	check(id ~= nil, "an officer can publish a gold patrol", reason)
+	sim.advance(65)
+	local received = member.Get(id)
+	check(received and received.kind == "gold" and received.target == 12, "the goal and kind reach a guildmate")
+	check(member.Accept(id), "the guildmate accepts the assignment")
+	check(not member.Submit(""), "gold reports require a completion note")
+	check(member.Submit("Earned 12 gold from loot on the southern route."), "the guildmate reports their gold farm")
+	check(#member.Leaderboard() == 0, "pending reports earn no points")
+	sim.advance(65)
+	local claim = officer.Claims(true)[1]
+	check(claim and not claim.verified, "reported gold is explicitly unverified")
+	if claim then
+		check(officer.Decide(claim.id, true, "Reviewed"), "an officer approves the report")
+		check(not officer.Decide(claim.id, true, "Duplicate"), "approval can only award once")
+	end
+	sim.advance(65)
+	local winner = C.ns.Patrols.Leaderboard()[1]
+	check(winner and winner.name == B.ns.Me() and winner.points == 20 and winner.rank == 1, "the guild sees the approved points")
+	for _, tab in ipairs({ "patrols", "leaderboard", "fieldreviews", "uniforms" }) do
+		check(A.ns.Hub.Open(tab) ~= false, "opens " .. tab)
+	end
+	check(A.ns.UniformData.items[5976] ~= nil, "the uniform catalogue includes the guild tabard")
+	B.ns.Store.Set("look", "class")
+	B:reload()
+	check(B.ns.Kit.classTheme == "WARRIOR", "class style persists and uses the character's class")
+end)
+
 return scenarios

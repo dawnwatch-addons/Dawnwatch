@@ -51,7 +51,7 @@ scenario("look: the picture at the top and the names over it are the player's to
 
 	-- the picture
 	band = hub.banner
-	A:click("Theramore at dawn  v")
+	A:click("Window style default  v")
 	A:click("No picture")
 	check(A.ns.Store.Setting("bannerArt") == "plain" and not sim.visible(band), "no picture")
 	A:click("No picture  v")

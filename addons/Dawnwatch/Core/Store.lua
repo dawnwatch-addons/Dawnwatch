@@ -61,7 +61,7 @@ function Store.Load()
 	-- Look page, and is kept from then on
 	if type(db.settings) == "table" and db.settings.look ~= nil and db.settings.lookStoneOnce == nil then db.settings.look = "stone" end
 	Fill(db, { settings = ns.DefaultSettings, hub = {}, guilds = {}, diag = {} })
-	if db.settings.look ~= "game" then db.settings.look = "stone" end -- Plain, or anything else, is Dark stone
+	if db.settings.look ~= "game" and db.settings.look ~= "class" and db.settings.look ~= "rogue" then db.settings.look = "stone" end -- Plain, or anything else, is Dark stone
 	db.settings.lookStoneOnce = true
 	Fill(char, { profile = { role = "-", pve = false, pvp = false, rp = false }, recipes = {}, custom = {},
 		watch = { players = {}, deaths = {} }, revs = {} })

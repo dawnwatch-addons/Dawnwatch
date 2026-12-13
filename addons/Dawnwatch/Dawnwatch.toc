@@ -8,7 +8,7 @@
 ## Category: Guild
 ## IconTexture: Interface\AddOns\Dawnwatch\Media\icon
 ## AddonCompartmentFunc: Dawnwatch_OnAddonCompartmentClick
-## OptionalDeps: OpenMap, TrueSpy, KinFolk, Attune, Bagnon, BagBrother, Auctionator, Gargul
+## OptionalDeps: OpenMap, TrueSpy, KinFolk, Attune, Bagnon, BagBrother, Auctionator, Gargul, Overlord
 ## X-Protocol: 1
 ## X-License: MIT (the crest: all rights reserved, see LICENSE-ART.txt)
 
@@ -20,6 +20,7 @@ Core\Store.lua
 Core\Compat.lua
 
 Data\Enchants.lua
+Data\Uniforms.lua
 
 # Guild messaging: the wire format, then the queue that sends and receives it
 Net\Protocol.lua
@@ -65,6 +66,9 @@ Features\Spy.lua
 Features\Welcome.lua
 Features\Invites.lua
 Features\Paths.lua
+Features\Uniforms.lua
+Features\Overlord.lua
+Features\Patrols.lua
 Features\Keys.lua
 Features\API.lua
 Features\Diag.lua
@@ -103,6 +107,9 @@ UI\LootHistoryTab.lua
 UI\AttunementsTab.lua
 UI\GearModel.lua
 UI\GearTab.lua
+UI\UniformsTab.lua
+UI\PatrolsTab.lua
+UI\FieldPointsTab.lua
 UI\GuideTab.lua
 UI\FarmList.lua
 UI\SoundsTab.lua

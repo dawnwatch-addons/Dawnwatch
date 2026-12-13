@@ -200,7 +200,7 @@ local function BuildLook(frame)
 	Choice("scale", "Zoom", Zooms(), "Everything in the window larger or smaller. Hold Ctrl and turn the mouse wheel on the grip in the window's bottom-right corner for a step at a time; drag that grip to give the pages more room.")
 	Choice("textSize", "Text size", { { -1, "Smaller" }, { 0, "Normal" }, { 1, "Larger" }, { 2, "Largest" } },
 		"The letters of every Dawnwatch window, at once. Larger letters need more room: make the window bigger with the grip in its corner.")
-	Choice("look", "Window style", { { "stone", "Dark stone" }, { "game", "Parchment" } },
+	Choice("look", "Window style", { { "stone", "Dark stone" }, { "game", "Parchment" }, { "class", "My class" }, { "rogue", "Rogue" } },
 		"Dark stone: the game's window frame, with the pages on its dark stone. Parchment: the game's frame, with the pages on parchment in dark ink. It changes at the next /reload.")
 	Choice("christmas", "Christmas look", { { "snow", "Snow and Santa's sleigh" }, { "flakes", "Falling snow only" },
 		{ "sleigh", "Santa's sleigh only" }, { "still", "Nothing falling or flying" }, { "off", "Off" } },
@@ -220,8 +220,8 @@ local function BuildLook(frame)
 	y = y - 18
 
 	Heading("The picture at the top")
-	Choice("bannerArt", "Picture", { { "dawn", "Theramore at dawn" }, { "sun", "The crimson sunrise" }, { "plain", "No picture" }, { "own", "My own picture" } },
-		"Theramore at dawn: painted for Dawnwatch. The crimson sunrise: the band of the first versions. My own picture: a file of yours, below.")
+	Choice("bannerArt", "Picture", { { "dawn", "Window style default" }, { "sun", "The crimson sunrise" }, { "plain", "No picture" }, { "own", "My own picture" } },
+		"Window style default shows your class banner with My class, or Theramore at dawn with the standard styles. The crimson sunrise: the band of the first versions. My own picture: a file of yours, below.")
 	Choice("bannerShift", "Show its", { { 0, "Top" }, { 0.25, "Upper part" }, { 0.5, "Middle" }, { 0.75, "Lower part" }, { 1, "Bottom" } },
 		"The band is wider than it is high: of a picture that is taller, this part shows.")
 	Choice("bannerShade", "Darken it", { { 0, "Not at all" }, { 0.2, "A little" }, { 0.4, "More" }, { 0.6, "Much" } },

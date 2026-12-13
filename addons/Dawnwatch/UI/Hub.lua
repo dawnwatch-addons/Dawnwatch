@@ -70,6 +70,7 @@ local SECTIONS = {
 -- may say it itself (`about` in Hub.AddTab) ; a page with neither is caught by the tests.
 local ABOUT = {
 	home = "The guild at a glance, and a box to find who makes something.",
+	patrols = "Crimson Path PvE and gold patrols, Dawn Path Overlord objectives, and completion reports.",
 	muster = "Every open call for backup, who is riding to it, and how long ago.",
 	watch = "Hostile players you targeted, pointed at or saw, and your kill-on-sight list.",
 	roster = "Every guildmate in columns to sort and filter, with a card for the one you pick.",
@@ -438,14 +439,15 @@ local function Dress()
 		dawn:Hide()
 	elseif art == "sun" then
 		Sun()
-	elseif art == "own" then
-		local file = Hub.BannerFile()
+	elseif art == "own" or (art == "dawn" and Kit.classTheme) then
+		local themed = art == "dawn"
+		local file = themed and (Kit.MEDIA .. "banner_" .. Kit.classTheme:lower() .. ".tga") or Hub.BannerFile()
 		if not file or dawn:SetTexture(file) == false or not dawn:GetTexture() then
 			window.bannerLost = file or ""
 			if not Ours() then Sun() end
 		else
 			dawn:SetAllPoints(window.header)
-			local shape, band = tonumber(Store.Setting("bannerShape")) or 8, w / h
+			local shape, band = themed and 8 or (tonumber(Store.Setting("bannerShape")) or 8), w / h
 			if shape <= 0 then
 				dawn:SetTexCoord(0, 1, 0, 1)
 			elseif shape < band then
@@ -470,6 +472,9 @@ end
 -- What the band shows, in words (the Look page and /dw diag).
 function Hub.BannerState()
 	local art = Store.Setting("bannerArt")
+	if art == "dawn" and Kit.classTheme then
+		return window and window.bannerLost and "Class picture unavailable. Showing Theramore." or "Class theme picture."
+	end
 	if art == "own" then
 		local file = Hub.BannerFile()
 		if not file then return "Your own picture: no file given yet, so Theramore at dawn shows." end

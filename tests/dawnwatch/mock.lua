@@ -508,6 +508,10 @@ function Methods:ClearFocus()
 end
 function Methods:HasFocus() return self._client.focus == self end
 function Methods:GetStringWidth() return #(self._text or "") * 6 end
+function Methods:SetScrollChild(child) self._scrollChild = child end
+function Methods:SetVerticalScroll(value) self._verticalScroll = value end
+function Methods:GetVerticalScroll() return self._verticalScroll or 0 end
+function Methods:SetClipsChildren(value) self._clipsChildren = value end
 function Methods:GetStringHeight() return self._font and self._font[2] or 12 end
 function Methods:AddLine(text, r, g, b, wrap)
 	Need(rawtype(text) == "string", "AddLine: text expected, got " .. Type(text))
@@ -896,7 +900,7 @@ local function BuildEnv(client)
 
 	env.CreateFrame = function(kind, name, parent, template)
 		-- a tick box is a button that keeps a tick : clicking it turns the tick before OnClick runs
-		local made = kind == "CheckButton" and "Button" or kind
+		local made = kind == "CheckButton" and "Button" or (kind == "ScrollFrame" and "Frame" or kind)
 		assert(CREATABLE[made], "CreateFrame: the mock does not make a " .. tostring(kind))
 		assert(parent == nil or IsWidget(parent), "CreateFrame: the parent is not a widget")
 		local applies = {}
