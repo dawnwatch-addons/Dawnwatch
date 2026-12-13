@@ -223,6 +223,22 @@ ns.Config = {
 	SCALES = { 0.7, 0.85, 1.0, 1.15, 1.3, 1.5 },
 }
 
+ns.Config.CLASS_THEMES = {
+	{"druid", "Druid", {.92, .57, .26}},
+	{"hunter", "Hunter", {.54, .71, .32}},
+	{"mage", "Mage", {.38, .76, .88}},
+	{"paladin", "Paladin", {.91, .69, .34}},
+	{"priest", "Priest", {.83, .87, .98}},
+	{"rogue", "Rogue", {.735, .663, .862}},
+	{"shaman", "Shaman", {.35, .53, .94}},
+	{"warlock", "Warlock", {.77, .46, .74}},
+	{"warrior", "Warrior", {.88, .47, .30}},
+}
+ns.Config.CLASS_THEME_BY_STYLE = {}
+for _, theme in ipairs(ns.Config.CLASS_THEMES) do
+	ns.Config.CLASS_THEME_BY_STYLE[theme[1]] = theme
+end
+
 -- What a player can change. Core\Store.lua fills in whatever is missing from the saved settings.
 ns.DefaultSettings = {
 	sound = true,                 -- sounds at all (each kind has its own switch on the Sounds page)

@@ -78,22 +78,18 @@ local STONE = { 0.86, 0.50, 0.48 }
 local MARBLE = { 0.70, 0.46, 0.46 }
 local PLATE = { 0.110, 0.036, 0.042, 0.94 }
 
--- The game's images used by name. Each is named by this build's own interface files (docs\FINDINGS.md).
-local CLASS_ACCENT = {
-	WARRIOR = { .88, .47, .30 }, PALADIN = { .91, .69, .34 }, HUNTER = { .54, .71, .32 },
-	ROGUE = { .735, .663, .862 }, PRIEST = { .83, .87, .98 }, SHAMAN = { .35, .53, .94 },
-	MAGE = { .38, .76, .88 }, WARLOCK = { .77, .46, .74 }, DRUID = { .92, .57, .26 },
-}
 local function Tint(colour, rgb, factor, floor)
 	for channel = 1, 3 do colour[channel] = floor + rgb[channel] * factor end
 end
 
 function Kit.Init()
 	local look = ns.Store.Setting("look")
-	local class = look == "rogue" and "ROGUE" or (look == "class" and ns.MyClass())
-	local accent = CLASS_ACCENT[class]
-	if not accent then return end
-	Kit.classTheme = class
+	local style = look
+	if look == "class" then style = (ns.MyClass() or ""):lower() end
+	local theme = ns.Config.CLASS_THEME_BY_STYLE[style]
+	if not theme then return end
+	local accent = theme[3]
+	Kit.classTheme = style:upper()
 	Tint(C.bg, accent, .075, .014)
 	Tint(C.panel, accent, .135, .021)
 	Tint(C.inset, accent, .055, .014)

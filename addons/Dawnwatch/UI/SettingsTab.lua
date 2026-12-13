@@ -200,8 +200,10 @@ local function BuildLook(frame)
 	Choice("scale", "Zoom", Zooms(), "Everything in the window larger or smaller. Hold Ctrl and turn the mouse wheel on the grip in the window's bottom-right corner for a step at a time; drag that grip to give the pages more room.")
 	Choice("textSize", "Text size", { { -1, "Smaller" }, { 0, "Normal" }, { 1, "Larger" }, { 2, "Largest" } },
 		"The letters of every Dawnwatch window, at once. Larger letters need more room: make the window bigger with the grip in its corner.")
-	Choice("look", "Window style", { { "stone", "Dark stone" }, { "game", "Parchment" }, { "class", "My class" }, { "rogue", "Rogue" } },
-		"Dark stone: the game's window frame, with the pages on its dark stone. Parchment: the game's frame, with the pages on parchment in dark ink. It changes at the next /reload.")
+	local styles = { { "stone", "Dark stone" }, { "game", "Parchment" }, { "class", "My class" } }
+	for _, theme in ipairs(Config.CLASS_THEMES) do styles[#styles + 1] = {theme[1], theme[2]} end
+	Choice("look", "Window style", styles,
+		"Choose any class for its colors and banner, or choose My class to follow your character. The style changes after /reload.")
 	Choice("christmas", "Christmas look", { { "snow", "Snow and Santa's sleigh" }, { "flakes", "Falling snow only" },
 		{ "sleigh", "Santa's sleigh only" }, { "still", "Nothing falling or flying" }, { "off", "Off" } },
 		"From 1 December to 6 January: a garland with lights and bows across the top of the window, a Santa hat on the crest, gifts at its corners, snow falling round it, and Santa's sleigh flying by every 10 to 30 seconds (the game's own reindeer and Great-father Winter). On your screen only. The other choices keep the garland and leave out the snow, the sleigh or both.  /dw christmas, /dw christmas fly")
@@ -221,7 +223,7 @@ local function BuildLook(frame)
 
 	Heading("The picture at the top")
 	Choice("bannerArt", "Picture", { { "dawn", "Window style default" }, { "sun", "The crimson sunrise" }, { "plain", "No picture" }, { "own", "My own picture" } },
-		"Window style default shows your class banner with My class, or Theramore at dawn with the standard styles. The crimson sunrise: the band of the first versions. My own picture: a file of yours, below.")
+		"Window style default shows the selected class banner, or Theramore at dawn with the standard styles. The crimson sunrise: the band of the first versions. My own picture: a file of yours, below.")
 	Choice("bannerShift", "Show its", { { 0, "Top" }, { 0.25, "Upper part" }, { 0.5, "Middle" }, { 0.75, "Lower part" }, { 1, "Bottom" } },
 		"The band is wider than it is high: of a picture that is taller, this part shows.")
 	Choice("bannerShade", "Darken it", { { 0, "Not at all" }, { 0.2, "A little" }, { 0.4, "More" }, { 0.6, "Much" } },

@@ -6,7 +6,7 @@
 - PvE, gathering, gold farming and destination visits award Crimson Points. PvP and Overlord-only assignments award Dawn Points. Custom assignments with both legs divide the total evenly, with any odd point going to Dawn. To publish a custom mixed assignment, select **Includes a PvE leg**, describe it in the orders, and review the member's report on both legs.
 - Rally > Guild Leaderboard (`/dw leaderboard`) displays both balances and ranks current guild characters by total, Crimson or Dawn Points. Each approved assignment pays once per character. Older approved awards are split when their original assignment is available. Equal scores share a rank.
 - Character > Uniforms (`/dw uniforms`) has Scarlet Crusade-inspired cloth, leather, mail and plate proposals with the Guild Tabard, item sources and outfit links. In-game tabard rendering uses the game’s guild design when available. The browser preview may show a generic tabard.
-- Settings > Look > Window style > My class uses the supported character’s palette and banner after `/reload`. Keep Picture on Window style default to show the class banner. Rogue can also be selected explicitly.
+- Settings > Look > Window style offers all nine named class themes and My class, which follows the current character. The palette applies after `/reload`. Keep Picture on Window style default to use the selected theme’s banner.
 
 ## Artwork
 

@@ -473,7 +473,8 @@ end
 function Hub.BannerState()
 	local art = Store.Setting("bannerArt")
 	if art == "dawn" and Kit.classTheme then
-		return window and window.bannerLost and "Class picture unavailable. Showing Theramore." or "Class theme picture."
+		local theme = Config.CLASS_THEME_BY_STYLE[Kit.classTheme:lower()]
+		return window and window.bannerLost and (theme[2] .. " picture unavailable. Showing Theramore.") or (theme[2] .. " theme picture.")
 	end
 	if art == "own" then
 		local file = Hub.BannerFile()
