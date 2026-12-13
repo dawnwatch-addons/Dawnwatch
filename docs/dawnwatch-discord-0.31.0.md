@@ -1,0 +1,4 @@
+**Dawnwatch 0.31.0**: lighter, and a loot history from Gargul
+We plan raids on Discord and hand out loot with **Gargul** now, so the raid tools are gone from Dawnwatch: Raid Nights, Discord Sign-ups, Lineup, Teams, Loot, Loot Master, Loot Rules, Reserves and Points. Events keeps guild events (group runs are gone).
+New: **Raids & Events > Loot History**. Everything Gargul awards in a guild raid is written down and shared with the guild: who got what, in which raid, off spec, soft reserved or disenchanted. Look it up by raid, or by raider and item. The loot master needs Dawnwatch for this (or at least one raider with Dawnwatch and Gargul).
+Dawnwatch also takes much less memory now. The download has two folders, **Dawnwatch** and **Dawnwatch_Data**: put both in your AddOns folder. Then close the game and start it again (a `/reload` is not enough).

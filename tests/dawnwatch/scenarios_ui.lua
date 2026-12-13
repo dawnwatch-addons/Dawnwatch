@@ -1,0 +1,320 @@
+-- Scenarios for the corners of Dawnwatch's windows : menus, tooltips, scrolling, dragging, and the buttons
+-- the other scenarios do not press. Joined to scenarios.lua by run.py.
+
+scenario("windows: menus, tooltips, scrolling and dragging", function(sim, check)
+	local A, B = Guild(sim, 2)
+	A:slash("/dw settings")
+	-- a choice opens a short menu ; picking from it changes the setting
+	A:click("Never  v")
+	check(A:button("Only when players killed me") ~= nil and A:button("Every open-world death") ~= nil, "a choice opens its menu")
+	A:click("Every open-world death")
+	check(A.ns.Store.Setting("deathAsk") == "always" and A:button("Every open-world death  v") ~= nil and A:button("Only when players killed me") == nil, "picking sets the setting and closes the menu")
+	A:click("15 minutes  v")
+	A:click("5 minutes")
+	check(A.ns.Store.Setting("rallyLifetime") == 300, "the lifetime of the player's own calls is chosen the same way")
+	A:slash("/dw look")
+	A:click("100%  v")
+	A:click("115%")
+	check(A.env.DawnwatchHub:GetScale() == 1.15, "and the window's size (on the Look page), at once")
+	A:click("115%  v")
+	A:click("115%  v")
+	check(A:button("85%") == nil, "clicking a choice again closes its menu")
+	A:slash("/dw settings")
+	A:click("Show the banner")
+	A:click("Play the sound")
+	check(A.ns.Store.Setting("banner") == false and A.ns.Store.Setting("sound") == false, "ticks switch settings")
+	A:click("Run Self-Check")
+	check(A:said("self-check"), "Run Self-Check prints the report")
+	A:click("Send Myself a Test Call")
+	check(A.ns.Alert.Shown() == nil and A:said("That was a test call"), "with the banner switched off, a test call only prints its line")
+	A:click("Show the banner")
+
+	-- every tooltip, on every tab
+	local tips = 0
+	A:slash("/dw muster")
+	local counted = false
+	for _, widget in ipairs(A.widgets) do
+		if widget._kind == "FontString" and widget._text == "1" and sim.visible(widget) and widget._parent and rawget(widget._parent, "dwLabel")
+			and widget._parent.dwLabel._text == "Rally" then counted = true end
+	end
+	check(counted, "the Rally section counts the open calls beside its name")
+	for _, tab in ipairs({ "home", "muster", "watch", "roster", "artisans", "board", "camps", "settings" }) do
+		A:slash("/dw " .. tab)
+		tips = tips + A:hoverAll()
+	end
+	A:slash("/dw rally")
+	tips = tips + A:hoverAll()
+	A:slash("/dw camp")
+	tips = tips + A:hoverAll()
+	check(tips >= 30, "every button that has a tooltip shows it without an error", tips)
+
+	-- dragging the window saves the place
+	A.ns.Store.db.hub.x = nil
+	A:drag(A.env.DawnwatchHub)
+	check(A.ns.Store.db.hub.x == 800 * 1.15 - 800, "dragging the window remembers where it was put", A.ns.Store.db.hub.x)
+	A:drag(A.env.DawnwatchDraft)
+	A:drag(A.env.DawnwatchCamp)
+
+	-- a long list scrolls
+	local Watch = A.ns.Watch
+	for index = 1, 40 do
+		A:unit("nameplate" .. index, { name = string.format("Raider %02d", index), class = "ROGUE", level = 30, hostile = true, faction = "Horde" })
+	end
+	sim.advance(1)
+	A:slash("/dw watch")
+	local list
+	for _, widget in ipairs(A.widgets) do
+		if widget._kind == "Frame" and widget._scripts.OnMouseWheel and sim.visible(widget) and rawget(widget, "items") then list = widget end -- (0.35.0 : the watch window scrolls too)
+	end
+	check(list ~= nil and #list.items == 40, "forty enemies are on the Watch list", list and #list.items)
+	local first = list.rows[1].item.entry.name
+	A:wheel(list, -1)
+	check(list.offset == 2 and list.rows[1].item.entry.name ~= first, "the mouse wheel moves through it")
+	A:wheel(list, 5)
+	check(list.offset == 0, "and not past its top")
+	A:wheel(list, -500)
+	check(list.offset == 40 - #list.rows, "nor past its end", list.offset)
+	list.rows[2]._scripts.OnEnter(list.rows[2])
+	list.rows[2]._scripts.OnLeave(list.rows[2])
+	list.rows[2]:Click()
+	check(list:Selected() ~= nil and A:button("Rally Naming Raider") ~= nil, "a click selects the enemy, and the page offers to rally naming them")
+	A:click("Rally Naming Raider")
+	local picked = list:Selected().entry.name
+	check(A.ns.RallyDraft.IsOpen() and A:sees(picked .. " (Rogue 30)"), "Rally Naming opens the draft with that enemy offered")
+	A.ns.RallyDraft.Close()
+	A:click("Forget")
+	check(A.ns.Watch.Get(picked) == nil and #A.ns.Watch.List() == 39, "Forget takes an enemy off the list")
+	check(#A.errors == 0, "none of it raised an error")
+end)
+
+scenario("windows: the draft's other controls, the chat links, and a call that arrives as old news", function(sim, check)
+	local A, B = Guild(sim, 2)
+	A:moveTo(1434, 0.45, 0.61)
+	A:slash("/dw rally")
+	-- a typed name, a count
+	A:type("enemy", "Vrok the Sly")
+	A:click("+")
+	A:click("+")
+	A:click("+")
+	A:click("-")
+	check(A:sees("2"), "the number of enemies is set with plus and minus")
+	A:click("Send to Guild")
+	A:click("Confirm: Call the Guild")
+	sim.advance(1.5)
+	local call = B.ns.Rally.List()[1]
+	check(call.enemy == "Vrok the Sly" and call.count == 2 and call.class == "-", "a typed name travels as the attacker, without a class nobody saw", call.enemy)
+	check(B.ns.Rally.EnemyText(call) == "Vrok the Sly +1", "and reads Vrok the Sly +1", B.ns.Rally.EnemyText(call))
+	-- the chat links
+	B:link("addon:Dawnwatch:aid:1")
+	sim.advance(1.5)
+	check(B:said("You ride to Song Sky's aid.") and #A.ns.Rally.Riders(A.ns.Rally.Get(call.id)) == 1, "the Ride to Aid link in chat rides")
+	B:link("addon:Dawnwatch:muster:1")
+	check(B.ns.Hub.IsOpen() and B.ns.Hub.Current() == "muster", "the Muster link opens the board")
+	B:link("addon:Dawnwatch:map:999")
+	check(B:said("That call is gone."), "a link to a call long gone says so")
+	B:link("addon:SomeOtherAddon:map:1")
+	B:link("item:1234")
+	check(#B.errors == 0, "links that are not Dawnwatch's are left alone")
+	-- too soon to call again : the draft says so and cannot send
+	A:slash("/dw rally")
+	check(A:sees("Update your call") and A:sees("You called a moment ago") and not A:button("Send Update"):IsEnabled(), "right after a call, the draft waits before it can send again")
+	sim.advance(25)
+	check(A:button("Send Update"):IsEnabled(), "and can send an update a little later")
+	-- Area Secured from the draft
+	A:click("Area Secured")
+	sim.advance(1.5)
+	check(B.ns.Rally.State(B.ns.Rally.Get(call.id)) == "secured" and not A.ns.RallyDraft.IsOpen(), "Area Secured in the draft closes the call and the draft")
+	A:slash("/dw secure")
+	check(A:said("You have no open call."), "/dw secure with no open call says so")
+
+	-- held by the game : the draft and the footer say so
+	sim.advance(30)
+	A.lockdown = true
+	A:slash("/dw rally")
+	A:click("Send to Guild")
+	A:click("Confirm: Call the Guild")
+	sim.advance(4)
+	A:slash("/dw rally")
+	check(A:sees("The game is holding guild messages back right now. Your call will go out the moment it may."), "a held call is explained in the draft")
+	check(A:sees("The game is holding guild messages back right now. 1 waiting; they go out by themselves."), "and in the hub's footer")
+	check(A:sees("Held by the game: it goes out the moment it may."), "and beside the call on the Muster board")
+	A.lockdown = false
+	sim.advance(5)
+	check(#B.ns.Rally.List() == 2 and B.ns.Rally.State(B.ns.Rally.List()[1]) == "open", "it goes out when the hold lifts")
+
+	-- old news : a guildmate who logs in three minutes into a call gets it quietly
+	sim.advance(180)
+	local C = sim.client("Mira Vale", { guild = GUILD })
+	sim.advance(25)
+	check(#C.ns.Rally.List() == 1 and C.ns.Alert.Shown() == nil and #C.sounds == 0, "a call already minutes old arrives without banner or sound")
+	check(C:said("Open call, 3 min ago:"), "as a quiet chat line with its age", C.chat[#C.chat])
+	-- expired, on the board
+	sim.advance(15 * 60)
+	C:slash("/dw muster")
+	check(C:sees("EXPIRED") and C:sees("(nobody secured it)."), "an expired call says nobody secured it")
+	-- a test call is ended from the board
+	C:slash("/dw test 1434 25 75")
+	local test = C.ns.Rally.List()[1]
+	check(test.test and math.abs(test.x - 0.25) < 1e-9 and math.abs(test.y - 0.75) < 1e-9, "/dw test <map> <x> <y> puts the made-up call there")
+	C:slash("/dw test 1434 250 75")
+	check(C:said("That is not a place"), "and refuses a place off the map")
+	C:click("Dismiss")
+	check(C:sees("Test Caller") and C:sees("A test. Nothing was sent to the guild."), "the board turns from the expired call to the new one")
+	C:click("Ride to Aid")
+	check(C.ns.Rally.AmRiding(test), "a test call can be answered, on this computer only")
+	C:click("End Test")
+	check(C.ns.Rally.State(test) == "secured", "End Test closes it")
+	C:slash("/dw sound")
+	check(C:said("The sound of an incoming call is on."), "/dw sound alone says how it stands")
+	C.env.Dawnwatch_OnAddonCompartmentClick()
+	check(not C.ns.Hub.IsOpen(), "the game's addon list toggles the hub")
+end)
+
+scenario("windows: the Artisans, Board and Camps tabs, button by button", function(sim, check)
+	local A, B = Guild(sim, 2)
+	sim.items[2840], sim.items[2880] = "Copper Bar", "Weak Flux"
+	A.book = { open = true, id = 164, name = "Blacksmithing", skill = 110, max = 150, recipes = {
+		[2662] = { name = "Copper Chain Pants", mats = { { 2840, 4 } } },
+		[3319] = { name = "Copper Chain Boots", mats = { { 2840, 8 }, { 2880, 2 } } },
+	} }
+	B.book = { open = true, id = 197, name = "Tailoring", skill = 60, max = 75, recipes = { [2963] = { name = "Bolt of Linen Cloth", mats = { { 2589, 2 }, { 990001, 1 } } } } }
+	A:fire("TRADE_SKILL_SHOW")
+	B:fire("TRADE_SKILL_SHOW")
+	sim.advance(45)
+	A:slash("/dw artisans")
+	check(A:sees("1 recipe lists out of date") or A:sees("Fetching 1 recipe lists"), "the page says a guildmate's list is out of date or on its way")
+	sim.advance(15)
+	check(#A.ns.Artisans.Search("") == 3, "both crafters' recipes are in the catalog", #A.ns.Artisans.Search(""))
+	-- the profession filter
+	A:type("recipe-search", "o")
+	check(A:sees("Bolt of Linen Cloth") and A:sees("Copper Chain Pants"), "(a search both recipes match)")
+	A:click("All professions  v")
+	A:click("Tailoring")
+	check(A:sees("Bolt of Linen Cloth") and not A:sees("Copper Chain Pants"), "the profession filter narrows the list")
+	check(A:sees("item 990001"), "a material whose name the game has not loaded yet, and that the recipe list does not know, shows by its number")
+	check(A:sees("Linen Cloth") and not A:sees("item 2589"), "(0.30.0) one the recipe list knows shows by the list's name until the game has it")
+	sim.items[990001], sim.items[2589] = "Mystery Thread", "Leinenstoff"
+	A:fire("GET_ITEM_INFO_RECEIVED", 990001, true)
+	sim.advance(2)
+	check(A:sees("Mystery Thread") and not A:sees("item 990001"), "and by its name once the game has it")
+	check(A:sees("Leinenstoff") and A.ns.Artisans.ItemName(2589) == "Leinenstoff", "(0.30.0) the game's own name comes before the list's (another language's client)")
+	A:click("Tailoring  v")
+	A:click("All professions")
+	A:click("Crafter online")
+	check(#A.ns.Artisans.Search("", { online = true }) == 3, "(both crafters are online)")
+	B:logout()
+	sim.advance(2)
+	A.ns.Hub.Refresh()
+	check(A:sees("Copper Chain Pants") and not A:sees("Bolt of Linen Cloth"), "Crafter online hides recipes whose only crafter is offline")
+	A:click("Crafter online")
+	A:type("recipe-search", "")
+	A:click("Refresh")
+	check(A:said("Nothing to fetch"), "Refresh says when there is nothing to fetch")
+	-- the player's own recipe has no Whisper button
+	A:type("recipe-search", "boots")
+	check(A:button("Whisper") == nil, "nobody whispers themselves")
+	-- a hand-written recipe, added and removed
+	A:click("Add Custom Recipe")
+	A:click("Add")
+	check(A:said("Give the recipe a name."), "a hand-written recipe needs a name")
+	A:type("custom-name", "Garrison Stew")
+	A:click("Add")
+	A:type("recipe-search", "stew")
+	check(A:sees("Garrison Stew") and A:sees("Materials not written down."), "one without materials says so")
+	A:click("Remove")
+	check(#A.ns.Artisans.Search("stew") == 0, "Remove takes the player's own hand-written recipe away")
+	A:click("Add Custom Recipe")
+	A:click("Cancel")
+
+	-- Board : kinds, the filter, Enter to post, cancel an edit, hide
+	B:login()
+	sim.advance(40)
+	A:slash("/dw board")
+	A:click("Note  v")
+	A:click("Crafting request")
+	A:type("post-title", "Need a Copper Chain Belt")
+	A:type("post-body", "mats ready")
+	A:enter("post-body")
+	sim.advance(2)
+	check(#B.ns.Board.List({ kind = "C" }) == 1 and #B.ns.Board.List({ kind = "N" }) == 0, "Enter posts, as a crafting request")
+	A:click("Post to Guild")
+	check(A:said("Give the post a title."), "a post needs a title")
+	A:click("Edit")
+	check(A:sees("EDIT YOUR POST") and A:button("Save Changes") ~= nil, "Edit loads the post into the boxes")
+	A:click("Cancel")
+	check(A:sees("WRITE A POST") and A:button("Post to Guild") ~= nil, "Cancel leaves it as it was")
+	B:slash("/dw board")
+	B:click("All open posts  v")
+	B:click("Notes")
+	check(not B:sees("Need a Copper Chain Belt"), "the board's filter narrows by kind")
+	B:click("Notes  v")
+	B:click("Crafting requests")
+	check(B:sees("Need a Copper Chain Belt") and B:sees("CRAFTING REQUEST"), "to crafting requests")
+	B:click("Hide for Me")
+	check(#B.ns.Board.List() == 0 and #A.ns.Board.List() == 1, "Hide for Me hides it on that screen only")
+	B:click("Crafting requests  v")
+	B:click("With closed posts")
+
+	-- Camps : a camp in the list, Show on Map, the tier
+	A:moveTo(1434, 0.40, 0.40)
+	B:moveTo(1434, 0.42, 0.40)
+	A:slash("/dw camp")
+	A:click("Campfire  v")
+	A:click("Expert Campfire")
+	A:type("camp-ready", "fire")
+	A:click("Report Camp")
+	sim.advance(2)
+	B:slash("/dw camps")
+	check(B:sees("Song Sky's Expert Campfire") and B:sees("Ready: fire") and B:sees("Under construction: nothing said"), "the Camps tab shows the camp, its tier and what is ready")
+	check(B:sees("128 yards from you."), "and how far it is", nil)
+	check(B:sees("Camps show within 1000 yards on your zone map."), "and says the range limit is in force")
+	B:click("Show on Map")
+	check(B.worldMap:IsShown() and B.viewedMap == 1434 and B.ns.Pins.shown["camp:" .. B.ns.Camps.List()[1].id] ~= nil, "Show on Map opens the map on the camp")
+	B.ns.Pins.shown["camp:" .. B.ns.Camps.List()[1].id].onClick()
+	check(B.ns.Hub.Current() == "camps", "clicking the camp's pin opens the Camps tab")
+	A:slash("/dw camps")
+	check(A:button("Update My Camp") ~= nil and A:sees("(yours)"), "the owner sees it as theirs, with Update My Camp")
+	A:click("Update My Camp")
+	check(A.ns.CampReport.IsOpen() and A:button("Expert Campfire  v") ~= nil, "which opens the report with the camp's tier")
+	sim.advance(12)
+	check(#A.errors == 0 and #B.errors == 0, "none of it raised an error")
+end)
+
+scenario("windows: the minimap button opens the hub, calls for backup, moves round the rim, and can be hidden", function(sim, check)
+	local A = Guild(sim, 1)
+	local button = A.env.DawnwatchMinimapButton
+	check(button ~= nil and sim.visible(button) and button._parent == A.env.Minimap, "a button stands on the minimap")
+	button:Click("LeftButton")
+	check(A.ns.Hub.IsOpen(), "a click opens the hub")
+	button:Click("LeftButton")
+	check(not A.ns.Hub.IsOpen(), "another closes it")
+	button:Click("RightButton")
+	check(A.ns.RallyDraft.IsOpen(), "a right click opens the rally draft")
+	A.ns.RallyDraft.Close()
+	-- dragged to the top of the rim
+	local before = button._points.CENTER
+	A.cursor = { 800, 900 }
+	button._scripts.OnDragStart(button, "LeftButton")
+	button._scripts.OnUpdate(button, 0.02)
+	button._scripts.OnDragStop(button)
+	local after = button._points.CENTER
+	check(math.abs(after[2]) < 0.01 and math.abs(after[3] - 76) < 0.01, "dragged, it follows the mouse round the rim", after[2] .. ", " .. after[3])
+	check(button._scripts.OnUpdate == nil, "and stops following when let go")
+	A.ns.Rally.Call(Draft(A))
+	button._scripts.OnEnter(button)
+	local lines = table.concat(A.env.GameTooltip._lines, " / ")
+	check(lines:find("Click: open the hub", 1, true) and lines:find("1 call for backup is open", 1, true), "its tooltip says what it does and how many calls are open", lines)
+	button._scripts.OnLeave(button)
+	A:reload()
+	local again = A.env.DawnwatchMinimapButton._points.CENTER
+	check(math.abs(again[2]) < 0.01 and math.abs(again[3] - 76) < 0.01, "its place is remembered across a reload")
+	A:slash("/dw look")
+	A:click("Show the button on the minimap")
+	check(not sim.visible(A.env.DawnwatchMinimapButton) and not A.ns.MinimapButton.Shown(), "Settings, Look hides it")
+	A:click("Show the button on the minimap")
+	check(A.ns.MinimapButton.Shown(), "and shows it again")
+	A:slash("/dw chatbox")
+	check(A.ns.Store.Setting("requestNotice") and A:button("Someone asks for something I can make") ~= nil, "the chat-line switches are on Settings, Chat Box (0.23.0)")
+	A:slash("/dw settings")
+	check(A:button("Someone asks for something I can make") == nil, "and no longer on the Settings page")
+end)

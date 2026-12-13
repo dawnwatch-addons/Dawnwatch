@@ -1,0 +1,4 @@
+# Lua 5.1 syntax checker dependency (lupa bundles the reference Lua 5.1 as lupa.lua51).
+# Pinned to the exact wheel for this machine (CPython 3.13, win_amd64). Installed by: .\wf.ps1 setup
+# If Python is upgraded, re-pin: pip download lupa --only-binary=:all: --no-deps, then update the hash.
+lupa==2.8 --hash=sha256:ce9404c661dbac65cc9bed351ad45e797af93d30d70be309a3fa8209ac86d93b

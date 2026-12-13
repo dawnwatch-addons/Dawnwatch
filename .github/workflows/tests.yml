@@ -1,0 +1,27 @@
+# Runs Dawnwatch's checks on every pull request (from forks too, once the repository's Actions settings allow it)
+# and on every change to main. Read-only: it gets no secrets and cannot write to the repository.
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Install the Lua 5.1 runtime (lupa, pinned by hash)
+        run: python -m pip install --require-hashes -r tools/requirements.txt
+      - name: Lua 5.1 syntax
+        run: python -I tools/lua51check.py addons/Dawnwatch addons/Dawnwatch_Data
+      - name: Scenarios
+        run: python -I tests/dawnwatch/run.py --quiet

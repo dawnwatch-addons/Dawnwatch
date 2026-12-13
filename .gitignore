@@ -1,0 +1,47 @@
+# This repository holds Dawnwatch only. On the maker's PC it lives in a wider workspace (other addons,
+# Blizzard's UI source, backups, the deploy tool), so everything is ignored by default and Dawnwatch's
+# own files are let back in below. A new top-level file or folder stays out until it is listed here.
+/*
+!/.gitignore
+!/.gitattributes
+!/.github/
+
+!/addons/
+/addons/*
+!/addons/Dawnwatch/
+!/addons/Dawnwatch_Data/
+
+!/tests/
+/tests/*
+!/tests/dawnwatch/
+
+!/tools/
+/tools/*
+!/tools/dawnwatch_*.py
+!/tools/lua51check.py
+!/tools/requirements.txt
+
+!/docs/
+/docs/*
+!/docs/dawnwatch*
+!/docs/FINDINGS.md
+# the preview pictures (about 22 MB) are made again by tests/dawnwatch/preview.py
+/docs/dawnwatch-preview/
+
+# --- Account and client data: never commit, wherever it turns up ---------------
+WTF/
+SavedVariables/
+*.lua.bak
+*.log
+*.exe
+*.dll
+*.mpq
+
+# --- Local state and editor noise ------------------------------------------------
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

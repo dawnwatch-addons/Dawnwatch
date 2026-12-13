@@ -1,0 +1,22 @@
+Dawnwatch : its crest
+
+Copyright (c) 2026 Song. All rights reserved.
+
+The code of Dawnwatch is under the MIT license (see the file LICENSE). Its
+crest, the rising sun on a crimson shield, is not. This notice covers it :
+
+  - the crest in the addon : Media\crest.tga and Media\icon.tga
+  - the pictures of the crest that are published with the addon
+    (dawnwatch-avatar-400.png, dawnwatch-logo.png, dawnwatch-banner.png)
+  - the two scripts that draw them (dawnwatch_art.py, dawnwatch_logo.py),
+    where they are published with the addon
+
+You may use these files as part of Dawnwatch, and you may pass them on as
+part of an unchanged copy of Dawnwatch.
+
+You may not change them, use them in anything else, or pass them on by
+themselves or with a changed Dawnwatch, without written permission from the
+copyright holder.
+
+Everything else in Dawnwatch is under the MIT license, the other images in
+its Media folder included : the header and the map pins.
