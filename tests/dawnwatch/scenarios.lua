@@ -556,8 +556,8 @@ scenario("patrol presets: independent PvE routes and Overlord reports", function
 	check(mixed ~= nil, "officers can publish a custom mixed patrol")
 	check(not Publish("wyrmbog", false), "other route drafts also need confirmation")
 	A:slash("/dw patrols")
-	A:click("Start Patrol")
-	check(A:button("Starter Patrols  v") ~= nil and A:button("Kalimdor PvE Patrols  v") ~= nil, "Start Patrol separates Starter Patrols from Kalimdor PvE Patrols")
+	A:click("Publish Patrol")
+	check(A:button("Starter Patrols  v") ~= nil and A:button("Kalimdor PvE Patrols  v") ~= nil, "Publish Patrol separates Starter Patrols from Kalimdor PvE Patrols")
 	A:click("Starter Patrols  v")
 	A:click("Candles Out")
 	check(A:box("patrol-title"):GetText() == "Candles Out", "choosing a route fills the form")
@@ -576,7 +576,7 @@ scenario("patrol presets: independent PvE routes and Overlord reports", function
 		local first = B.ns.Pins.shown["patrol:" .. id .. ":1"]
 		check(first and first.label:sub(1, 1) == "1", "the joined route shows a numbered rally pin")
 		if key == "candles" then check(first and first.label == "1/3", "the overlapping rally and regroup stops share a pin") end
-		check(not member.Submit("No stop notes yet."), "an incomplete route cannot be submitted")
+		check(not member.Submit(""), "an incomplete route needs a manual report")
 		for index in ipairs(stops) do
 			check(member.SaveStop(index, "Completed stop " .. index .. ", group together."), "records stop " .. index)
 		end

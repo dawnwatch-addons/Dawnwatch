@@ -24,7 +24,9 @@ Use Rally > Overlord Reports (`/dw overlordreport`) to enter the zone, objective
 
 Older presets with an Overlord leg are archived. Officers can publish the PvE version from the same preset picker. Existing awards and submitted reports stay on record.
 
-Joined members see numbered route pins. My Assignment lets the leader or another participant choose a stop, open its map waypoint and record what the group completed there. Members wanting personal credit submit their own stop reports. Officers approve reports only after checking the required stops, including the creature leg. Crater Detour's checkpoint or creature leg is an explicit route choice.
+Members pick a published patrol and click **Start Patrol**. Dawnwatch opens its numbered map pins, using OpenMap when available. **My Patrol** shows the kill goal and progress, and **Show Objective on Map** focuses the creature pin. For a new preset, readable kills attributed to the player's party or raid count toward the goal. Dawnwatch submits the report as soon as the required counts are reached. An officer still reviews the report before awarding points.
+
+For custom PvE kill patrols, enter a creature name or name fragment and a goal count. Older published routes keep their existing report workflow. If WoW hides the creature or killer identity, players can submit a manual completion note. The full combat log is restricted by WoW Forever; this feature uses the standalone PARTY_KILL event.
 
 Paths & Promotions shows approved Starter Patrols as participation evidence and progress toward Dawn Rider. The Crimson Guard to Dawn Rider step requires the existing level and primary PvP criteria plus two distinct approved Overlord objectives. Reporting the same objective again does not add a distinct objective. Promotion remains an officer action.
 

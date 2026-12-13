@@ -51,7 +51,20 @@ function Patrols.Stops(campaign)
     return stops
 end
 
+-- Newly published PvE routes can complete from attributed creature kills.
+function Patrols.CreatureGoals(campaign)
+    if not campaign.autoKill then return nil end
+    local route = PRESETS[campaign.preset]
+    if route then return route.combat end
+    return {{campaign.target, campaign.creatureName, {U.Fold(campaign.creatureName)}}}
+end
+local function GoalTotal(goals)
+    local total = 0
+    for _, goal in ipairs(goals) do total = total + goal[1] end
+    return total
+end
 local function CompleteStops(campaign, reports)
+    if campaign.autoKill then return true end
     for index in ipairs(Patrols.Stops(campaign)) do
         if not reports or #(reports[index] or "") < 4 then return false end
     end
@@ -59,6 +72,12 @@ local function CompleteStops(campaign, reports)
 end
 
 function Patrols.Goal(f)
+    local goals = Patrols.CreatureGoals(f)
+    if goals then
+        local lines = {}
+        for _, goal in ipairs(goals) do lines[#lines + 1] = ("%d × %s"):format(goal[1], goal[2]) end
+        return "Defeat " .. table.concat(lines, " and ") .. "."
+    end
     if f.preset then return "Complete the numbered route stops and record what happened at each." end
     if f.kind=="gold" then return "Farm "..f.target.." gold and report what you farmed and how much you earned." end
     if f.kind=="pve" then return "Complete "..f.target.." of the PvE objective in the orders and report the result." end
@@ -68,7 +87,7 @@ function Patrols.Goal(f)
 end
 local campaigns, claims, decisions
 local localData, boundGuild, activeName
-local enemies, pendingKills, honorCredits = {}, {}, {}
+local enemies, creatures, pendingKills, honorCredits = {}, {}, {}, {}
 local honorBaseline, honorSource, baselineUnconfirmed, transitionUntil
 local visitingSince, transitionToken
 local receiveContext
@@ -129,7 +148,7 @@ local function EncodeCampaign(f)
     return Sheets.Pack({ {"t",f.title},{"k",f.kind},{"m",f.map},{"x",math.floor(f.x*1000000+.5)},
         {"y",math.floor(f.y*1000000+.5)},{"z",f.zone},{"q",f.target},{"s",f.standing},
         {"l",f.minLevel},{"h",f.maxLevel},{"a",f.created},{"e",f.expires},{"b",f.author},
-        {"n",f.note},{"o",f.objectiveId},{"c",f.closedAt or 0},{"preset",f.preset},{"objective",f.objectiveName},{"mixed",f.mixed and 1 or nil},
+        {"n",f.note},{"o",f.objectiveId},{"c",f.closedAt or 0},{"preset",f.preset},{"objective",f.objectiveName},{"mixed",f.mixed and 1 or nil},{"auto",f.autoKill and 1 or nil},{"creature",f.creatureName},
         {"rm",f.rallyMap},{"rx",f.rallyX and math.floor(f.rallyX*1000000+.5)},{"ry",f.rallyY and math.floor(f.rallyY*1000000+.5)} })
 end
 local function DecodeCampaign(text)
@@ -161,6 +180,12 @@ local function DecodeCampaign(text)
         f.preset, f.rallyMap, f.rallyX, f.rallyY = key, map, x/1000000, y/1000000
         f.objectiveName = Sheets.Text(r.objective, 100)
         if f.kind == "overlord" and f.objectiveName == "" then return nil end
+    end
+    if r.auto then
+        if f.kind~="pve" or Sheets.Num(r.auto,1,1)~=1 then return nil end
+        f.autoKill, f.creatureName = true, Sheets.Text(r.creature, 60)
+        if not f.preset and f.creatureName=="" then return nil end
+        if GoalTotal(Patrols.CreatureGoals(f))~=f.target then return nil end
     end
     return f
 end
@@ -373,6 +398,12 @@ function Patrols.Create(values)
         f.zone=objective.frontName or f.zone
         if f.title=="" then f.title=U.Clean("Patrol: "..objective.name,60) end
     end
+    if kind=="pve" then
+        f.creatureName = U.Clean(values.creatureName or "",60)
+        f.autoKill = route ~= nil or f.creatureName ~= ""
+        if route then f.target = GoalTotal(route.combat) end
+        if f.autoKill and f.note=="" then f.note = Patrols.Goal(f) end
+    end
     if kind~="pvp" and not REPORTED[kind] then f.target=1 end
     if REPORTED[kind] and f.note=="" then return nil,"Describe the farming route or PvE objective in the orders." end
     local hours=tonumber(values.durationHours) or 72
@@ -445,7 +476,7 @@ local function HonorCounter()
     return value,source
 end
 local function ResetEvidence(transition)
-    enemies,pendingKills,honorCredits={}, {}, {}
+    enemies,creatures,pendingKills,honorCredits={}, {}, {}, {}
     visitingSince=nil
     honorBaseline,honorSource=HonorCounter()
     baselineUnconfirmed=true
@@ -476,11 +507,11 @@ function Patrols.Accept(id)
     localData[activeName]={campaign=id,progress=0,startedAt=ns.Now(),victims={},evidence="No automatic evidence recorded yet."}
     ResetEvidence(false)
     Changed()
-    return true,"Assignment accepted. Navigate to the destination, then submit your report for officer review."
+    return true,f.autoKill and "Patrol started. Dawnwatch sends the report when it can verify the required kills." or "Patrol started. Submit a report when you finish."
 end
-function Patrols.AssignMe()
+function Patrols.Recommended()
     local own=ns.Roster.Get(ns.Me() or "")
-    if not own then return false,"Wait for your guild roster to load." end
+    if not own then return nil end
     local here=ns.Geo.Here()
     local choices={}
     for _,f in ipairs(Patrols.List()) do
@@ -493,13 +524,11 @@ function Patrols.AssignMe()
     end
     table.sort(choices,function(a,b)
         if here and (a.map==here.map)~=(b.map==here.map) then return a.map==here.map end
-        if (a.kind=="overlord")~=(b.kind=="overlord") then return a.kind=="overlord" end
+        if (a.autoKill==true)~=(b.autoKill==true) then return a.autoKill==true end
         if a.created~=b.created then return a.created>b.created end
         return a.id<b.id
     end)
-    if not choices[1] then return false,"No open assignment fits your level. Ask an officer to publish a patrol or campaign." end
-    local ok,why=Patrols.Accept(choices[1].id)
-    return ok,why,ok and choices[1].id or nil
+    return choices[1] and choices[1].id
 end
 function Patrols.Abandon()
     if not Work() then return false,"You have no active assignment." end
@@ -533,8 +562,22 @@ function Patrols.CheckVisit()
     return true
 end
 
+local function CreatureGuid(guid)
+    return type(guid)=="string" and #guid<=128 and guid:match("^Creature%-") ~= nil
+end
+
 function Patrols.ObserveUnit(unit)
-    if type(unit)~="string" or not Tracking("pvp") then return end
+    if type(unit)~="string" then return end
+    local work,f=Tracking()
+    if not work then return end
+    if f.autoKill then
+        local guid,name=Try(UnitGUID,unit),Try(UnitName,unit)
+        if CreatureGuid(guid) and type(name)=="string" and Try(UnitCanAttack,"player",unit)==true then
+            creatures[guid]={name=U.Fold(name),at=ns.Uptime()}
+        end
+        return
+    end
+    if f.kind~="pvp" then return end
     if Try(UnitExists,unit)~=true or Try(UnitIsPlayer,unit)~=true or Try(UnitCanAttack,"player",unit)~=true then return end
     if Try(UnitFactionGroup,unit)~="Horde" or Try(UnitFactionGroup,"player")~="Alliance" then return end
     local guid=Try(UnitGUID,unit)
@@ -577,10 +620,70 @@ local function PairKills()
     end
     if changed then Changed() end
 end
+local function CreatureCounts(work, goals)
+    local counts,total={},0
+    for _,index in pairs(work.creatureKills or {}) do
+        local goal=goals[index]
+        if goal and (counts[index] or 0)<goal[1] then
+            counts[index]=(counts[index] or 0)+1
+            total=total+1
+        end
+    end
+    return counts,total
+end
+local function SubmitCreaturePatrol(work, campaign)
+    if work.submitted or work.progress<campaign.target or ns.Now()>campaign.expires+7*86400 then return end
+    local now=ns.Uptime()
+    if work.retryAfter and now<work.retryAfter then return end
+    work.retryAfter=now+10
+    Patrols.Submit("")
+end
+local function RecordCreatureKill(work, campaign, guid, here)
+    if not CreatureGuid(guid) or work.progress>=campaign.target then return end
+    local stop=Patrols.Stops(campaign)[2] or campaign
+    -- Use the same objective pin shown on the map. Allow either approach on
+    -- forked routes, and fall back to the zone when no reliable range exists.
+    local radius=(campaign.preset=="everstill" or campaign.preset=="centaur") and 1400 or 800
+    if ns.Geo.RangeTrusted() then
+        local range=ns.Geo.Yards(here,stop)
+        if range and range>radius then return end
+    end
+    work.creatureKills=work.creatureKills or {}
+    if work.creatureKills[guid] then return end
+    Patrols.ObserveUnit("target")
+    local observed=creatures[guid]
+    local name=observed and ns.Uptime()-observed.at<=60 and observed.name
+    local npc=tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)%-"))
+    local goals=Patrols.CreatureGoals(campaign)
+    local counts,total=CreatureCounts(work,goals)
+    for index,goal in ipairs(goals) do
+        local matches=npc and goal[4] and goal[4][npc]
+        for _,word in ipairs(goal[3]) do
+            if name and name:find(word,1,true) then matches=true; break end
+        end
+        if matches and (counts[index] or 0)<goal[1] then
+            work.creatureKills[guid]=index
+            work.progress=total+1
+            counts[index]=(counts[index] or 0)+1
+            local lines={}
+            for i,item in ipairs(goals) do lines[i]=("%s %d/%d"):format(item[2],counts[i] or 0,item[1]) end
+            work.evidence="Client-observed party kills: "..table.concat(lines,", ").."."
+            if work.progress>=campaign.target then
+                work.completedAt=ns.Now()
+                SubmitCreaturePatrol(work,campaign)
+            end
+            Changed()
+            return
+        end
+    end
+end
+
 function Patrols.OnPartyKill(sourceGUID,destGUID)
     sourceGUID,destGUID=Plain(sourceGUID),Plain(destGUID)
-    local work,f=Tracking("pvp")
-    if not work or not GroupSource(sourceGUID) or type(destGUID)~="string" then return end
+    local work,f,here=Tracking()
+    if not work or type(destGUID)~="string" or not GroupSource(sourceGUID) then return end
+    if f.autoKill then RecordCreatureKill(work,f,destGUID,here); return end
+    if f.kind~="pvp" then return end
     Patrols.ObserveUnit("target")
     local enemy=enemies[destGUID]
     if not enemy or enemy.map~=f.map or ns.Uptime()-enemy.at>60 then return end
@@ -634,9 +737,10 @@ function Patrols.Submit(note)
     if ns.Now()>f.expires+7*86400 then return false,"This assignment's report window has expired." end
     note=U.Clean(note or "",280)
     if not CompleteStops(f, work.stopReports) then return false,"Record the outcome at each required stop before submitting." end
-    if f.preset and note == "" then note = "See the stop reports." end
+    if f.preset and not f.autoKill and note == "" then note = "See the stop reports." end
     if f.mixed and #note<8 then return false,"Describe the completed PvE leg and your contribution to the PvP objective." end
-    local verified=work.progress>=f.target and f.kind~="overlord" and not REPORTED[f.kind]
+    local verified=work.progress>=f.target and (f.autoKill or (f.kind~="overlord" and not REPORTED[f.kind]))
+    if f.autoKill and not verified and #note<8 then return false,"Describe the completed objective so an officer can review it." end
     if not verified and #note<8 then return false,"Add a note for officer review when automatic evidence is incomplete." end
     local id=Key(ns.Me(),f.id)
     local decision=decisions:Get(id)
@@ -705,7 +809,7 @@ local function Reviewable(id,approve)
     if report.startedAt<f.created or report.startedAt>=f.expires or report.submittedAt>f.expires+7*86400
         or (f.closedAt>0 and report.startedAt>=f.closedAt) or report.target~=f.target or report.standing~=f.standing
         or report.map~=f.map or report.kind~=f.kind or report.objectiveId~=f.objectiveId
-        or (f.mixed and #report.note<8) or not CompleteStops(f, report.stopReports) then return nil,"The report does not match this assignment. Ask the member to submit a valid report." end
+        or ((f.mixed or (f.autoKill and not report.verified)) and #report.note<8) or not CompleteStops(f, report.stopReports) then return nil,"The report does not match this assignment. Ask the member to submit a valid report." end
     return claim,nil,f
 end
 function Patrols.CanReview(id,approve)
@@ -819,6 +923,9 @@ function Patrols.TrackingStatus()
     if not Work() then return "No active assignment." end
     local mine=Patrols.Mine()
     if not mine then return "Waiting for the assignment to synchronize." end
+    if mine.campaign.autoKill then
+        return ("Kills recorded: %d/%d. The report is sent automatically when complete."):format(mine.progress,mine.target)
+    end
     if REPORTED[mine.campaign.kind] then return Patrols.Goal(mine.campaign) end
     if mine.campaign.kind=="pvp" then
         local counter=HonorCounter()
@@ -841,7 +948,8 @@ ns.Pins.Source("patrol-route", function()
             pin.lines[#pin.lines + 1] = index .. ". " .. stop.title
         else
             pin = { key = "patrol:" .. own.campaign.id .. ":" .. index, map = stop.map, x = stop.x, y = stop.y,
-                kind = "site", label = tostring(index), title = own.campaign.title, lines = {index .. ". " .. stop.title} }
+                kind = "site", label = tostring(index), title = own.campaign.title, lines = {index .. ". " .. stop.title},
+                onClick = function(clicked) ns.Geo.Show(clicked, clicked.key, clicked.title) end }
             pins[#pins + 1], seen[location] = pin, pin
         end
         if index == 2 then pin.lines[#pin.lines + 1] = PRESETS[own.campaign.preset].instructions end
@@ -866,6 +974,16 @@ function Patrols.Ready()
                     end
                 end
                 work.victims=victims
+                if type(work.creatureKills)=="table" then
+                    local kills,count={},0
+                    for guid,index in pairs(work.creatureKills) do
+                        if count<100 and CreatureGuid(guid) and Integer(index,1,4) then
+                            kills[guid],count=index,count+1
+                        end
+                    end
+                    work.creatureKills=kills
+                else work.creatureKills=nil end
+                work.retryAfter=nil
                 work.submitted=work.submitted==true
                 work.evidence=type(work.evidence)=="string" and U.Clean(work.evidence,280) or "No automatic evidence recorded yet."
             end
@@ -889,6 +1007,10 @@ function Patrols.Ready()
         Patrols.ObserveUnit("target")
         local now=ns.Uptime()
         for guid,enemy in pairs(enemies) do if now-enemy.at>60 then enemies[guid]=nil end end
+        for guid,creature in pairs(creatures) do if now-creature.at>60 then creatures[guid]=nil end end
+        local work=Work()
+        local campaign=work and Patrols.Get(work.campaign)
+        if campaign and campaign.autoKill and not work.submitted then SubmitCreaturePatrol(work,campaign) end
         PairKills()
     end)
 end

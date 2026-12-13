@@ -17,6 +17,13 @@ ADDON = os.path.join(ROOT, "addons", "Dawnwatch")
 
 # (what is broken, file, text as it stands, text it is changed to, a word of the scenarios that should notice)
 BREAKS = [
+    ("patrols count another player's kill", "Features/Patrols.lua",
+     'if not work or type(destGUID)~="string" or not GroupSource(sourceGUID) then return end',
+     'if not work or type(destGUID)~="string" then return end', "patrol start opens OpenMap"),
+    ("patrols never submit a completed kill goal", "Features/Patrols.lua",
+     '    Patrols.Submit("")', '    return', "patrol start opens OpenMap"),
+    ("starting a patrol does not open the map", "UI/PatrolsTab.lua",
+     '        if ok then ShowMap(Patrols.Get(selected)) end', '', "patrol start opens OpenMap"),
     ("anyone may change or secure another's call", "Features/Rally.lua",
      'if P.OwnerOf(data.id) ~= sender then return Reject("not the owner") end', "", "only the caller"),
     ("a guildmate's own Secure goes through", "Features/Rally.lua",

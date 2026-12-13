@@ -29,14 +29,34 @@ local presets = {
     { "salt-flats", "Salt Flats Sweep", 1441, "Thousand Needles", 30, 36, "Mirage Raceway", 78, 77, "Shimmering Flats basilisk sweep", 82, 67, "Raceway regroup", 78, 77,
       "Clear designated basilisks. Cross the exposed flats together and regroup at the raceway." },
     { "crater", "Crater Detour", 1449, "Un'Goro Crater", 50, 56, "Marshal's Refuge", 45, 8, "Fire Plume Ridge or creature detour", 49, 45, "North of Fire Plume Ridge", 49, 37,
-      "Choose a ridge checkpoint or complete the leader's designated creature detour. Report the leg taken before regrouping." },
+      "Defeat three fire elementals near the ridge. Choose the approach together and regroup at the north trail." },
+}
+
+-- Kill goals match readable NPC names or known creature IDs. The route notes
+-- still describe rally, escort and regroup guidance for the group.
+local combat = {
+    candles = {{3, "Kobolds", {"kobold"}, {[40]=true, [476]=true}}},
+    snowblind = {{3, "Frostmane trolls", {"frostmane"}}},
+    pumpkin = {{2, "Defias", {"defias"}}, {1, "Harvest Watcher", {"harvest watcher"}}},
+    everstill = {{3, "Gnolls or murlocs", {"gnoll", "murloc", "redridge", "shadowhide"}}},
+    reeds = {{3, "Bluegill murlocs", {"bluegill"}}},
+    solarsal = {{3, "Hatecrest naga", {"hatecrest"}}},
+    jaedenar = {{3, "Jaedenar defenders", {"jaedenar"}}},
+    centaur = {{6, "Centaur", {"magram", "gelkis", "kolkar", "maraudine", "centaur"}}},
+    ["broken-tide"] = {{3, "Spitelash naga", {"spitelash"}}},
+    giant = {{1, "Frostwhisper giant", {"frostwhisper", "frostmaul"}}},
+    ["hive-relay"] = {{3, "Hive'Regal silithid", {"hive'regal", "silithid"}}},
+    wyrmbog = {{2, "Wyrmbog dragonkin", {"wyrmkin", "wyrmcaller", "dragonspawn", "firemane"}}},
+    chasm = {{3, "Gaping Chasm silithid", {"silithid", "centipaar"}}},
+    ["salt-flats"] = {{3, "Saltstone basilisks", {"saltstone", "basilisk"}}},
+    crater = {{3, "Fire Plume Ridge elementals", {"scorching elemental", "living blaze", "fire elemental"}}},
 }
 
 -- These coordinates are proposals. Publishing requires the officer to confirm them in Forever.
 local list, byId = {}, {}
 for i, row in ipairs(presets) do
     local route = { id = row[1], title = row[2], map = row[3], zone = row[4], minLevel = row[5], maxLevel = row[6],
-        starter = row[17] == true, instructions = row[16], stops = {} }
+        starter = row[17] == true, instructions = row[16], combat = combat[row[1]], stops = {} }
     for index = 1, 3 do
         local offset = 7 + (index - 1) * 3
         route.stops[index] = { title = row[offset], map = route.map, x = row[offset + 1] / 100, y = row[offset + 2] / 100 }

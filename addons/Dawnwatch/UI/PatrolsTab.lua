@@ -4,15 +4,16 @@ local ADDON, ns = ...
 local Kit, Geo, Patrols = ns.Kit, ns.Geo, ns.Patrols
 local C = Kit.C
 local page, available, minePage, publishPage, assignmentList, showClosed
-local title, details, accept, navigate, mapButton, closeAssignment, standingLine, status
-local mineTitle, mineBody, reportNote, submitReport, clearAssignment, mineNavigate
+local title, details, accept, mapButton, closeAssignment, standingLine, status
+local mineTitle, mineBody, reportNote, reportLabel, submitReport, clearAssignment, mineNavigate, manualButton
+local manualReport = false
 local availableButton, mineButton, publishButton, reviewButton
 local fields, objectiveChoice, objectiveInfo = {}, nil, nil
 local mode, selected, objectiveId = "available", nil, ""
 local objectives = {}
 local presetId, starterChoice, kalimdorChoice, confirmed = "", nil, nil, nil
 local stopChoice, stopNote, saveStop, stopCampaign
-local pointsPreview, mixedCheck
+local pointsPreview, mixedCheck, creatureField
 local presets = ns.PatrolPresets
 local Draw, DrawPublish
 
@@ -46,7 +47,7 @@ local function ShowMap(campaign)
     if not campaign then return end
     local site = Patrols.Stops(campaign)[1] or Site(campaign)
     local key = "patrol:" .. campaign.id .. (campaign.preset and ":1" or "")
-    Say(true, Geo.ShowReport(site, Geo.Show(site, key, campaign.title)))
+    Geo.Show(site, key, campaign.title)
 end
 local function Navigate(campaign)
     if not campaign then return end
@@ -73,7 +74,7 @@ local function DrawAvailable()
     for _, campaign in ipairs(ns.Patrols.List(showClosed:Get())) do rows[#rows + 1] = {key = campaign.id, campaign = campaign} end
     assignmentList:SetItems(rows, "No assignments are open.\n\nOfficers can publish Crimson Path, Dawn Path and other field assignments here.")
     if selected then assignmentList:Select(selected) end
-    if not assignmentList:Selected() and rows[1] then assignmentList:Select(rows[1].key) end
+    if not assignmentList:Selected() and rows[1] then assignmentList:Select(Patrols.Recommended() or rows[1].key) end
     local row = assignmentList:Selected()
     local f = row and ns.Patrols.Get(row.key)
     selected = f and f.id or nil
@@ -93,17 +94,16 @@ local function DrawAvailable()
             for index, stop in ipairs(Patrols.Stops(f)) do lines[#lines + 1] = index .. ". " .. stop.title end
         end
         if f.kind == "overlord" then lines[#lines + 1] = "Presence at an Overlord objective does not prove a capture. Officers review your contribution." end
-        lines[#lines + 1] = "Approved standing helps officers review participation. Your current guild rank and its requirements still apply."
+        if f.autoKill then
+            lines[#lines + 1] = "Start to open the map. Dawnwatch sends the report when it records all required kills."
+        end
         details:SetText(table.concat(lines, "\n\n"))
     else
         title:SetText("Patrols & Campaigns")
-        details:SetText("Choose an assignment or use Assign me a patrol. Dawnwatch selects from current officer-published assignments that fit your level.\n\nStanding is awarded after an officer reviews your report.")
+        details:SetText("No patrols available. An officer can publish one under Publish Patrol.")
     end
     accept:SetOn(f ~= nil and f.active)
-    navigate:SetOn(f ~= nil)
     mapButton:SetOn(f ~= nil)
-    local routes = ns.Navigation and ns.Navigation.Available()
-    navigate:SetLabel(routes and "Navigate" or "Open destination")
     closeAssignment:SetShown(Officer())
     closeAssignment:SetOn(f ~= nil and f.active and Officer())
 end
@@ -124,7 +124,9 @@ local function DrawMine()
         elseif own.state == "denied" then
             lines[#lines + 1] = "The report was denied. Clear this assignment and accept it again to provide new evidence."
         elseif own.state == "submitted" then
-            lines[#lines + 1] = "Your report is in Officers > Field Reviews. You can accept another assignment while it is reviewed."
+            lines[#lines + 1] = "Your report is in Officers > Field Reviews. You can start another patrol while it is reviewed."
+        elseif own.campaign.autoKill then
+            lines[#lines + 1] = "If WoW did not expose the kills, use Report Manually."
         else
             lines[#lines + 1] = own.campaign.mixed
                 and "Describe the completed PvE leg and your contribution to the PvP objective."
@@ -149,18 +151,25 @@ local function DrawMine()
     for index, stop in ipairs(stops) do
         options[index] = {index, index .. ". " .. stop.title}
         local recorded = own.stopReports and own.stopReports[index]
-        lines[#lines + 1] = options[index][2] .. (recorded and (": " .. recorded) or " (report needed)")
+        if not own.campaign.autoKill then lines[#lines + 1] = options[index][2] .. (recorded and (": " .. recorded) or " (report needed)") end
     end
     stopChoice:SetOptions(options)
     if not options[stopChoice:Get()] and options[1] then stopChoice:Set(1) end
-    local reporting = #options > 0 and not own.submitted
+    local automatic = own and own.campaign.autoKill
+    local reporting = #options > 0 and not automatic and not own.submitted
     stopChoice:SetShown(reporting)
     stopNote:SetShown(reporting)
     saveStop:SetShown(reporting)
     mineBody:SetText(table.concat(lines, "\n\n"))
-    submitReport:SetOn(own ~= nil and not own.campaign.retired and not own.submitted and own.state ~= "approved")
+    local canReport = own ~= nil and not own.campaign.retired and not own.submitted and own.state ~= "approved"
+    local showForm = canReport and (not automatic or manualReport)
+    reportLabel:SetShown(showForm)
+    reportNote:SetShown(showForm)
+    submitReport:SetShown(showForm)
+    submitReport:SetOn(showForm)
+    manualButton:SetShown(canReport and automatic and not manualReport)
     clearAssignment:SetOn(own ~= nil)
-    mineNavigate:SetLabel(#stops > 0 and "Open selected stop" or "Navigate to assignment")
+    mineNavigate:SetLabel(automatic and "Show Objective on Map" or (#stops > 0 and "Open selected stop" or "Show destination"))
     mineNavigate:SetOn(own ~= nil)
 end
 local function SetObjective(id)
@@ -196,6 +205,7 @@ DrawPublish = function()
     local route = presets.byId[presetId]
     objectiveChoice:SetOn(isObjective and Officer() and not route)
     confirmed:SetShown(route ~= nil)
+    creatureField:SetShown(not route and fields.kind:Get() == "pve")
     local kind = fields.kind:Get()
     local editablePoints = not route and kind == "pvp"
     local customMixed = not route and (isObjective or editablePoints)
@@ -267,25 +277,16 @@ local function BuildAvailable(width, height)
     local inner = width - 320
     title = Text(right, "", 12, 12, inner, 24, 16, "goldHi")
     details = Kit.ReadText(right, 12, 46, 12, 88, 11, "text")
-    accept = Kit.Button(right, "Accept assignment", 156, 28, "gold")
+    accept = Kit.Button(right, "Start Patrol", 156, 28, "gold")
     accept:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 12, 48)
     accept:SetScript("OnClick", function()
         local ok, why = ns.Patrols.Accept(selected)
-        if ok then mode = "mine"; reportNote:SetText("") end
+        if ok then mode, manualReport = "mine", false; reportNote:SetText("") end
         Say(ok, why); Draw()
+        if ok then ShowMap(Patrols.Get(selected)) end
     end)
-    local assign = Kit.Button(right, "Assign me a patrol", 164, 28, "plain")
-    assign:SetPoint("LEFT", accept, "RIGHT", 8, 0)
-    assign:SetScript("OnClick", function()
-        local ok, why, id = ns.Patrols.AssignMe()
-        if ok then selected = id; mode = "mine"; reportNote:SetText("") end
-        Say(ok, why); Draw()
-    end)
-    navigate = Kit.Button(right, "Navigate", 148, 26, "crimson")
-    navigate:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 12, 12)
-    navigate:SetScript("OnClick", function() Navigate(ns.Patrols.Get(selected)) end)
-    mapButton = Kit.Button(right, "Show on map", 122, 26, "plain")
-    mapButton:SetPoint("LEFT", navigate, "RIGHT", 8, 0)
+    mapButton = Kit.Button(right, "Preview Map", 122, 26, "plain")
+    mapButton:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 12, 12)
     mapButton:SetScript("OnClick", function() ShowMap(ns.Patrols.Get(selected)) end)
     closeAssignment = Kit.Button(right, "Close assignment", 156, 26, "plain")
     closeAssignment:SetPoint("LEFT", mapButton, "RIGHT", 8, 0)
@@ -310,7 +311,7 @@ local function BuildMine(width)
         local ok, why = Patrols.SaveStop(stopChoice:Get(), stopNote:GetText())
         Say(ok, why)
     end)
-    local reportLabel = Text(minePage, "Your completion report / supporting details", 12, 0, width - 24, 18, 12, "gold")
+    reportLabel = Text(minePage, "Completion report", 12, 0, width - 24, 18, 12, "gold")
     reportLabel:ClearAllPoints(); reportLabel:SetPoint("BOTTOMLEFT", minePage, "BOTTOMLEFT", 12, 82)
     reportNote = Kit.Edit(minePage, width - 24, 24, "patrol-report-note", "Describe participation for the officer reviewing your report", 280)
     reportNote:SetPoint("BOTTOMLEFT", minePage, "BOTTOMLEFT", 12, 54)
@@ -319,14 +320,19 @@ local function BuildMine(width)
     submitReport:SetScript("OnClick", function()
         local ok, why = ns.Patrols.Submit(reportNote:GetText()); Say(ok, why); Draw()
     end)
-    mineNavigate = Kit.Button(minePage, "Navigate to assignment", 194, 28, "crimson")
+    manualButton = Kit.Button(minePage, "Report Manually", 210, 28, "plain")
+    manualButton:SetAllPoints(submitReport)
+    manualButton:SetScript("OnClick", function() manualReport = true; Draw() end)
+    mineNavigate = Kit.Button(minePage, "Show destination", 194, 28, "crimson")
     mineNavigate:SetPoint("LEFT", submitReport, "RIGHT", 8, 0)
     mineNavigate:SetScript("OnClick", function()
         local own = Patrols.Mine()
         if not own then return end
-        local stop = Patrols.Stops(own.campaign)[stopChoice:Get()]
+        local stops = Patrols.Stops(own.campaign)
+        local index = own.campaign.autoKill and 2 or stopChoice:Get()
+        local stop = stops[index]
         if stop then
-            local key = "patrol:" .. own.campaign.id .. ":" .. stopChoice:Get()
+            local key = "patrol:" .. own.campaign.id .. ":" .. index
             Say(true, Geo.ShowReport(stop, Geo.Show(stop, key, stop.title)))
         else
             Navigate(own.campaign)
@@ -396,13 +402,16 @@ local function BuildPublish(width)
     Field(publishPage, "note", "Instructions for members", 0, 264, 376, "", 240)
     local publish = Kit.Button(publishPage, "Publish assignment", 184, 28, "gold")
     publish:SetPoint("BOTTOMLEFT", publishPage, "BOTTOMLEFT", 0, 8)
+    creatureField = Kit.Edit(publishPage, 240, 24, "patrol-creature", "Creature name for automatic kills", 60)
+    creatureField:SetPoint("LEFT", publish, "RIGHT", 12, 0)
+    Kit.Tip(creatureField, "Optional creature name", "For a custom PvE kill patrol, enter the creature name (or part of it) and set Goal count.")
     mixedCheck = Kit.Check(publishPage, "Includes a PvE leg", DrawPublish)
     mixedCheck:SetPoint("LEFT", publish, "RIGHT", 12, 0)
     Kit.Tip(mixedCheck, "Includes a PvE leg", "Describe the required PvE objective in the orders. The approved reward is split between Crimson and Dawn Points.")
     publish:SetScript("OnClick", function()
         local values = {}
         for key, box in pairs(fields) do if key ~= "kind" then values[key] = box:GetText() end end
-        values.kind, values.objectiveId = fields.kind:Get(), objectiveId
+        values.kind, values.objectiveId, values.creatureName = fields.kind:Get(), objectiveId, creatureField:GetText()
         values.preset, values.confirmed, values.mixed = presetId, confirmed:Get(), mixedCheck:Get()
         values.x, values.y = (tonumber(values.x) or -100) / 100, (tonumber(values.y) or -100) / 100
         local id, why = ns.Patrols.Create(values)
@@ -459,10 +468,10 @@ local function Build(frame)
     availableButton = Kit.Button(page, "Assignments", 122, 28, "crimson")
     availableButton:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
     availableButton:SetScript("OnClick", function() mode = "available"; Draw() end)
-    mineButton = Kit.Button(page, "My assignment", 140, 28, "plain")
+    mineButton = Kit.Button(page, "My Patrol", 140, 28, "plain")
     mineButton:SetPoint("LEFT", availableButton, "RIGHT", 8, 0)
     mineButton:SetScript("OnClick", function() mode = "mine"; Draw() end)
-    publishButton = Kit.Button(page, "Start Patrol", 164, 28, "plain")
+    publishButton = Kit.Button(page, "Publish Patrol", 164, 28, "plain")
     publishButton:SetPoint("LEFT", mineButton, "RIGHT", 8, 0)
     publishButton:SetScript("OnClick", function() if Officer() then
             mode = "publish"
