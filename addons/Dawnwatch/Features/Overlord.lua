@@ -125,9 +125,11 @@ function Overlord.ClosestRecent(site)
 	local now, closest, distance = ns.Now()
 	for _, objective in ipairs(rows) do
 		local updated = objective.updatedAt
-		if objective.synchronized and objective.attackable and updated
-			and updated >= now - Overlord.RECENT_SECONDS and updated <= now
-			and (objective.status == "available" or objective.status == "in_progress") then
+		-- Overlord's attackability check is for starting a new assault.
+		-- A fight already in progress is still a destination.
+		local eligible = objective.status == "in_progress" or (objective.status == "available" and objective.attackable)
+		if objective.synchronized and eligible and updated
+			and updated >= now - Overlord.RECENT_SECONDS and updated <= now then
 			local yards = ns.Geo.Yards(site, objective)
 			if yards and (not distance or yards < distance or (yards == distance and objective.id < closest.id)) then
 				closest, distance = objective, yards

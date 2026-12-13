@@ -530,20 +530,20 @@ scenario("patrol presets: recent objectives, numbered routes and distinct Dawn R
 	check(#routes.list == 15 and starterCount == 5, "five starter and ten Dawn Path presets")
 	local now = A.ns.Now()
 	A.ns.Overlord.Objectives = function()
-		local function objective(id, x, age, can, map)
+		local function objective(id, x, age, can, map, status)
 			return { id = id, name = id, frontName = "Test front", map = map or 1444, x = x, y = .5, attackable = can ~= false,
-				synchronized = true, status = "in_progress", updatedAt = now - age }
+				synchronized = true, status = status or "available", updatedAt = now - age }
 		end
 		return {
-			objective("old-close", .26, 1900), objective("locked-close", .27, 10, false),
-			objective("recent-far", .62, 20), objective("recent-near", .30, 55),
+			objective("old-close", .26, 1900), objective("locked-close", .27, 10, false, nil, "locked"),
+			objective("recent-far", .62, 20), objective("recent-near", .30, 55, false, nil, "in_progress"),
 			objective("other-continent", .01, 5, true, 1429),
 		}
 	end
 	A.ns.Geo.Yards = function(site, objective)
 		if objective.map ~= 1429 then return math.abs(objective.x - site.x) * 1000 end
 	end
-	check(A.ns.Overlord.ClosestRecent(routes.byId.solarsal.stops[3]).id == "recent-near", "skips stale, unavailable and unreachable objectives")
+	check(A.ns.Overlord.ClosestRecent(routes.byId.solarsal.stops[3]).id == "recent-near", "includes fights in progress and skips stale, locked and unreachable objectives")
 	local function Publish(key, confirmed)
 		local route = routes.byId[key]
 		local rally = route.stops[1]
