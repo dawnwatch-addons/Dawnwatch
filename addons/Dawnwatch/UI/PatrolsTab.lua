@@ -12,7 +12,7 @@ local mode, selected, objectiveId = "available", nil, ""
 local objectives = {}
 local presetId, starterChoice, dawnChoice, confirmed = "", nil, nil, nil
 local stopChoice, stopNote, saveStop, stopCampaign
-local pointsPreview
+local pointsPreview, mixedCheck
 local presets = ns.PatrolPresets
 local Draw, DrawPublish
 
@@ -81,7 +81,7 @@ local function DrawAvailable()
         title:SetText(f.title)
         local goal = ns.Patrols.Goal(f)
         local lines = {Kind(f.kind) .. " | levels " .. f.minLevel .. "-" .. f.maxLevel,
-            Geo.Describe(Site(f), true), goal, "Standing on approval: +" .. f.standing,
+            Geo.Describe(Site(f), true), goal, "On approval: " .. Patrols.PointText(Patrols.PointSplit(f)),
             "Published by " .. f.author .. " | closes " .. Date(f.expires)}
         local route = presets.byId[f.preset]
         if f.note ~= "" and (not route or f.note ~= route.instructions) then lines[#lines + 1] = f.note end
@@ -111,10 +111,12 @@ local function DrawMine()
     local own = ns.Patrols.Mine()
     local standing = ns.Patrols.Standing(ns.Me())
     mineTitle:SetText(own and own.campaign.title or "No active assignment")
-    local lines = {"Guild standing: " .. standing.points .. " | " .. standing.completed .. " approved | " .. standing.pending .. " awaiting review"}
+    local lines = {Patrols.PointText(standing.crimson, standing.dawn) .. " | " .. standing.pending .. " awaiting review"}
+    local unclassified = standing.points - standing.crimson - standing.dawn
+    if unclassified > 0 then lines[#lines + 1] = unclassified .. " older points awaiting assignment sync." end
     if own then
         lines[#lines + 1] = Kind(own.campaign.kind) .. " | " .. own.campaign.zone .. " | " .. own.state
-        lines[#lines + 1] = ns.Patrols.Goal(own.campaign) .. " | +" .. own.campaign.standing .. " points after approval"
+        lines[#lines + 1] = ns.Patrols.Goal(own.campaign) .. " | " .. Patrols.PointText(Patrols.PointSplit(own.campaign)) .. " on approval"
         lines[#lines + 1] = own.evidence
         lines[#lines + 1] = ns.Patrols.TrackingStatus()
         if own.state == "denied" then
@@ -122,7 +124,9 @@ local function DrawMine()
         elseif own.state == "submitted" then
             lines[#lines + 1] = "Your report is in Officers > Field Reviews. You can accept another assignment while it is reviewed."
         else
-            lines[#lines + 1] = "If tracking is incomplete, describe what you did below. An officer can review a reported completion."
+            lines[#lines + 1] = own.campaign.mixed
+                and "Describe the completed PvE leg and your contribution to the PvP objective."
+                or "If tracking is incomplete, describe what you did below. An officer can review a reported completion."
         end
     else
         lines[#lines + 1] = "Choose an open assignment or ask Dawnwatch to choose one for your level. Completed reports stay on record after you clear an assignment."
@@ -190,15 +194,26 @@ DrawPublish = function()
     local route = presets.byId[presetId]
     objectiveChoice:SetOn(isObjective and Officer() and not route)
     confirmed:SetShown(route ~= nil)
-    local editablePoints = not route and fields.kind:Get() == "pvp"
+    local kind = fields.kind:Get()
+    local editablePoints = not route and kind == "pvp"
+    local customMixed = not route and (isObjective or editablePoints)
+    mixedCheck:SetShown(customMixed)
     fields.standing:SetShown(editablePoints)
     pointsPreview:SetShown(not editablePoints)
     local rewardLevel = route and route.minLevel or tonumber(fields.minLevel:GetText())
     local validLevel = rewardLevel and rewardLevel >= 1 and rewardLevel <= 60 and rewardLevel % 1 == 0
+    local points = validLevel and Patrols.PointsForLevel(rewardLevel)
+    if editablePoints then points = tonumber(fields.standing:GetText()) end
+    local reward
+    if points and points >= 1 and points <= 100 and points % 1 == 0 then
+        reward = Patrols.PointText(Patrols.PointSplit({
+            kind = kind, preset = presetId, mixed = customMixed and mixedCheck:Get(), standing = points,
+        }))
+    end
     pointsPreview:SetText(validLevel and tostring(Patrols.PointsForLevel(rewardLevel)) or "?")
     if route then
-        local lines = {("%s | suggested levels %d-%d | %d points on approval"):format(
-            route.zone, route.minLevel, route.maxLevel, Patrols.PointsForLevel(route.minLevel)),
+        local lines = {("%s | suggested levels %d-%d"):format(route.zone, route.minLevel, route.maxLevel),
+            reward,
             route.instructions, "Draft pins: confirm in the Forever client before publishing."}
         for index, stop in ipairs(route.stops) do
             local x, y = stop.x * 100, stop.y * 100
@@ -226,7 +241,7 @@ DrawPublish = function()
     else
         description = isObjective and (objectiveChoice.reason or "Choose a current objective from the list.") or "Use your current location, or enter a map ID and map coordinates. X and Y are percentages, from 0 to 100."
     end
-    objectiveInfo:SetText(description .. "\n\nPatrols: arrival within 100 yards for 15 seconds, when reliable distance data is available.\n\nPvP: client-observed Horde honorable kills in this map. Repeat victims have a 10-minute credit cooldown; instanced kills do not count.\n\nIf automatic evidence is unavailable, members can submit a description for review.\n\nAn officer approves each award. Standing supports promotion reviews and never changes a guild rank by itself.")
+    objectiveInfo:SetText((reward and (reward .. " on approval.\n\n") or "") .. description .. "\n\nPatrols: arrival within 100 yards for 15 seconds, when reliable distance data is available.\n\nPvP: client-observed Horde honorable kills in this map. Repeat victims have a 10-minute credit cooldown; instanced kills do not count.\n\nIf automatic evidence is unavailable, members can submit a description for review.\n\nAn officer approves each award. Standing supports promotion reviews and never changes a guild rank by itself.")
 end
 Draw = function()
     if not page then return end
@@ -240,7 +255,7 @@ Draw = function()
     publishButton:SetShown(Officer())
     reviewButton:SetShown(Officer())
     local standing = ns.Patrols.Standing(ns.Me())
-    standingLine:SetText("Standing " .. standing.points .. " | " .. standing.pending .. " pending")
+    standingLine:SetText(("%d Crimson | %d Dawn"):format(standing.crimson, standing.dawn))
     if mode == "available" then DrawAvailable() elseif mode == "mine" then DrawMine() else DrawPublish() end
 end
 
@@ -341,6 +356,7 @@ local function BuildPublish(width)
     fields.kind = Kit.Choice(publishPage, 376, {{"patrol", "Patrol / destination visit"}, {"overlord", "Dawn Path / Overlord objective"}, {"pve", "Crimson Path / PvE"}, {"gold", "Crimson Path / Gold farming"}, {"pvp", "PvP campaign / Horde honorable kills"}}, function(kind)
         fields.target:SetText((kind == "pvp" or kind == "gold") and "10" or "1")
         if kind == "pvp" then fields.standing:SetText("25") end
+        mixedCheck:Set(false)
         if presetId ~= "" then
             presetId = ""
             starterChoice:Set(""); dawnChoice:Set(""); confirmed:Set(false)
@@ -369,7 +385,10 @@ local function BuildPublish(width)
     end)
     Field(publishPage, "zone", "Zone / front name", 0, 176, 376, "", 60)
     Field(publishPage, "target", "Goal count", 0, 220, 64, "1", 3)
-    Field(publishPage, "standing", "Points", 72, 220, 64, "25", 3)
+    local customPoints = Field(publishPage, "standing", "Points", 72, 220, 64, "25", 3)
+    customPoints.dwOnChange = function(_, userInput)
+        if userInput then DrawPublish() end
+    end
     pointsPreview = Text(publishPage, "", 78, 242, 52, 20, 12, "goldHi")
     local minLevel = Field(publishPage, "minLevel", "Min level", 144, 220, 70, "1", 2)
     minLevel.dwOnChange = function(_, userInput)
@@ -380,11 +399,14 @@ local function BuildPublish(width)
     Field(publishPage, "note", "Instructions for members", 0, 264, 376, "", 240)
     local publish = Kit.Button(publishPage, "Publish assignment", 184, 28, "gold")
     publish:SetPoint("BOTTOMLEFT", publishPage, "BOTTOMLEFT", 0, 8)
+    mixedCheck = Kit.Check(publishPage, "Includes a PvE leg", DrawPublish)
+    mixedCheck:SetPoint("LEFT", publish, "RIGHT", 12, 0)
+    Kit.Tip(mixedCheck, "Includes a PvE leg", "Describe the required PvE objective in the orders. The approved reward is split between Crimson and Dawn Points.")
     publish:SetScript("OnClick", function()
         local values = {}
         for key, box in pairs(fields) do if key ~= "kind" then values[key] = box:GetText() end end
         values.kind, values.objectiveId = fields.kind:Get(), objectiveId
-        values.preset, values.confirmed = presetId, confirmed:Get()
+        values.preset, values.confirmed, values.mixed = presetId, confirmed:Get(), mixedCheck:Get()
         values.x, values.y = (tonumber(values.x) or -100) / 100, (tonumber(values.y) or -100) / 100
         local id, why = ns.Patrols.Create(values)
         if id then selected = id; mode = "available" end
@@ -402,6 +424,7 @@ local function BuildPublish(width)
     local function Pick(key)
         presetId = key
         confirmed:Set(false)
+        mixedCheck:Set(false)
         local route = presets.byId[key]
         starterChoice:Set(route and route.starter and key or "")
         dawnChoice:Set(route and not route.starter and key or "")

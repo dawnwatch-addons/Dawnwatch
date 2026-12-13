@@ -24,6 +24,21 @@ function Patrols.PointsForLevel(level)
     return 5
 end
 
+function Patrols.PointSplit(campaign)
+    local total = campaign.standing
+    local route = PRESETS[campaign.preset]
+    if campaign.mixed or (route and not route.starter) then
+        local crimson = math.floor(total / 2)
+        return crimson, total - crimson
+    end
+    if campaign.kind == "overlord" or campaign.kind == "pvp" then return 0, total end
+    return total, 0
+end
+
+function Patrols.PointText(crimson, dawn)
+    return ("%d Crimson Points | %d Dawn Points"):format(crimson, dawn)
+end
+
 function Patrols.Stops(campaign)
     local route = campaign and PRESETS[campaign.preset]
     if not route then return {} end
@@ -104,7 +119,7 @@ local function EncodeCampaign(f)
     return Sheets.Pack({ {"t",f.title},{"k",f.kind},{"m",f.map},{"x",math.floor(f.x*1000000+.5)},
         {"y",math.floor(f.y*1000000+.5)},{"z",f.zone},{"q",f.target},{"s",f.standing},
         {"l",f.minLevel},{"h",f.maxLevel},{"a",f.created},{"e",f.expires},{"b",f.author},
-        {"n",f.note},{"o",f.objectiveId},{"c",f.closedAt or 0},{"preset",f.preset},{"objective",f.objectiveName},
+        {"n",f.note},{"o",f.objectiveId},{"c",f.closedAt or 0},{"preset",f.preset},{"objective",f.objectiveName},{"mixed",f.mixed and 1 or nil},
         {"rm",f.rallyMap},{"rx",f.rallyX and math.floor(f.rallyX*1000000+.5)},{"ry",f.rallyY and math.floor(f.rallyY*1000000+.5)} })
 end
 local function DecodeCampaign(text)
@@ -122,6 +137,10 @@ local function DecodeCampaign(text)
         or (f.closedAt~=0 and f.closedAt<f.created) then return nil end
     if f.kind~="pvp" and not REPORTED[f.kind] and f.target~=1 then return nil end
     if f.kind=="overlord" and f.objectiveId=="" then return nil end
+    if r.mixed then
+        if Sheets.Num(r.mixed,1,1) ~= 1 or (f.kind~="overlord" and f.kind~="pvp") or f.note=="" then return nil end
+        f.mixed = true
+    end
     f.x,f.y=f.x/1000000,f.y/1000000
     local key = Sheets.Text(r.preset, 24)
     if key ~= "" then
@@ -160,7 +179,7 @@ local function DecodeClaim(text)
 end
 local function EncodeDecision(f)
     return Sheets.Pack({ {"n",f.name},{"c",f.campaign},{"r",f.claimRev},{"t",f.title},{"s",f.status},
-        {"p",f.standing},{"b",f.reviewedBy},{"a",f.reviewedAt},{"d",f.note} })
+        {"p",f.standing},{"b",f.reviewedBy},{"a",f.reviewedAt},{"d",f.note},{"cp",f.crimson},{"dp",f.dawn} })
 end
 local function DecodeDecision(text)
     local r=Sheets.Unpack(text)
@@ -170,6 +189,10 @@ local function DecodeDecision(text)
     if not ValidName(f.name) or not ValidName(f.reviewedBy) or f.name==f.reviewedBy or not SoundId(f.campaign)
         or f.title=="" or (f.status~="approved" and f.status~="denied") or not f.claimRev or not f.standing or not f.reviewedAt then return nil end
     if (f.status=="denied" and f.standing~=0) or (f.status=="approved" and f.standing<1) then return nil end
+    if r.cp or r.dp then
+        f.crimson, f.dawn = Sheets.Num(r.cp,0,100), Sheets.Num(r.dp,0,100)
+        if not f.crimson or not f.dawn or f.crimson + f.dawn ~= f.standing then return nil end
+    end
     return f
 end
 
@@ -244,7 +267,11 @@ Harden(decisions,function(f,id,sender,held)
     if not DecisionWriter(sender,held,f,id) then return false end
     if held and held.fields.status=="approved" and EncodeDecision(f)~=EncodeDecision(held.fields) then return false end
     local campaign=campaigns:Get(f.campaign)
-    if campaign and f.status=="approved" and f.standing~=campaign.fields.standing then return false end
+    if campaign and f.status=="approved" then
+        if f.standing~=campaign.fields.standing then return false end
+        local crimson, dawn = Patrols.PointSplit(campaign.fields)
+        if f.crimson and (f.crimson~=crimson or f.dawn~=dawn) then return false end
+    end
     return true
 end)
 
@@ -307,6 +334,10 @@ function Patrols.Create(values)
         zone=U.Clean(values.zone or "",60),target=tonumber(values.target) or 1,standing=kind=="pvp" and (tonumber(values.standing) or 25) or nil,
         minLevel=tonumber(values.minLevel) or 1,maxLevel=tonumber(values.maxLevel) or 60,created=ns.Now(),author=ns.Me(),
         note=U.Clean(values.note or "",240),objectiveId=U.Clean(values.objectiveId or "",80),closedAt=0}
+    if not route and values.mixed == true and (kind=="overlord" or kind=="pvp") then
+        if f.note=="" then return nil,"Describe the required PvE leg in the patrol orders." end
+        f.mixed = true
+    end
     if route then
         if f.map~=route.map or not ns.Geo.Valid(f.map,f.x,f.y) or (f.x==0 and f.y==0) then return nil,"Set a rally point on the preset zone map." end
         f.preset, f.rallyMap, f.rallyX, f.rallyY = route.id, f.map, f.x, f.y
@@ -585,6 +616,7 @@ function Patrols.Submit(note)
     note=U.Clean(note or "",280)
     if not CompleteStops(f, work.stopReports) then return false,"Record the outcome at each required stop before submitting." end
     if f.preset and note == "" then note = "See the stop reports." end
+    if f.mixed and #note<8 then return false,"Describe the completed PvE leg and your contribution to the PvP objective." end
     local verified=work.progress>=f.target and f.kind~="overlord" and not REPORTED[f.kind]
     if not verified and #note<8 then return false,"Add a note for officer review when automatic evidence is incomplete." end
     local id=Key(ns.Me(),f.id)
@@ -628,7 +660,7 @@ local function Reviewable(id,approve)
     if report.startedAt<f.created or report.startedAt>=f.expires or report.submittedAt>f.expires+7*86400
         or (f.closedAt>0 and report.startedAt>=f.closedAt) or report.target~=f.target or report.standing~=f.standing
         or report.map~=f.map or report.kind~=f.kind or report.objectiveId~=f.objectiveId
-        or not CompleteStops(f, report.stopReports) then return nil,"The report does not match this assignment. Ask the member to submit a valid report." end
+        or (f.mixed and #report.note<8) or not CompleteStops(f, report.stopReports) then return nil,"The report does not match this assignment. Ask the member to submit a valid report." end
     return claim,nil,f
 end
 function Patrols.CanReview(id,approve)
@@ -645,17 +677,30 @@ function Patrols.Decide(id,approve,note)
     local report=claim.fields
     local fields={name=report.name,campaign=f and f.id or report.campaign,claimRev=claim.rev,title=f and f.title or report.title,status=approve and "approved" or "denied",
         standing=approve and f.standing or 0,reviewedBy=ns.Me(),reviewedAt=ns.Now(),note=U.Clean(note or "",280)}
+    if approve then fields.crimson, fields.dawn = Patrols.PointSplit(f) end
     local written,why=decisions:Write(id,fields)
     if not written then return false,why end
     Changed()
-    return true,approve and ("Approved: "..f.standing.." guild standing awarded to "..report.name..".") or "Report denied; no standing awarded."
+    return true,approve and ("Approved: " .. Patrols.PointText(fields.crimson, fields.dawn) .. " awarded to " .. report.name .. ".") or "Report denied; no standing awarded."
 end
+local function AddAward(out, award)
+    local crimson, dawn = award.crimson, award.dawn
+    if crimson == nil then
+        local campaign = Patrols.Get(award.campaign)
+        if campaign then crimson, dawn = Patrols.PointSplit(campaign) end
+    end
+    out.points = out.points + award.standing
+    out.crimson = out.crimson + (crimson or 0)
+    out.dawn = out.dawn + (dawn or 0)
+end
+
 function Patrols.Standing(name)
-    local out={name=name,points=0,completed=0,pending=0,lastAt=0}
+    local out={name=name,points=0,crimson=0,dawn=0,completed=0,pending=0,lastAt=0}
     for _,sheet in ipairs(decisions:List()) do
         local f=sheet.fields
         if f.name==name and f.status=="approved" and sheet.id==Key(f.name,f.campaign) then
-            out.points,out.completed=out.points+f.standing,out.completed+1
+            AddAward(out, f)
+            out.completed=out.completed+1
             out.lastAt=math.max(out.lastAt,f.reviewedAt)
         end
     end
@@ -682,27 +727,28 @@ function Patrols.PromotionCredit(name)
     return qualifying, starter
 end
 
-function Patrols.Leaderboard()
+function Patrols.Leaderboard(category)
+    local rankBy = (category == "crimson" or category == "dawn") and category or "points"
     local totals, rows = {}, {}
     for _, sheet in ipairs(decisions:List()) do
         local award = sheet.fields
         if award.status == "approved" and sheet.id == Key(award.name, award.campaign) and Member(award.name) then
             local row = totals[award.name]
             if not row then
-                row = { name = award.name, points = 0 }
+                row = { name = award.name, points = 0, crimson = 0, dawn = 0 }
                 totals[award.name] = row
                 rows[#rows + 1] = row
             end
-            row.points = row.points + award.standing
+            AddAward(row, award)
         end
     end
     table.sort(rows, function(a,b)
-        if a.points ~= b.points then return a.points > b.points end
+        if a[rankBy] ~= b[rankBy] then return a[rankBy] > b[rankBy] end
         return a.name < b.name
     end)
     local rank
     for index, row in ipairs(rows) do
-        if index == 1 or row.points ~= rows[index - 1].points then rank = index end
+        if index == 1 or row[rankBy] ~= rows[index - 1][rankBy] then rank = index end
         row.rank = rank
     end
     return rows

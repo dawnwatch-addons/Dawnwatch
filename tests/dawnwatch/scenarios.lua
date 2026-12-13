@@ -503,7 +503,7 @@ scenario("field paths: guild review, shared points, uniforms and class theme", f
 	end
 	sim.advance(65)
 	local winner = C.ns.Patrols.Leaderboard()[1]
-	check(winner and winner.name == B.ns.Me() and winner.points == 5 and winner.rank == 1, "a low-level gold assignment awards five points even if an override was supplied")
+	check(winner and winner.name == B.ns.Me() and winner.points == 5 and winner.crimson == 5 and winner.dawn == 0 and winner.rank == 1, "a low-level gold assignment awards five points even if an override was supplied")
 	for _, tab in ipairs({ "patrols", "leaderboard", "fieldreviews", "uniforms" }) do
 		check(A.ns.Hub.Open(tab) ~= false, "opens " .. tab)
 	end
@@ -573,6 +573,15 @@ scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn 
 	check(high and patrol.Get(high).standing == 30, "a high-level custom farm earns thirty points")
 	local pvp = patrol.Create({ kind = "pvp", title = "Campaign", map = rally.map, x = rally.x, y = rally.y, standing = 22 })
 	check(pvp and patrol.Get(pvp).standing == 22, "PvP campaign points remain officer-configured")
+	local crimson, dawn = patrol.PointSplit(patrol.Get(pvp))
+	check(crimson == 0 and dawn == 22, "honorable-kill-only campaigns award Dawn Points")
+	crimson, dawn = patrol.PointSplit({ kind = "overlord", standing = 25 })
+	check(crimson == 0 and dawn == 25, "Overlord-only patrols award Dawn Points")
+	check(not patrol.Create({ kind = "pvp", mixed = true, title = "Missing PvE orders", map = rally.map,
+		x = rally.x, y = rally.y }), "a custom mixed patrol requires PvE orders")
+	local mixed = patrol.Create({ kind = "pvp", mixed = true, title = "Mixed campaign", map = rally.map,
+		x = rally.x, y = rally.y, standing = 25, note = "Clear two creature groups before the PvP leg." })
+	check(mixed ~= nil, "officers can publish a custom mixed patrol")
 	check(not Publish("wyrmbog", false), "other route drafts also need confirmation")
 	A:slash("/dw patrols")
 	A:click("Start Patrol")
@@ -615,7 +624,34 @@ scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn 
 	Run("jaedenar")
 	check(C.ns.Patrols.PromotionCredit(B.ns.Me()) == 2, "a second distinct Overlord preset counts")
 	local leader = C.ns.Patrols.Leaderboard()[1]
-	check(leader and leader.points == 65, "the leaderboard sums the four approved tiered awards")
+	check(leader and leader.points == 65 and leader.crimson == 35 and leader.dawn == 30,
+		"starter and mixed patrol points synchronize to the leaderboard")
+	check(member.Get(mixed).mixed and member.Accept(mixed), "custom mixed orders travel to guildmates")
+	check(not member.Submit(""), "mixed patrol reports must describe both legs")
+	check(member.Submit("Cleared both creature packs and helped scout the PvP objective."), "member submits both legs for review")
+	sim.advance(75)
+	local mixedClaim = patrol.Claims(true)[1]
+	check(mixedClaim and patrol.Decide(mixedClaim.id, true, "Verified both legs"), "officer approves the mixed task")
+	sim.advance(75)
+	local standings = C.ns.Patrols
+	local personal = standings.Standing(B.ns.Me())
+	check(personal.points == 90 and personal.crimson == 47 and personal.dawn == 43,
+		"the odd mixed reward awards 12 Crimson and 13 Dawn")
+	check(standings.Leaderboard("crimson")[1].crimson == 47 and standings.Leaderboard("dawn")[1].dawn == 43,
+		"both leaderboard rankings expose their own totals")
+	local saved = standings.decisions:Get(mixedClaim.id).fields
+	check(saved.crimson == 12 and saved.dawn == 13, "the split is persisted with the approval")
+	local encoded = standings.decisions.def.encode(saved)
+	local restored = standings.decisions.def.decode(encoded)
+	check(restored and restored.crimson == 12 and restored.dawn == 13, "the approval split survives the wire format")
+	local older = standings.decisions:Get(mixedClaim.id).fields
+	older.crimson, older.dawn = nil, nil
+	check(standings.Standing(B.ns.Me()).dawn == 43, "older approvals derive their split from the assignment")
+	older.crimson, older.dawn = 12, 13
+	B:slash("/dw leaderboard")
+	B:click("Total points  v")
+	B:click("Dawn Points")
+	check(B:button("Dawn Points  v") ~= nil, "members can switch the leaderboard to Dawn Points")
 	local state, message = C.ns.Paths.Check("O", B.ns.Me())
 	check(state == "yes" and message == "2 of 2 qualifying patrols approved", "Paths shows the two-run requirement")
 	table.remove(nearby)

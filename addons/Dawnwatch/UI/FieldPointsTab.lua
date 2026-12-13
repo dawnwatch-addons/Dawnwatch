@@ -1,6 +1,6 @@
 local _, ns = ...
 local Kit, Patrols = ns.Kit, ns.Patrols
-local standings, reports, details, reviewNote, approve, deny, selectedReport
+local standings, ranking, reports, details, reviewNote, approve, deny, selectedReport
 
 local function Row(row)
     row.label = Kit.Text(row, 12, "text")
@@ -9,7 +9,7 @@ local function Row(row)
 end
 
 local function DrawStandings()
-    local rows = Patrols.Leaderboard()
+    local rows = Patrols.Leaderboard(ranking:Get())
     for _, row in ipairs(rows) do row.key = row.name end
     standings:SetItems(rows, "No approved field points yet.")
 end
@@ -17,9 +17,14 @@ end
 local function BuildStandings(page)
     local description = Kit.Text(page, 12, "dim")
     description:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -5)
-    description:SetText("Approved field points for current guild members. Tied members share a rank.")
+    description:SetText("Rank by")
+    ranking = Kit.Choice(page, 170, {{"points", "Total points"}, {"crimson", "Crimson Points"}, {"dawn", "Dawn Points"}}, DrawStandings)
+    ranking:SetPoint("LEFT", description, "RIGHT", 10, 0)
     standings = Kit.List(page, ns.Hub.PAGE_WIDTH, 300, 30, Row, function(row, item)
-        row.label:SetText(("%d. %s    %d points"):format(item.rank, item.name, item.points))
+        row.label:SetText(("%d. %s    %s    %d total"):format(
+            item.rank, item.name, Patrols.PointText(item.crimson, item.dawn), item.points))
+        Kit.Tip(row, item.name, item.points - item.crimson - item.dawn > 0
+            and "Some older points are awaiting assignment sync." or "Approved patrol and campaign points.")
     end)
     Kit.Stretch(standings, page, 0, 30, 0, 0)
 end
@@ -35,7 +40,8 @@ local function ShowReport(item)
     end
     local assignment = Patrols.Get(item.campaign)
     local lines = {
-        item.name .. " | " .. item.title .. " | " .. item.standing .. " points",
+        item.name .. " | " .. item.title,
+        assignment and Patrols.PointText(Patrols.PointSplit(assignment)) or (item.standing .. " total points"),
         assignment and Patrols.Goal(assignment) or "Waiting for assignment synchronization.",
         assignment and assignment.note or "",
         item.evidence,
