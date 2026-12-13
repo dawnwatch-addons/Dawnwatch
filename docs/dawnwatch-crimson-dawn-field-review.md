@@ -13,3 +13,15 @@ The eight new TGA banners live in `addons/Dawnwatch/Media` alongside the existin
 ## Live review
 
 Install the branch on two guild clients. Publish a Crimson Path assignment, submit a report, approve it on the other client, and compare the leaderboard after reload. Repeat with a current Overlord objective. View the tabard on a guilded character and inspect the class banner at both the smallest and usual window sizes.
+
+## Draft patrol routes
+
+Rally > Patrols > Start Patrol has five Starter Patrols and ten Kalimdor Dawn Path proposals. Each supplies draft rally, creature and regroup pins. Officers can adjust the rally on the route's zone map. Check the draft locations and creatures in the Forever client before selecting **Confirmed in Forever** and publishing.
+
+Dawn Path publishes with the closest eligible Overlord objective measured from regroup, in straight-line world-map yards. An eligible objective is synchronized, attackable, marked available or in progress, and updated within the past 30 minutes. Dawnwatch reads Overlord again at publication and keeps that objective with the run. If it cannot measure an eligible destination, the officer can wait and refresh the preview. Starter patrols need no Overlord installation.
+
+Joined members see numbered route pins. My Assignment lets the leader or another participant choose a stop, open its map waypoint and record what the group completed there. Members wanting personal credit submit their own stop reports. Officers approve reports only after checking the required stops, including the creature leg and the assigned Overlord leg where applicable. Crater Detour's checkpoint or creature leg is an explicit route choice.
+
+Paths & Promotions shows approved Starter Patrols as participation evidence and progress toward Dawn Rider. The Crimson Guard to Dawn Rider step requires the existing level and primary PvP criteria plus two distinct approved Dawn Path presets. Repeating a preset does not add a second qualifying run. Promotion remains an officer action.
+
+Map reference for the draft routes: [ForeverDB world map](https://foreverdb.net/help/world-map). The draft positions and creature availability need a live WoW Forever check.

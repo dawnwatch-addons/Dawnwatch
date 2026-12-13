@@ -513,4 +513,86 @@ scenario("field paths: guild review, shared points, uniforms and class theme", f
 	check(B.ns.Kit.classTheme == "WARRIOR", "class style persists and uses the character's class")
 end)
 
+
+scenario("patrol presets: recent objectives, numbered routes and distinct Dawn Rider credit", function(sim, check)
+	local A, B, C = Guild(sim)
+	for _, client in ipairs({ A, B, C }) do
+		local officers = client.ns.Officers
+		officers.IsOfficer = function(name) return name == A.ns.Me() end
+		officers.Am = function() return officers.IsOfficer(client.ns.Me()) end
+	end
+	local routes, patrol, member = A.ns.PatrolPresets, A.ns.Patrols, B.ns.Patrols
+	local starterCount = 0
+	for _, route in ipairs(routes.list) do
+		if route.starter then starterCount = starterCount + 1 end
+		check(#route.stops == 3 and route.instructions ~= nil, route.title .. " has three stops and orders")
+	end
+	check(#routes.list == 15 and starterCount == 5, "five starter and ten Dawn Path presets")
+	local now = A.ns.Now()
+	A.ns.Overlord.Objectives = function()
+		local function objective(id, x, age, can, map)
+			return { id = id, name = id, frontName = "Test front", map = map or 1444, x = x, y = .5, attackable = can ~= false,
+				synchronized = true, status = "in_progress", updatedAt = now - age }
+		end
+		return {
+			objective("old-close", .26, 1900), objective("locked-close", .27, 10, false),
+			objective("recent-far", .62, 20), objective("recent-near", .30, 55),
+			objective("other-continent", .01, 5, true, 1429),
+		}
+	end
+	A.ns.Geo.Yards = function(site, objective)
+		if objective.map ~= 1429 then return math.abs(objective.x - site.x) * 1000 end
+	end
+	check(A.ns.Overlord.ClosestRecent(routes.byId.solarsal.stops[3]).id == "recent-near", "skips stale, unavailable and unreachable objectives")
+	local function Publish(key, confirmed)
+		local route = routes.byId[key]
+		local rally = route.stops[1]
+		return patrol.Create({ preset = key, confirmed = confirmed, map = rally.map, x = rally.x, y = rally.y })
+	end
+	check(not Publish("solarsal", false), "unconfirmed draft cannot be published")
+	check(not Publish("wyrmbog", false), "other route drafts also need confirmation")
+	A:slash("/dw patrols")
+	A:click("Start Patrol")
+	check(A:button("Starter Patrols  v") ~= nil and A:button("Kalimdor / Dawn Path  v") ~= nil, "Start Patrol separates Starter Patrols from Dawn Path")
+	A:click("Starter Patrols  v")
+	A:click("Candles Out")
+	check(A:box("patrol-title"):GetText() == "Candles Out", "choosing a route fills the form")
+	local function Run(key)
+		local id, why = Publish(key, true)
+		check(id ~= nil, "publish " .. key, why)
+		if not id then return end
+		sim.advance(75)
+		local campaign = member.Get(id)
+		check(campaign and campaign.preset == key and member.Accept(id), "guildmate receives and joins " .. key)
+		local stops = member.Stops(campaign)
+		check(#stops == (routes.byId[key].starter and 3 or 4), "all route stops synchronize")
+		B.openMapByGame(stops[1].map)
+		local first = B.ns.Pins.shown["patrol:" .. id .. ":1"]
+		check(first and first.label:sub(1, 1) == "1", "the joined route shows a numbered rally pin")
+		if key == "candles" then check(first and first.label == "1/3", "the overlapping rally and regroup stops share a pin") end
+		check(not member.Submit("No stop notes yet."), "an incomplete route cannot be submitted")
+		for index in ipairs(stops) do
+			check(member.SaveStop(index, "Completed stop " .. index .. ", group together."), "records stop " .. index)
+		end
+		check(member.Submit("Tour complete"), "member submits the route")
+		sim.advance(75)
+		local claim = patrol.Claims(true)[1]
+		check(claim and claim.stopReports[2] == "Completed stop 2, group together.", "creature report reaches the officer")
+		if claim then check(patrol.Decide(claim.id, true, "Verified the route."), "officer approves the complete route") end
+		sim.advance(75)
+	end
+	Run("candles")
+	local qualifying, starter = C.ns.Patrols.PromotionCredit(B.ns.Me())
+	check(qualifying == 0 and starter == 1, "starter is participation but never Dawn Rider credit")
+	Run("solarsal")
+	Run("solarsal")
+	check(C.ns.Patrols.PromotionCredit(B.ns.Me()) == 1, "two runs of one preset count once")
+	Run("jaedenar")
+	check(C.ns.Patrols.PromotionCredit(B.ns.Me()) == 2, "a second distinct Overlord preset counts")
+	local state, message = C.ns.Paths.Check("O", B.ns.Me())
+	check(state == "yes" and message == "2 of 2 qualifying patrols approved", "Paths shows the two-run requirement")
+	A.ns.Overlord.Objectives = function() return {} end
+	check(not Publish("hive-relay", true), "no recent objective blocks Dawn Path publication")
+end)
+
 return scenarios

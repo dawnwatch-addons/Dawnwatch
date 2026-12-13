@@ -35,6 +35,7 @@ Paths.CRITERIA = {
 	R = { name = "Raid ready, in an officer's word", short = "raid ready", officer = true },
 	L = { name = "Level " .. Config.MAX_LEVEL, short = "level " .. Config.MAX_LEVEL },
 	P = { name = "PvP as their main interest", short = "PvP first" },
+	O = { name = "Dawn Path patrols", short = "two distinct approved Overlord patrols" },
 }
 
 -- Crimson Dawn's ranks, lowest first, and its standard steps (the guide of 2026-12-08). Words about a rank name
@@ -249,7 +250,11 @@ function Paths.StepsFrom(rank, ranks)
 	for _, step in ipairs((Paths.Rules()).steps or {}) do
 		local to = Paths.PositionOf(step[2], ranks)
 		if U.Fold(step[1]) == U.Fold(rank) and to and to < from then
-			out[#out + 1] = { to = ranks[to], position = to, needs = step[3] }
+			local needs = step[3]
+			if U.Fold(rank) == "crimson guard" and U.Fold(ranks[to]) == "dawn rider" then
+				needs = needs:gsub("[LPO]", "") .. "LPO"
+			end
+			out[#out + 1] = { to = ranks[to], position = to, needs = needs }
 		end
 	end
 	return out
@@ -649,7 +654,7 @@ end
 Paths.Day = Day
 
 -- One thing a step asks, for that member : "yes", "no" or "unknown", and the evidence in words.
-function Paths.Check(letter, name)
+function Paths.Check(letter, name, qualifyingPatrols)
 	local member = ns.Roster.Get(name)
 	local said = Paths.FactsOf(name)
 	if letter == "F" then
@@ -673,6 +678,9 @@ function Paths.Check(letter, name)
 		local level = member and member.level or 0
 		if level >= Config.MAX_LEVEL then return "yes", "level " .. level end
 		return "no", level > 0 and ("level " .. level) or "level not known"
+	elseif letter == "O" then
+		local count = qualifyingPatrols or (ns.Patrols and ns.Patrols.PromotionCredit(name)) or 0
+		return count >= 2 and "yes" or "no", math.min(count, 2) .. " of 2 qualifying patrols approved"
 	elseif letter == "P" then
 		local profile = ns.Roster.Profile(name)
 		if type(profile) == "table" and profile.pvpmain then return "yes", "says so on My Profile" end
@@ -690,12 +698,13 @@ function Paths.Progress(name)
 	if not member then return nil end
 	local ranks = Paths.Ranks()
 	local out = { member = member, rank = member.rank, position = Paths.PositionOf(member.rank, ranks) or member.rankIndex, steps = {} }
+	if ns.Patrols then out.qualifyingPatrols, out.starterPatrols = ns.Patrols.PromotionCredit(member.name) end
 	for _, step in ipairs(Paths.StepsFrom(member.rank, ranks)) do
 		-- a step that asks nothing is the officers' choice alone : never marked ready by itself
 		local item = { to = step.to, position = step.position, needs = step.needs, checks = {}, ready = step.needs ~= "" }
 		for index = 1, #step.needs do
 			local letter = step.needs:sub(index, index)
-			local state, text = Paths.Check(letter, member.name)
+			local state, text = Paths.Check(letter, member.name, out.qualifyingPatrols)
 			item.checks[#item.checks + 1] = { letter = letter, state = state, text = text }
 			if state ~= "yes" then item.ready = false end
 		end

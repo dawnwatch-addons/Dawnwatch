@@ -61,6 +61,8 @@ local function Acquire(canvas)
 		frame = CreateFrame("Button", nil, canvas)
 		frame.icon = frame:CreateTexture(nil, "ARTWORK")
 		frame.icon:SetAllPoints(frame)
+		frame.label = ns.Kit.Text(frame, 12, "goldHi")
+		frame.label:SetPoint("CENTER")
 		frame.ring = frame:CreateTexture(nil, "OVERLAY")
 		frame.ring:SetPoint("CENTER", frame, "CENTER", 0, 0)
 		frame.ring:SetTexture(MEDIA .. "pin_ring")
@@ -156,6 +158,7 @@ function Pins.Refresh()
 				frame.dwLevelled = true
 			end
 			frame.icon:SetTexture(MEDIA .. look.texture)
+			frame.label:SetText(pin.label or "")
 			frame:SetAlpha(pin.faded and 0.55 or 1)
 			if pin.focused then
 				frame.ring:Show()

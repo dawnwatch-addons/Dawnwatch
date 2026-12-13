@@ -93,7 +93,8 @@ local function Draw()
 	local since, how = ns.Paths.Since(name)
 	meta:SetText(member.rank .. ", level " .. (member.level or "?") .. (U.ClassName(member.class) and (" " .. U.ClassName(member.class)) or "") .. ". "
 		.. (since and ((how == "kinfolk-by" and "In the guild by " or "In the guild since ") .. ns.Paths.Day(since) .. (SINCE_HOW[how] or "")) or "Not seen online at this rank yet")
-		.. ". " .. (ns.Roster.HasDawnwatch(name) and "Runs Dawnwatch." or "Not heard from Dawnwatch lately."))
+		.. ". " .. (ns.Roster.HasDawnwatch(name) and "Runs Dawnwatch." or "Not heard from Dawnwatch lately.")
+		.. ((progress.starterPatrols or 0) > 0 and (" Approved starter patrols: " .. progress.starterPatrols .. ".") or ""))
 	local record = ns.Paths.RequestOf(name)
 	if record then
 		asked:SetText("Asked for a review " .. U.Ago(ns.Now() - record.created) .. " ago, as " .. record.rank

@@ -118,6 +118,26 @@ function Overlord.Objectives()
 	return result, #result == 0 and "Overlord has no readable objective destinations yet." or nil
 end
 
+-- Select using the current provider snapshot, measured from the route's regroup stop.
+Overlord.RECENT_SECONDS = 30 * 60
+function Overlord.ClosestRecent(site)
+	local rows, why = Overlord.Objectives()
+	local now, closest, distance = ns.Now()
+	for _, objective in ipairs(rows) do
+		local updated = objective.updatedAt
+		if objective.synchronized and objective.attackable and updated
+			and updated >= now - Overlord.RECENT_SECONDS and updated <= now
+			and (objective.status == "available" or objective.status == "in_progress") then
+			local yards = ns.Geo.Yards(site, objective)
+			if yards and (not distance or yards < distance or (yards == distance and objective.id < closest.id)) then
+				closest, distance = objective, yards
+			end
+		end
+	end
+	if not closest then return nil, why or "No reachable Overlord objective was active in the past 30 minutes." end
+	return closest, nil, distance
+end
+
 function Overlord.Get(id)
 	if not ID(id) then return nil end
 	for _, objective in ipairs(Overlord.Objectives()) do if objective.id == id then return objective end end

@@ -12,8 +12,28 @@ Patrols.VISIT_SECONDS = 15
 Patrols.VICTIM_COOLDOWN = 10 * 60
 local TYPES = { patrol = true, pvp = true, overlord = true, pve = true, gold = true }
 local REPORTED = { pve = true, gold = true }
+local PRESETS = ns.PatrolPresets.byId
+
+function Patrols.Stops(campaign)
+    local route = campaign and PRESETS[campaign.preset]
+    if not route then return {} end
+    local stops = U.Copy(route.stops)
+    stops[1].map, stops[1].x, stops[1].y = campaign.rallyMap, campaign.rallyX, campaign.rallyY
+    if not route.starter then
+        stops[4] = { title = campaign.objectiveName, map = campaign.map, x = campaign.x, y = campaign.y }
+    end
+    return stops
+end
+
+local function CompleteStops(campaign, reports)
+    for index in ipairs(Patrols.Stops(campaign)) do
+        if not reports or #(reports[index] or "") < 4 then return false end
+    end
+    return true
+end
 
 function Patrols.Goal(f)
+    if f.preset then return "Complete the numbered route stops and record what happened at each." end
     if f.kind=="gold" then return "Farm "..f.target.." gold and report what you farmed and how much you earned." end
     if f.kind=="pve" then return "Complete "..f.target.." of the PvE objective in the orders and report the result." end
     if f.kind=="pvp" then return "Earn "..f.target.." Horde honorable kills in "..f.zone.."." end
@@ -66,6 +86,7 @@ end
 Patrols.ClaimId = Key
 local function Changed()
     ns.Fire("PATROLS_CHANGED")
+    ns.Fire("PINS_CHANGED")
 end
 local function Copy(value) return U.Copy(value) end
 
@@ -73,7 +94,8 @@ local function EncodeCampaign(f)
     return Sheets.Pack({ {"t",f.title},{"k",f.kind},{"m",f.map},{"x",math.floor(f.x*1000000+.5)},
         {"y",math.floor(f.y*1000000+.5)},{"z",f.zone},{"q",f.target},{"s",f.standing},
         {"l",f.minLevel},{"h",f.maxLevel},{"a",f.created},{"e",f.expires},{"b",f.author},
-        {"n",f.note},{"o",f.objectiveId},{"c",f.closedAt or 0} })
+        {"n",f.note},{"o",f.objectiveId},{"c",f.closedAt or 0},{"preset",f.preset},{"objective",f.objectiveName},
+        {"rm",f.rallyMap},{"rx",f.rallyX and math.floor(f.rallyX*1000000+.5)},{"ry",f.rallyY and math.floor(f.rallyY*1000000+.5)} })
 end
 local function DecodeCampaign(text)
     local r = Sheets.Unpack(text)
@@ -91,12 +113,22 @@ local function DecodeCampaign(text)
     if f.kind~="pvp" and not REPORTED[f.kind] and f.target~=1 then return nil end
     if f.kind=="overlord" and f.objectiveId=="" then return nil end
     f.x,f.y=f.x/1000000,f.y/1000000
+    local key = Sheets.Text(r.preset, 24)
+    if key ~= "" then
+        local route = PRESETS[key]
+        if not route or f.kind ~= (route.starter and "pve" or "overlord") then return nil end
+        local map, x, y = Sheets.Num(r.rm,1,999999), Sheets.Num(r.rx,0,1000000), Sheets.Num(r.ry,0,1000000)
+        if map~=route.map or not x or not y or (x==0 and y==0) then return nil end
+        f.preset, f.rallyMap, f.rallyX, f.rallyY = key, map, x/1000000, y/1000000
+        f.objectiveName = Sheets.Text(r.objective, 100)
+        if not route.starter and f.objectiveName == "" then return nil end
+    end
     return f
 end
 local function EncodeClaim(f)
     return Sheets.Pack({ {"n",f.name},{"c",f.campaign},{"t",f.title},{"k",f.kind},{"m",f.map},
         {"z",f.zone},{"p",f.progress},{"q",f.target},{"s",f.standing},{"a",f.startedAt},{"b",f.submittedAt},
-        {"v",f.verified and 1 or 0},{"e",f.evidence},{"r",f.note},{"i",f.objectiveId or ""} })
+        {"v",f.verified and 1 or 0},{"e",f.evidence},{"r",f.note},{"i",f.objectiveId or ""},{"stops",f.stopReports} })
 end
 local function DecodeClaim(text)
     local r=Sheets.Unpack(text)
@@ -109,6 +141,9 @@ local function DecodeClaim(text)
     if not ValidName(f.name) or not SoundId(f.campaign) or not TYPES[f.kind] or f.title=="" or not f.map
         or not f.progress or not f.target or f.progress>f.target or not f.standing or not f.startedAt
         or not f.submittedAt or f.submittedAt<f.startedAt or verified==nil then return nil end
+    local notes = Sheets.List(r.stops, 4, 100)
+    f.stopReports = {}
+    for index = 1, math.min(4, #notes) do f.stopReports[index] = U.Clean(notes[index], 100) end
     f.verified=verified==1
     if f.verified and f.progress<f.target then return nil end
     return f
@@ -253,17 +288,30 @@ end
 function Patrols.Create(values)
     if not Officer(ns.Me()) then return nil,"Only a guild officer can publish an assignment." end
     if type(values)~="table" then return nil,"Describe the assignment first." end
-    local kind=values.kind or "patrol"
+    local route = PRESETS[values.preset]
+    if values.preset and values.preset ~= "" and not route then return nil,"Choose a known route preset." end
+    if route and values.confirmed ~= true then return nil,"Confirm the draft pins and creature targets in Forever before publishing." end
+    local kind = route and (route.starter and "pve" or "overlord") or values.kind or "patrol"
     if not TYPES[kind] then return nil,"Choose a valid assignment type." end
     local f={title=U.Clean(values.title or "",60),kind=kind,map=tonumber(values.map),x=tonumber(values.x),y=tonumber(values.y),
         zone=U.Clean(values.zone or "",60),target=tonumber(values.target) or 1,standing=tonumber(values.standing) or (kind=="pvp" and 25 or 10),
         minLevel=tonumber(values.minLevel) or 1,maxLevel=tonumber(values.maxLevel) or 60,created=ns.Now(),author=ns.Me(),
         note=U.Clean(values.note or "",240),objectiveId=U.Clean(values.objectiveId or "",80),closedAt=0}
+    if route then
+        if f.map~=route.map or not ns.Geo.Valid(f.map,f.x,f.y) or (f.x==0 and f.y==0) then return nil,"Set a rally point on the preset zone map." end
+        f.preset, f.rallyMap, f.rallyX, f.rallyY = route.id, f.map, f.x, f.y
+        f.zone, f.target = route.zone, 1
+        if f.title=="" then f.title=route.title end
+        if f.note=="" then f.note=route.instructions end
+    end
     if kind=="overlord" then
-        local objective=ns.Overlord and ns.Overlord.Get and ns.Overlord.Get(f.objectiveId)
-        if not objective then return nil,"That Overlord objective is unavailable. Pick a current objective or publish a normal patrol." end
+        local objective, reason
+        if route then objective, reason = ns.Overlord.ClosestRecent(route.stops[3])
+        else objective = ns.Overlord.Get(f.objectiveId) end
+        if not objective then return nil,reason or "That Overlord objective is unavailable." end
+        f.objectiveId, f.objectiveName = objective.id, objective.name
         f.map,f.x,f.y=objective.map,objective.x,objective.y
-        f.zone=objective.frontName or f.zone
+        if not route then f.zone=objective.frontName or f.zone end
         if f.title=="" then f.title=U.Clean("Patrol: "..objective.name,60) end
     end
     if kind~="pvp" and not REPORTED[kind] then f.target=1 end
@@ -293,6 +341,19 @@ local function Work()
     if ns.Guild()~=boundGuild or not localData or not activeName then return nil end
     return localData[activeName]
 end
+function Patrols.SaveStop(index, note)
+    local work = Work()
+    local campaign = work and Patrols.Get(work.campaign)
+    local stop = Patrols.Stops(campaign)[index]
+    if not stop or work.submitted then return false,"Join a route before recording its stops." end
+    note = U.Clean(note or "", 100)
+    if #note < 4 then return false,"Describe what the group completed at this stop." end
+    work.stopReports = work.stopReports or {}
+    work.stopReports[index] = note
+    Changed()
+    return true,"Recorded: " .. stop.title
+end
+
 local function DecisionFor(id,claimRev)
     local sheet=decisions:Get(id)
     if not sheet then return nil end
@@ -511,6 +572,8 @@ function Patrols.Submit(note)
     if work.submitted then return false,"Your report is already waiting for officer review." end
     if ns.Now()>f.expires+7*86400 then return false,"This assignment's report window has expired." end
     note=U.Clean(note or "",280)
+    if not CompleteStops(f, work.stopReports) then return false,"Record the outcome at each required stop before submitting." end
+    if f.preset and note == "" then note = "See the stop reports." end
     local verified=work.progress>=f.target and f.kind~="overlord" and not REPORTED[f.kind]
     if not verified and #note<8 then return false,"Add a note for officer review when automatic evidence is incomplete." end
     local id=Key(ns.Me(),f.id)
@@ -518,7 +581,7 @@ function Patrols.Submit(note)
     if decision and decision.fields.status=="approved" then return false,"Standing was already awarded for this assignment." end
     local fields={name=ns.Me(),campaign=f.id,title=f.title,kind=f.kind,map=f.map,zone=f.zone,
         progress=work.progress,target=f.target,standing=f.standing,startedAt=work.startedAt,submittedAt=ns.Now(),
-        verified=verified,evidence=work.evidence or "No automatic evidence recorded.",note=note,objectiveId=f.objectiveId}
+        verified=verified,evidence=work.evidence or "No automatic evidence recorded.",note=note,objectiveId=f.objectiveId,stopReports=work.stopReports}
     local written,why=claims:Write(id,fields)
     if not written then return false,why end
     work.submitted=true
@@ -553,7 +616,8 @@ local function Reviewable(id,approve)
     local report=claim.fields
     if report.startedAt<f.created or report.startedAt>=f.expires or report.submittedAt>f.expires+7*86400
         or (f.closedAt>0 and report.startedAt>=f.closedAt) or report.target~=f.target or report.standing~=f.standing
-        or report.map~=f.map or report.kind~=f.kind then return nil,"The report does not match this assignment. Ask the member to submit a valid report." end
+        or report.map~=f.map or report.kind~=f.kind or report.objectiveId~=f.objectiveId
+        or not CompleteStops(f, report.stopReports) then return nil,"The report does not match this assignment. Ask the member to submit a valid report." end
     return claim,nil,f
 end
 function Patrols.CanReview(id,approve)
@@ -587,6 +651,26 @@ function Patrols.Standing(name)
     for _,claim in ipairs(Patrols.Claims(true)) do if claim.name==name then out.pending=out.pending+1 end end
     return out
 end
+-- Count published preset identities, so reruns and renamed copies cannot satisfy both patrols.
+function Patrols.PromotionCredit(name)
+    local distinct, qualifying, starter = {}, 0, 0
+    for _, sheet in ipairs(decisions:List()) do
+        local award = sheet.fields
+        if award.name == name and award.status == "approved" and sheet.id == Key(award.name, award.campaign) then
+            local campaign = Patrols.Get(award.campaign)
+            local route = campaign and PRESETS[campaign.preset]
+            local claim = claims:Get(sheet.id)
+            if route and claim and claim.rev == award.claimRev and CompleteStops(campaign, claim.fields.stopReports) then
+                if route.starter then starter = starter + 1
+                elseif campaign.objectiveId ~= "" and claim.fields.objectiveId == campaign.objectiveId and not distinct[route.id] then
+                    distinct[route.id], qualifying = true, qualifying + 1
+                end
+            end
+        end
+    end
+    return qualifying, starter
+end
+
 function Patrols.Leaderboard()
     local totals, rows = {}, {}
     for _, sheet in ipairs(decisions:List()) do
@@ -634,6 +718,26 @@ function Patrols.TrackingStatus()
     if not (ns.Geo.RangeTrusted and ns.Geo.RangeTrusted()) then return "Distance cannot be verified. Submit a report for officer review." end
     return "Remain within 100 yards of the destination for 15 seconds, then submit your report."
 end
+
+ns.Pins.Source("patrol-route", function()
+    local own = Patrols.Mine()
+    if not own or not own.campaign.active or own.submitted then return {} end
+    local pins, seen = {}, {}
+    for index, stop in ipairs(Patrols.Stops(own.campaign)) do
+        local location = ("%d:%.6f:%.6f"):format(stop.map, stop.x, stop.y)
+        local pin = seen[location]
+        if pin then
+            pin.label = pin.label .. "/" .. index
+            pin.lines[#pin.lines + 1] = index .. ". " .. stop.title
+        else
+            pin = { key = "patrol:" .. own.campaign.id .. ":" .. index, map = stop.map, x = stop.x, y = stop.y,
+                kind = "site", label = tostring(index), title = own.campaign.title, lines = {index .. ". " .. stop.title} }
+            pins[#pins + 1], seen[location] = pin, pin
+        end
+        if index == 2 then pin.lines[#pin.lines + 1] = PRESETS[own.campaign.preset].instructions end
+    end
+    return pins
+end)
 
 function Patrols.Ready()
     local function Bind()

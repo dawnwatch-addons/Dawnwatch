@@ -21,6 +21,7 @@ Core\Compat.lua
 
 Data\Enchants.lua
 Data\Uniforms.lua
+Data\PatrolPresets.lua
 
 # Guild messaging: the wire format, then the queue that sends and receives it
 Net\Protocol.lua

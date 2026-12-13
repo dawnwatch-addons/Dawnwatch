@@ -34,13 +34,17 @@ local function ShowReport(item)
         return
     end
     local assignment = Patrols.Get(item.campaign)
-    details:SetText(table.concat({
+    local lines = {
         item.name .. " | " .. item.title .. " | " .. item.standing .. " points",
         assignment and Patrols.Goal(assignment) or "Waiting for assignment synchronization.",
         assignment and assignment.note or "",
         item.evidence,
         item.note,
-    }, "\n\n"))
+    }
+    for index, stop in ipairs(Patrols.Stops(assignment)) do
+        lines[#lines + 1] = index .. ". " .. stop.title .. ": " .. ((item.stopReports or {})[index] or "Missing report")
+    end
+    details:SetText(table.concat(lines, "\n\n"))
     approve:SetOn(Patrols.CanReview(item.id, true))
     deny:SetOn(Patrols.CanReview(item.id, false))
 end

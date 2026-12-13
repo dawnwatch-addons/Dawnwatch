@@ -1,7 +1,7 @@
 -- Dawnwatch: guild assignments live with the existing rally and field tools.
 -- Officer decisions award standing; neither tracking nor this page changes rank.
 local ADDON, ns = ...
-local U, Kit, Geo = ns.Util, ns.Kit, ns.Geo
+local Kit, Geo, Patrols = ns.Kit, ns.Geo, ns.Patrols
 local C = Kit.C
 local page, available, minePage, publishPage, assignmentList, showClosed
 local title, details, accept, navigate, mapButton, closeAssignment, standingLine, status
@@ -10,6 +10,9 @@ local availableButton, mineButton, publishButton, reviewButton
 local fields, objectiveChoice, objectiveInfo = {}, nil, nil
 local mode, selected, objectiveId = "available", nil, ""
 local objectives = {}
+local presetId, starterChoice, dawnChoice, confirmed = "", nil, nil, nil
+local stopChoice, stopNote, saveStop, stopCampaign
+local presets = ns.PatrolPresets
 local Draw, DrawPublish
 
 local function Officer() return ns.Officers.Am() end
@@ -40,8 +43,9 @@ local function Site(campaign)
 end
 local function ShowMap(campaign)
     if not campaign then return end
-    local site = Site(campaign)
-    Say(true, Geo.ShowReport(site, Geo.Show(site, "patrol:" .. campaign.id, campaign.title)))
+    local site = Patrols.Stops(campaign)[1] or Site(campaign)
+    local key = "patrol:" .. campaign.id .. (campaign.preset and ":1" or "")
+    Say(true, Geo.ShowReport(site, Geo.Show(site, key, campaign.title)))
 end
 local function Navigate(campaign)
     if not campaign then return end
@@ -77,8 +81,16 @@ local function DrawAvailable()
         local goal = ns.Patrols.Goal(f)
         local lines = {Kind(f.kind) .. " | levels " .. f.minLevel .. "-" .. f.maxLevel,
             Geo.Describe(Site(f), true), goal, "Standing on approval: +" .. f.standing,
-            "Published by " .. f.author .. " | closes " .. Date(f.expires),
-            f.note ~= "" and f.note or "Submit a field report when you finish."}
+            "Published by " .. f.author .. " | closes " .. Date(f.expires)}
+        local route = presets.byId[f.preset]
+        if f.note ~= "" and (not route or f.note ~= route.instructions) then lines[#lines + 1] = f.note end
+        if route then
+            lines[#lines + 1] = route.instructions
+            if route.starter then
+                lines[#lines + 1] = ("Suggested levels %d-%d. Initiates can scout, escort or write the report. Guardsmen can lead with a mentor."):format(route.minLevel, route.maxLevel)
+            end
+            for index, stop in ipairs(Patrols.Stops(f)) do lines[#lines + 1] = index .. ". " .. stop.title end
+        end
         if f.kind == "overlord" then lines[#lines + 1] = "Presence at an Overlord objective does not prove a capture. Officers review your contribution." end
         lines[#lines + 1] = "Approved standing helps officers review participation. Your current guild rank and its requirements still apply."
         details:SetText(table.concat(lines, "\n\n"))
@@ -120,9 +132,28 @@ local function DrawMine()
         lines[#lines + 1] = "Last review: " .. last.title .. " — " .. last.status .. " by " .. last.reviewedBy
             .. (last.note ~= "" and (". " .. last.note) or "")
     end
+    local stops = Patrols.Stops(own and own.campaign)
+    local options = {}
+    if own and own.campaign.id ~= stopCampaign then
+        stopCampaign = own.campaign.id
+        stopNote:SetText("")
+        stopChoice:Set(1)
+    end
+    for index, stop in ipairs(stops) do
+        options[index] = {index, index .. ". " .. stop.title}
+        local recorded = own.stopReports and own.stopReports[index]
+        lines[#lines + 1] = options[index][2] .. (recorded and (": " .. recorded) or " (report needed)")
+    end
+    stopChoice:SetOptions(options)
+    if not options[stopChoice:Get()] and options[1] then stopChoice:Set(1) end
+    local reporting = #options > 0 and not own.submitted
+    stopChoice:SetShown(reporting)
+    stopNote:SetShown(reporting)
+    saveStop:SetShown(reporting)
     mineBody:SetText(table.concat(lines, "\n\n"))
     submitReport:SetOn(own ~= nil and not own.submitted and own.state ~= "approved")
     clearAssignment:SetOn(own ~= nil)
+    mineNavigate:SetLabel(#stops > 0 and "Open selected stop" or "Navigate to assignment")
     mineNavigate:SetOn(own ~= nil)
 end
 local function SetObjective(id)
@@ -155,7 +186,27 @@ end
 DrawPublish = function()
     if not publishPage then return end
     local isObjective = fields.kind:Get() == "overlord"
-    objectiveChoice:SetOn(isObjective and Officer())
+    local route = presets.byId[presetId]
+    objectiveChoice:SetOn(isObjective and Officer() and not route)
+    confirmed:SetShown(route ~= nil)
+    if route then
+        local lines = {route.zone, route.instructions, "Draft pins: confirm in the Forever client before publishing."}
+        for index, stop in ipairs(route.stops) do
+            local x, y = stop.x * 100, stop.y * 100
+            if index == 1 then x, y = tonumber(fields.x:GetText()) or x, tonumber(fields.y:GetText()) or y end
+            lines[#lines + 1] = ("%d. %s (%.1f, %.1f)"):format(index, stop.title, x, y)
+        end
+        if not route.starter then
+            local nearest, reason, yards = ns.Overlord.ClosestRecent(route.stops[3])
+            lines[#lines + 1] = nearest and ("4. " .. nearest.name .. " (about " .. math.floor(yards) .. " yards from regroup)")
+                or reason
+            lines[#lines + 1] = "Dawnwatch checks again at publication and assigns the closest objective active within 30 minutes."
+        else
+            lines[#lines + 1] = ("Suggested levels %d-%d. Initiates can scout, escort or write the report. Guardsmen can lead with a mentor."):format(route.minLevel, route.maxLevel)
+        end
+        objectiveInfo:SetText(table.concat(lines, "\n\n"))
+        return
+    end
     local objective = objectives[objectiveId]
     local description
     if isObjective and objective then
@@ -224,7 +275,20 @@ local function BuildAvailable(width, height)
 end
 local function BuildMine(width)
     mineTitle = Text(minePage, "", 12, 12, width - 24, 24, 16, "goldHi")
-    mineBody = Kit.ReadText(minePage, 12, 46, 12, 104, 11, "text")
+    mineBody = Kit.ReadText(minePage, 12, 46, 12, 136, 11, "text")
+    stopChoice = Kit.Choice(minePage, 216, {}, function(index)
+        local own = Patrols.Mine()
+        stopNote:SetText(own and own.stopReports and own.stopReports[index] or "")
+    end)
+    stopChoice:SetPoint("BOTTOMLEFT", minePage, "BOTTOMLEFT", 12, 106)
+    stopNote = Kit.Edit(minePage, width - 352, 24, "patrol-stop-note", "Describe the completed stop", 100)
+    stopNote:SetPoint("LEFT", stopChoice, "RIGHT", 8, 0)
+    saveStop = Kit.Button(minePage, "Record stop", 104, 24, "plain")
+    saveStop:SetPoint("LEFT", stopNote, "RIGHT", 8, 0)
+    saveStop:SetScript("OnClick", function()
+        local ok, why = Patrols.SaveStop(stopChoice:Get(), stopNote:GetText())
+        Say(ok, why)
+    end)
     local reportLabel = Text(minePage, "Your completion report / supporting details", 12, 0, width - 24, 18, 12, "gold")
     reportLabel:ClearAllPoints(); reportLabel:SetPoint("BOTTOMLEFT", minePage, "BOTTOMLEFT", 12, 82)
     reportNote = Kit.Edit(minePage, width - 24, 24, "patrol-report-note", "Describe participation for the officer reviewing your report", 280)
@@ -236,7 +300,17 @@ local function BuildMine(width)
     end)
     mineNavigate = Kit.Button(minePage, "Navigate to assignment", 194, 28, "crimson")
     mineNavigate:SetPoint("LEFT", submitReport, "RIGHT", 8, 0)
-    mineNavigate:SetScript("OnClick", function() local own = ns.Patrols.Mine(); Navigate(own and own.campaign) end)
+    mineNavigate:SetScript("OnClick", function()
+        local own = Patrols.Mine()
+        if not own then return end
+        local stop = Patrols.Stops(own.campaign)[stopChoice:Get()]
+        if stop then
+            local key = "patrol:" .. own.campaign.id .. ":" .. stopChoice:Get()
+            Say(true, Geo.ShowReport(stop, Geo.Show(stop, key, stop.title)))
+        else
+            Navigate(own.campaign)
+        end
+    end)
     clearAssignment = Kit.Button(minePage, "Clear assignment", 154, 28, "plain")
     clearAssignment:SetPoint("LEFT", mineNavigate, "RIGHT", 8, 0)
     clearAssignment:SetScript("OnClick", function()
@@ -258,6 +332,10 @@ local function BuildPublish(width)
     fields.kind = Kit.Choice(publishPage, 376, {{"patrol", "Patrol / destination visit"}, {"overlord", "Dawn Path / Overlord objective"}, {"pve", "Crimson Path / PvE"}, {"gold", "Crimson Path / Gold farming"}, {"pvp", "PvP campaign / Horde honorable kills"}}, function(kind)
         fields.target:SetText((kind == "pvp" or kind == "gold") and "10" or "1")
         fields.standing:SetText(kind == "pvp" and "25" or "10")
+        if presetId ~= "" then
+            presetId = ""
+            starterChoice:Set(""); dawnChoice:Set(""); confirmed:Set(false)
+        end
         if kind == "overlord" then RefreshObjectives() else DrawPublish() end
     end)
     fields.kind:SetPoint("TOPLEFT", publishPage, "TOPLEFT", 0, -62)
@@ -273,11 +351,12 @@ local function BuildPublish(width)
     local here = Kit.Button(publishPage, "Use my location", 138, 24, "plain")
     here:SetPoint("TOPLEFT", publishPage, "TOPLEFT", 238, -150)
     here:SetScript("OnClick", function()
-        if fields.kind:Get() == "overlord" then return Say(false, "Choose an Overlord objective to set its destination, or switch to a normal patrol.") end
+        if fields.kind:Get() == "overlord" and presetId == "" then return Say(false, "Choose an Overlord objective to set its destination, or switch to a normal patrol.") end
         local site = Geo.Here()
         if not site then return Say(false, "Your map position is unavailable here.") end
         fields.map:SetText(tostring(site.map)); fields.x:SetText(string.format("%.2f", site.x * 100)); fields.y:SetText(string.format("%.2f", site.y * 100))
         fields.zone:SetText(Geo.MapName(site.map))
+        confirmed:Set(false); DrawPublish()
     end)
     Field(publishPage, "zone", "Zone / front name", 0, 176, 376, "", 60)
     Field(publishPage, "target", "Goal count", 0, 220, 64, "1", 3)
@@ -292,6 +371,7 @@ local function BuildPublish(width)
         local values = {}
         for key, box in pairs(fields) do if key ~= "kind" then values[key] = box:GetText() end end
         values.kind, values.objectiveId = fields.kind:Get(), objectiveId
+        values.preset, values.confirmed = presetId, confirmed:Get()
         values.x, values.y = (tonumber(values.x) or -100) / 100, (tonumber(values.y) or -100) / 100
         local id, why = ns.Patrols.Create(values)
         if id then selected = id; mode = "available" end
@@ -300,7 +380,45 @@ local function BuildPublish(width)
     local help = Kit.Panel(publishPage, C.panel)
     Kit.Stretch(help, publishPage, 390, 0, 0, 0)
     Text(help, "Patrol orders", 12, 12, width - 414, 22, 16, "goldHi")
-    objectiveInfo = Kit.ReadText(help, 12, 48, 12, 12, 11, "text")
+    local starterOptions = {{"", "Starter Patrols"}}
+    local dawnOptions = {{"", "Kalimdor / Dawn Path"}}
+    for _, route in ipairs(presets.list) do
+        local options = route.starter and starterOptions or dawnOptions
+        options[#options + 1] = {route.id, route.title}
+    end
+    local function Pick(key)
+        presetId = key
+        confirmed:Set(false)
+        local route = presets.byId[key]
+        starterChoice:Set(route and route.starter and key or "")
+        dawnChoice:Set(route and not route.starter and key or "")
+        if route then
+            local rally = route.stops[1]
+            fields.title:SetText(route.title)
+            fields.kind:Set(route.starter and "pve" or "overlord")
+            fields.map:SetText(tostring(rally.map))
+            fields.x:SetText(tostring(rally.x * 100)); fields.y:SetText(tostring(rally.y * 100))
+            fields.zone:SetText(route.zone)
+            fields.target:SetText("1")
+            fields.minLevel:SetText("1")
+            fields.maxLevel:SetText("60")
+            fields.note:SetText(route.instructions)
+        end
+        DrawPublish()
+    end
+    starterChoice = Kit.Choice(help, width - 414, starterOptions, Pick)
+    starterChoice:SetPoint("TOPLEFT", help, "TOPLEFT", 12, -42)
+    dawnChoice = Kit.Choice(help, width - 414, dawnOptions, Pick)
+    dawnChoice:SetPoint("TOPLEFT", help, "TOPLEFT", 12, -70)
+    confirmed = Kit.Check(help, "Confirmed in Forever", nil)
+    confirmed:SetPoint("TOPLEFT", help, "TOPLEFT", 12, -102)
+    Kit.Tip(confirmed, "Confirmed in Forever", "Check the rally, creature targets and regroup pin in the client. For Dawn Path, check the current proposed Overlord leg too.")
+    objectiveInfo = Kit.ReadText(help, 12, 128, 12, 12, 11, "text")
+    for _, key in ipairs({"map", "x", "y"}) do
+        fields[key].dwOnChange = function(_, userInput)
+            if userInput and presetId ~= "" then confirmed:Set(false); DrawPublish() end
+        end
+    end
 end
 local function Build(frame)
     page = frame
@@ -311,7 +429,7 @@ local function Build(frame)
     mineButton = Kit.Button(page, "My assignment", 140, 28, "plain")
     mineButton:SetPoint("LEFT", availableButton, "RIGHT", 8, 0)
     mineButton:SetScript("OnClick", function() mode = "mine"; Draw() end)
-    publishButton = Kit.Button(page, "Publish assignment", 164, 28, "plain")
+    publishButton = Kit.Button(page, "Start Patrol", 164, 28, "plain")
     publishButton:SetPoint("LEFT", mineButton, "RIGHT", 8, 0)
     publishButton:SetScript("OnClick", function() if Officer() then mode = "publish"; RefreshObjectives(); Draw() end end)
     reviewButton = Kit.Button(page, "Officer reviews", 142, 28, "plain")
@@ -330,7 +448,7 @@ local function Build(frame)
     status:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
     RefreshObjectives()
 end
-ns.Hub.AddTab({key = "patrols", title = "Patrols & Campaigns", section = "rally", order = 2.5,
+ns.Hub.AddTab({key = "patrols", title = "Patrols", section = "rally", order = 2.5,
     build = Build, refresh = Draw,
     about = "Officer-published patrols, Overlord destinations, PvP campaigns, completion reports and guild standing.",
     badge = function() local own = ns.Patrols.Mine(); return own and own.state == "ready" and "!" or nil end})
