@@ -12,6 +12,7 @@ local mode, selected, objectiveId = "available", nil, ""
 local objectives = {}
 local presetId, starterChoice, dawnChoice, confirmed = "", nil, nil, nil
 local stopChoice, stopNote, saveStop, stopCampaign
+local pointsPreview
 local presets = ns.PatrolPresets
 local Draw, DrawPublish
 
@@ -86,9 +87,9 @@ local function DrawAvailable()
         if f.note ~= "" and (not route or f.note ~= route.instructions) then lines[#lines + 1] = f.note end
         if route then
             lines[#lines + 1] = route.instructions
-            if route.starter then
-                lines[#lines + 1] = ("Suggested levels %d-%d. Initiates can scout, escort or write the report. Guardsmen can lead with a mentor."):format(route.minLevel, route.maxLevel)
-            end
+            local suggested = ("Suggested levels %d-%d."):format(route.minLevel, route.maxLevel)
+            if route.starter then suggested = suggested .. " Initiates can scout, escort or write the report. Guardsmen can lead with a mentor." end
+            lines[#lines + 1] = suggested
             for index, stop in ipairs(Patrols.Stops(f)) do lines[#lines + 1] = index .. ". " .. stop.title end
         end
         if f.kind == "overlord" then lines[#lines + 1] = "Presence at an Overlord objective does not prove a capture. Officers review your contribution." end
@@ -189,8 +190,16 @@ DrawPublish = function()
     local route = presets.byId[presetId]
     objectiveChoice:SetOn(isObjective and Officer() and not route)
     confirmed:SetShown(route ~= nil)
+    local editablePoints = not route and fields.kind:Get() == "pvp"
+    fields.standing:SetShown(editablePoints)
+    pointsPreview:SetShown(not editablePoints)
+    local rewardLevel = route and route.minLevel or tonumber(fields.minLevel:GetText())
+    local validLevel = rewardLevel and rewardLevel >= 1 and rewardLevel <= 60 and rewardLevel % 1 == 0
+    pointsPreview:SetText(validLevel and tostring(Patrols.PointsForLevel(rewardLevel)) or "?")
     if route then
-        local lines = {route.zone, route.instructions, "Draft pins: confirm in the Forever client before publishing."}
+        local lines = {("%s | suggested levels %d-%d | %d points on approval"):format(
+            route.zone, route.minLevel, route.maxLevel, Patrols.PointsForLevel(route.minLevel)),
+            route.instructions, "Draft pins: confirm in the Forever client before publishing."}
         for index, stop in ipairs(route.stops) do
             local x, y = stop.x * 100, stop.y * 100
             if index == 1 then x, y = tonumber(fields.x:GetText()) or x, tonumber(fields.y:GetText()) or y end
@@ -331,7 +340,7 @@ local function BuildPublish(width)
     Text(publishPage, "Assignment type", 0, 44, 376, 16, 11, "gold")
     fields.kind = Kit.Choice(publishPage, 376, {{"patrol", "Patrol / destination visit"}, {"overlord", "Dawn Path / Overlord objective"}, {"pve", "Crimson Path / PvE"}, {"gold", "Crimson Path / Gold farming"}, {"pvp", "PvP campaign / Horde honorable kills"}}, function(kind)
         fields.target:SetText((kind == "pvp" or kind == "gold") and "10" or "1")
-        fields.standing:SetText(kind == "pvp" and "25" or "10")
+        if kind == "pvp" then fields.standing:SetText("25") end
         if presetId ~= "" then
             presetId = ""
             starterChoice:Set(""); dawnChoice:Set(""); confirmed:Set(false)
@@ -360,8 +369,12 @@ local function BuildPublish(width)
     end)
     Field(publishPage, "zone", "Zone / front name", 0, 176, 376, "", 60)
     Field(publishPage, "target", "Goal count", 0, 220, 64, "1", 3)
-    Field(publishPage, "standing", "Points", 72, 220, 64, "10", 3)
-    Field(publishPage, "minLevel", "Min level", 144, 220, 70, "1", 2)
+    Field(publishPage, "standing", "Points", 72, 220, 64, "25", 3)
+    pointsPreview = Text(publishPage, "", 78, 242, 52, 20, 12, "goldHi")
+    local minLevel = Field(publishPage, "minLevel", "Min level", 144, 220, 70, "1", 2)
+    minLevel.dwOnChange = function(_, userInput)
+        if userInput then DrawPublish() end
+    end
     Field(publishPage, "maxLevel", "Max level", 222, 220, 70, "60", 2)
     Field(publishPage, "durationHours", "Hours", 300, 220, 76, "72", 3)
     Field(publishPage, "note", "Instructions for members", 0, 264, 376, "", 240)

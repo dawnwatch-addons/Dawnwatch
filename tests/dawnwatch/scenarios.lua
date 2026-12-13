@@ -503,7 +503,7 @@ scenario("field paths: guild review, shared points, uniforms and class theme", f
 	end
 	sim.advance(65)
 	local winner = C.ns.Patrols.Leaderboard()[1]
-	check(winner and winner.name == B.ns.Me() and winner.points == 20 and winner.rank == 1, "the guild sees the approved points")
+	check(winner and winner.name == B.ns.Me() and winner.points == 5 and winner.rank == 1, "a low-level gold assignment awards five points even if an override was supplied")
 	for _, tab in ipairs({ "patrols", "leaderboard", "fieldreviews", "uniforms" }) do
 		check(A.ns.Hub.Open(tab) ~= false, "opens " .. tab)
 	end
@@ -563,6 +563,16 @@ scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn 
 		return patrol.Create({ preset = key, confirmed = confirmed, map = rally.map, x = rally.x, y = rally.y })
 	end
 	check(not Publish("solarsal", false), "unconfirmed draft cannot be published")
+	for _, tier in ipairs({ {1,5}, {19,5}, {20,10}, {29,10}, {30,15}, {39,15}, {40,20}, {49,20},
+		{50,25}, {54,25}, {55,30}, {60,30} }) do
+		check(patrol.PointsForLevel(tier[1]) == tier[2], "correct reward tier at level " .. tier[1])
+	end
+	local rally = routes.byId.candles.stops[1]
+	local high = patrol.Create({ kind = "gold", title = "High level farm", note = "Farm the ridge.",
+		map = rally.map, x = rally.x, y = rally.y, minLevel = 55, standing = 1 })
+	check(high and patrol.Get(high).standing == 30, "a high-level custom farm earns thirty points")
+	local pvp = patrol.Create({ kind = "pvp", title = "Campaign", map = rally.map, x = rally.x, y = rally.y, standing = 22 })
+	check(pvp and patrol.Get(pvp).standing == 22, "PvP campaign points remain officer-configured")
 	check(not Publish("wyrmbog", false), "other route drafts also need confirmation")
 	A:slash("/dw patrols")
 	A:click("Start Patrol")
@@ -579,6 +589,8 @@ scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn 
 		check(campaign and campaign.preset == key and member.Accept(id), "guildmate receives and joins " .. key)
 		local stops = member.Stops(campaign)
 		check(#stops == (routes.byId[key].starter and 3 or 4), "all route stops synchronize")
+		local expectedPoints = ({ candles = 5, solarsal = 20, jaedenar = 20 })[key]
+		check(campaign.standing == expectedPoints, key .. " uses the preset tier even with a level one entry floor")
 		B.openMapByGame(stops[1].map)
 		local first = B.ns.Pins.shown["patrol:" .. id .. ":1"]
 		check(first and first.label:sub(1, 1) == "1", "the joined route shows a numbered rally pin")
@@ -602,6 +614,8 @@ scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn 
 	check(C.ns.Patrols.PromotionCredit(B.ns.Me()) == 1, "two runs of one preset count once")
 	Run("jaedenar")
 	check(C.ns.Patrols.PromotionCredit(B.ns.Me()) == 2, "a second distinct Overlord preset counts")
+	local leader = C.ns.Patrols.Leaderboard()[1]
+	check(leader and leader.points == 65, "the leaderboard sums the four approved tiered awards")
 	local state, message = C.ns.Paths.Check("O", B.ns.Me())
 	check(state == "yes" and message == "2 of 2 qualifying patrols approved", "Paths shows the two-run requirement")
 	table.remove(nearby)

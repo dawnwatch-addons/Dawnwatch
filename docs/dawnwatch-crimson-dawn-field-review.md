@@ -1,6 +1,7 @@
 # Crimson Dawn field paths, uniforms and class themes
 
-- Open Rally > Patrols & Campaigns with `/dw patrols`. Officers publish Crimson Path PvE or gold-farming assignments, or Dawn Path assignments using objectives from a supported Overlord installation. Officers set the goal, orders, level range, expiration and point reward.
+- Open Rally > Patrols & Campaigns with `/dw patrols`. Officers publish Crimson Path PvE or gold-farming assignments, or Dawn Path assignments using objectives from a supported Overlord installation. Officers set the goal, orders, level range and expiration.
+- New patrol rewards scale by level: 1–19 earns 5 points, 20–29 earns 10, 30–39 earns 15, 40–49 earns 20, 50–54 earns 25, and 55–60 earns 30. Presets use their suggested minimum; custom PvE, gold, destination, and Overlord patrols use their configured minimum. PvP campaigns have officer-configured rewards. Published patrols keep their recorded rewards.
 - Members submit a completion report. Describe the PvE objective completed, the route and gold earned, or the contribution at an Overlord objective. Dawnwatch can record a visit when the client exposes reliable coordinates. Officers judge contribution and gold-farming claims in Officers > Field Reviews (`/dw fieldreviews`).
 - Rally > Guild Leaderboard (`/dw leaderboard`) ranks current guild characters by synchronized approved field points. Each approved assignment pays once per character. Equal points share a rank.
 - Character > Uniforms (`/dw uniforms`) has Scarlet Crusade-inspired cloth, leather, mail and plate proposals with the Guild Tabard, item sources and outfit links. In-game tabard rendering uses the game’s guild design when available. The browser preview may show a generic tabard.

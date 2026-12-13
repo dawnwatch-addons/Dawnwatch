@@ -14,6 +14,16 @@ local TYPES = { patrol = true, pvp = true, overlord = true, pve = true, gold = t
 local REPORTED = { pve = true, gold = true }
 local PRESETS = ns.PatrolPresets.byId
 
+-- Reward the route's suggested level or a custom patrol's minimum level.
+function Patrols.PointsForLevel(level)
+    if level >= 55 then return 30 end
+    if level >= 50 then return 25 end
+    if level >= 40 then return 20 end
+    if level >= 30 then return 15 end
+    if level >= 20 then return 10 end
+    return 5
+end
+
 function Patrols.Stops(campaign)
     local route = campaign and PRESETS[campaign.preset]
     if not route then return {} end
@@ -294,7 +304,7 @@ function Patrols.Create(values)
     local kind = route and (route.starter and "pve" or "overlord") or values.kind or "patrol"
     if not TYPES[kind] then return nil,"Choose a valid assignment type." end
     local f={title=U.Clean(values.title or "",60),kind=kind,map=tonumber(values.map),x=tonumber(values.x),y=tonumber(values.y),
-        zone=U.Clean(values.zone or "",60),target=tonumber(values.target) or 1,standing=tonumber(values.standing) or (kind=="pvp" and 25 or 10),
+        zone=U.Clean(values.zone or "",60),target=tonumber(values.target) or 1,standing=kind=="pvp" and (tonumber(values.standing) or 25) or nil,
         minLevel=tonumber(values.minLevel) or 1,maxLevel=tonumber(values.maxLevel) or 60,created=ns.Now(),author=ns.Me(),
         note=U.Clean(values.note or "",240),objectiveId=U.Clean(values.objectiveId or "",80),closedAt=0}
     if route then
@@ -321,6 +331,7 @@ function Patrols.Create(values)
     f.expires=f.created+math.floor(hours*3600)
     if not ns.Geo.Valid(f.map,f.x,f.y) or (f.x==0 and f.y==0) then return nil,"Choose a valid map and destination." end
     if f.zone=="" then f.zone=U.Clean(ns.Geo.MapName(f.map),60) end
+    if kind~="pvp" then f.standing=Patrols.PointsForLevel(route and route.minLevel or f.minLevel) end
     if not Integer(f.target,1,100) or not Integer(f.standing,1,100) or not Integer(f.minLevel,1,60)
         or not Integer(f.maxLevel,f.minLevel,60) or f.title=="" then return nil,"Use a title, levels 1-60, a goal of 1-100 and standing of 1-100." end
     if #campaigns:List()>=1000 then return nil,"The assignment archive is full. Ask the addon maintainer to archive it before publishing more." end
