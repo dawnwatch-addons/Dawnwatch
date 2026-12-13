@@ -1,11 +1,11 @@
 # Runs Dawnwatch's checks on every pull request (from forks too, once the repository's Actions settings allow it)
-# and on every change to main. Read-only: it gets no secrets and cannot write to the repository.
+# and on every change to dev and main. Read-only: it gets no secrets and cannot write to the repository.
 name: tests
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [dev, main]
 
 permissions:
   contents: read
