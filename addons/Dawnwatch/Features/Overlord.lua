@@ -70,7 +70,9 @@ local function Snapshot(p, front, frontId, zone, map)
 		local ok, value = pcall(check, p.zones, zone)
 		if ok and Readable(value) and type(value) == "boolean" then attackable, confirmed = value, true end
 	end
-	local status, owner = Read(zone, "status"), Read(zone, "owner")
+	local status = Read(zone, "status")
+	local owner, ownerKnown = Read(zone, "owner")
+	local neutral = ownerKnown == true and owner == nil
 	if type(status) ~= "string" or not STATUSES[status] then status = "unknown" end
 	if owner ~= "Alliance" and owner ~= "Horde" then owner = nil end
 	local updated, captured = Read(zone, "updatedAt"), Read(zone, "capturedTime")
@@ -78,7 +80,7 @@ local function Snapshot(p, front, frontId, zone, map)
 	local synchronized = syncKnown == true and unconfirmed ~= true
 	return { id = id, frontId = frontId, frontName = Text(Read(front, "mapName")) or frontId,
 		name = Text(Read(zone, "name")) or id, map = map, x = x / 100, y = y / 100,
-		status = status, owner = owner, attackable = attackable and synchronized, attackableConfirmed = confirmed,
+		status = status, owner = owner, neutral = neutral, attackable = attackable and synchronized, attackableConfirmed = confirmed,
 		source = "Overlord", version = p.version, dynamic = true, synchronized = synchronized,
 		updatedAt = Finite(updated) and updated >= 0 and updated or nil,
 		capturedAt = Finite(captured) and captured >= 0 and captured or nil,
@@ -119,24 +121,18 @@ function Overlord.Objectives()
 end
 
 -- Select using the current provider snapshot, measured from the route's regroup stop.
-Overlord.RECENT_SECONDS = 30 * 60
-function Overlord.ClosestRecent(site)
+function Overlord.ClosestNeutral(site)
 	local rows, why = Overlord.Objectives()
-	local now, closest, distance = ns.Now()
+	local closest, distance
 	for _, objective in ipairs(rows) do
-		local updated = objective.updatedAt
-		-- Overlord's attackability check is for starting a new assault.
-		-- A fight already in progress is still a destination.
-		local eligible = objective.status == "in_progress" or (objective.status == "available" and objective.attackable)
-		if objective.synchronized and eligible and updated
-			and updated >= now - Overlord.RECENT_SECONDS and updated <= now then
+		if objective.synchronized and objective.neutral and objective.status == "available" and objective.attackable then
 			local yards = ns.Geo.Yards(site, objective)
 			if yards and (not distance or yards < distance or (yards == distance and objective.id < closest.id)) then
 				closest, distance = objective, yards
 			end
 		end
 	end
-	if not closest then return nil, why or "No reachable Overlord objective was active in the past 30 minutes." end
+	if not closest then return nil, why or "No reachable neutral Overlord objective is available to attack." end
 	return closest, nil, distance
 end
 

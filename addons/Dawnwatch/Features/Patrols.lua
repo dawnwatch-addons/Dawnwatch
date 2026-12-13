@@ -306,7 +306,7 @@ function Patrols.Create(values)
     end
     if kind=="overlord" then
         local objective, reason
-        if route then objective, reason = ns.Overlord.ClosestRecent(route.stops[3])
+        if route then objective, reason = ns.Overlord.ClosestNeutral(route.stops[3])
         else objective = ns.Overlord.Get(f.objectiveId) end
         if not objective then return nil,reason or "That Overlord objective is unavailable." end
         f.objectiveId, f.objectiveName = objective.id, objective.name

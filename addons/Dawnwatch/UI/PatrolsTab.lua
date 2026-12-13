@@ -197,10 +197,10 @@ DrawPublish = function()
             lines[#lines + 1] = ("%d. %s (%.1f, %.1f)"):format(index, stop.title, x, y)
         end
         if not route.starter then
-            local nearest, reason, yards = ns.Overlord.ClosestRecent(route.stops[3])
+            local nearest, reason, yards = ns.Overlord.ClosestNeutral(route.stops[3])
             lines[#lines + 1] = nearest and ("4. " .. nearest.name .. " (about " .. math.floor(yards) .. " yards from regroup)")
                 or reason
-            lines[#lines + 1] = "Dawnwatch checks again at publication and assigns the closest objective active within 30 minutes."
+            lines[#lines + 1] = "Dawnwatch checks again at publication and assigns the closest neutral objective that can be attacked."
         else
             lines[#lines + 1] = ("Suggested levels %d-%d. Initiates can scout, escort or write the report. Guardsmen can lead with a mentor."):format(route.minLevel, route.maxLevel)
         end

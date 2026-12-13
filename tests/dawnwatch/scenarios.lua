@@ -514,7 +514,7 @@ scenario("field paths: guild review, shared points, uniforms and class theme", f
 end)
 
 
-scenario("patrol presets: recent objectives, numbered routes and distinct Dawn Rider credit", function(sim, check)
+scenario("patrol presets: neutral objectives, numbered routes and distinct Dawn Rider credit", function(sim, check)
 	local A, B, C = Guild(sim)
 	for _, client in ipairs({ A, B, C }) do
 		local officers = client.ns.Officers
@@ -528,22 +528,35 @@ scenario("patrol presets: recent objectives, numbered routes and distinct Dawn R
 		check(#route.stops == 3 and route.instructions ~= nil, route.title .. " has three stops and orders")
 	end
 	check(#routes.list == 15 and starterCount == 5, "five starter and ten Dawn Path presets")
-	local now = A.ns.Now()
-	A.ns.Overlord.Objectives = function()
-		local function objective(id, x, age, can, map, status)
-			return { id = id, name = id, frontName = "Test front", map = map or 1444, x = x, y = .5, attackable = can ~= false,
-				synchronized = true, status = status or "available", updatedAt = now - age }
-		end
-		return {
-			objective("old-close", .26, 1900), objective("locked-close", .27, 10, false, nil, "locked"),
-			objective("recent-far", .62, 20), objective("recent-near", .30, 55, false, nil, "in_progress"),
-			objective("other-continent", .01, 5, true, 1429),
-		}
+	local function Zone(id, x, options)
+		options = options or {}
+		return { id = id, name = id, center = {x, 50}, status = options.status or "available",
+			owner = options.owner, updatedAt = options.updatedAt or 0,
+			_loginSyncUnconfirmed = options.unconfirmed, blocked = options.blocked }
 	end
+	local nearby = {
+		Zone("horde-close", 26, { owner = "Horde" }),
+		Zone("alliance-close", 28, { owner = "Alliance" }),
+		Zone("unknown-close", 25, { owner = "Unknown" }),
+		Zone("unsynced-close", 26, { unconfirmed = true }),
+		Zone("locked-close", 27, { status = "locked" }),
+		Zone("active-close", 27, { status = "in_progress", updatedAt = A.ns.Now() }),
+		Zone("blocked-close", 29, { blocked = true }),
+		Zone("neutral-far", 62),
+		Zone("neutral-near", 30),
+	}
+	A.env.Overlord = { Version = "2.8.6", IsInitialized = true,
+		Fronts = { Order = {"nearby", "remote"}, Registry = {
+			nearby = { mapName = "Nearby front", zones = nearby },
+			remote = { mapName = "Remote front", zones = {Zone("other-continent", 26)} },
+		}, GetMapID = function(_, id) return id == "nearby" and 1444 or 1429 end },
+		Zones = { IsZoneAttackable = function(_, zone) return not zone.blocked end } }
 	A.ns.Geo.Yards = function(site, objective)
 		if objective.map ~= 1429 then return math.abs(objective.x - site.x) * 1000 end
 	end
-	check(A.ns.Overlord.ClosestRecent(routes.byId.solarsal.stops[3]).id == "recent-near", "includes fights in progress and skips stale, locked and unreachable objectives")
+	local closest = A.ns.Overlord.ClosestNeutral(routes.byId.solarsal.stops[3])
+	check(closest and closest.id == "neutral-near", "uses the closest eligible neutral even without recent activity")
+	check(not A.ns.Overlord.Get("unknown-close").neutral, "unknown ownership does not qualify as neutral")
 	local function Publish(key, confirmed)
 		local route = routes.byId[key]
 		local rally = route.stops[1]
@@ -591,8 +604,9 @@ scenario("patrol presets: recent objectives, numbered routes and distinct Dawn R
 	check(C.ns.Patrols.PromotionCredit(B.ns.Me()) == 2, "a second distinct Overlord preset counts")
 	local state, message = C.ns.Paths.Check("O", B.ns.Me())
 	check(state == "yes" and message == "2 of 2 qualifying patrols approved", "Paths shows the two-run requirement")
-	A.ns.Overlord.Objectives = function() return {} end
-	check(not Publish("hive-relay", true), "no recent objective blocks Dawn Path publication")
+	table.remove(nearby)
+	table.remove(nearby)
+	check(not Publish("hive-relay", true), "no reachable neutral objective blocks Dawn Path publication")
 end)
 
 return scenarios
