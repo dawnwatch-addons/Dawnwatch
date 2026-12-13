@@ -8,6 +8,10 @@ The repository has two branches:
 - **`dev`** is where the work comes together. Every pull request goes into `dev`, and your branches start from it.
 - **`main`** is what has been released. Only Song moves it, when `dev` is ready to go out.
 
+Working with an AI assistant? It finds the same rules, written for it, in `AGENTS.md` at the top of the
+repository (Claude Code reads `CLAUDE.md`, which points there). If yours does not pick it up by itself, tell it to
+read `AGENTS.md` first.
+
 For anything bigger than a fix, say on Discord or in an issue what you would like to build before you start, so
 two people don't build the same thing and nobody builds something that won't be merged.
 

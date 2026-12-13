@@ -5,6 +5,8 @@
 !/.gitignore
 !/.gitattributes
 !/.github/
+!/AGENTS.md
+!/CLAUDE.md
 
 !/addons/
 /addons/*
