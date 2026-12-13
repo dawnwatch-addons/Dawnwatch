@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dawnwatch Layout Proposals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a proposal to decide on, read by the addon's own maker
+   IDEA the Dawnwatch hub window itself, rearranged three ways
+   PICTURE a working mock of the hub: switch Today / A / B / C, click sections and tabs
+   COLOUR parchment or night stone ground, crimson, the game's gold; the mock stays dark stone
+   TYPE Marcellus (close to the game's lettering) + Source Sans 3
+   LAYOUT title and verdict across the top, the mock full width under it; phone: sidebar becomes a row */
+:root{color-scheme:light dark;--bg:light-dark(#f4ecda,#15100e);--ink:light-dark(#2a1c16,#ece0c8);--soft:light-dark(#6b5446,#b9a68c);--line:light-dark(#d9c9a8,#3a2c25);--panel:light-dark(#fbf6ea,#1f1714);--red:light-dark(#9e1f1a,#e0584a);--gold:light-dark(#8a6408,#f2c94c);--green:light-dark(#2f6b2a,#7fc26f)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.1;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(32px,4.4vw,48px);text-wrap:balance}
+h2{font-size:clamp(24px,2.6vw,32px);margin-bottom:12px;text-wrap:balance}
+h3{font-size:21px}
+p{margin:0 0 12px}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{font-size:18px;max-width:68ch;margin-top:12px}
+.lead b{color:var(--red)}
+.nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;font-size:15px}
+.nav a{color:var(--red);text-decoration:none;border-bottom:1px solid currentColor}
+.switch{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 12px;align-items:center}
+.switch button,.chip{font:600 15px "Source Sans 3",sans-serif;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.switch button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.switch label{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+.switch input{width:20px;height:20px;accent-color:var(--red)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.idea{font-size:16px;color:var(--soft);margin:0 0 12px;max-width:80ch}
+/* the mock hub: always the dark window */
+.hub{background:#1a1311;color:#e8d8b0;border:2px solid #5b4636;border-radius:8px;box-shadow:0 2px 0 #0003;overflow:hidden}
+.bar{text-align:center;font-size:13px;color:#f2c94c;background:#0f0b0a;padding:3px;border-bottom:1px solid #3b2d24}
+.banner{display:flex;align-items:center;gap:14px;padding:12px 16px;background:linear-gradient(90deg,#3a0f0d,#7a2a1a 55%,#2a1510);border-bottom:2px solid #5b4636}
+.banner b{font:400 clamp(17px,2vw,22px) Marcellus,serif;color:#f6d77a}
+.find{margin-left:auto;display:flex;align-items:center;gap:6px}
+.find input{font:16px "Source Sans 3",sans-serif;width:min(230px,42vw);padding:7px 10px;border-radius:5px;border:1px solid #8a6a3a;background:#120d0c;color:#f2e6c8}
+.go{font:600 14px "Source Sans 3",sans-serif;color:#f2c94c;background:#3b1210;border:1px solid #8a6a3a;border-radius:5px;padding:7px 10px;min-height:36px}
+.body{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:440px}
+.side{background:#120d0c;border-right:1px solid #3b2d24;padding:8px 6px;display:flex;flex-direction:column;gap:2px}
+.grp{font-size:13px;color:#c9a75a;padding:10px 8px 3px;display:flex;justify-content:space-between;cursor:default}
+.grp button{all:unset;cursor:pointer;color:#c9a75a}
+.sec{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:4px;font-size:15px;color:#e8d8b0;min-height:30px}
+.sec:hover{background:#2a1d18}
+.sec[aria-current=true]{background:#6e1613;color:#fff3cf}
+.sec i{width:16px;height:16px;border-radius:3px;flex:none;border:1px solid #0006}
+.sec em{margin-left:auto;font-style:normal;font-size:13px;color:#b9a68c}
+.sec.off{color:#d99a8f}
+.pin{font-size:14px;padding:4px 8px;color:#f2c94c}
+.foot{margin-top:auto}
+.main{padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.strip{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.strip .tab{font:600 14px "Source Sans 3",sans-serif;color:#f6d77a;background:#5a1412;border:1px solid #a7762f;border-radius:4px;padding:6px 12px;cursor:pointer;min-height:34px}
+.strip .tab[aria-current=true]{background:#a3231c;color:#fff;border-color:#f2c94c}
+.strip .tab.moved{box-shadow:inset 0 -3px 0 #7fc26f}
+.strip .lbl{font-size:13px;color:#c9a75a;margin-left:6px}
+.strip .lbl:first-child{margin-left:0}
+.page{background:#241a16;border:1px solid #4a3a2e;border-radius:6px;padding:16px;flex:1;display:flex;flex-direction:column;gap:10px}
+.page h3{color:#f6d77a;font-size:24px}
+.page .about{font-size:16px;color:#e8d8b0;max-width:62ch}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;border-radius:4px;padding:2px 8px;background:#2f2520;color:#e8d8b0;border:1px solid #4a3a2e}
+.tag.mv{border-color:#7fc26f;color:#b7e3ab}
+.tag.rn{border-color:#f2c94c;color:#f6d77a}
+.tag.of{border-color:#d9776a;color:#f0b1a7}
+.hint{font-size:13px;color:#b9a68c;margin-top:auto}
+.results{display:flex;flex-direction:column;gap:4px}
+.results button{all:unset;cursor:pointer;padding:6px 8px;border-radius:4px;background:#2f2520;font-size:15px}
+.results button span{color:#b9a68c;font-size:13px;margin-left:8px}
+/* where is it */
+.where{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px;align-items:start}
+.where input{font:16px "Source Sans 3",sans-serif;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{min-height:36px;padding:4px 10px;font-weight:400}
+.chip[aria-pressed=true]{border-color:var(--red);color:var(--red);font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--soft)}
+td.k{white-space:nowrap;font-weight:700}
+.same{color:var(--soft)}
+.chg{color:var(--green);font-weight:600}
+/* problems */
+.probs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+.probs ol{margin:0;padding-left:22px}
+.probs li{margin-bottom:9px}
+figure{margin:0}
+figure img{max-width:100%;border-radius:6px;border:1px solid var(--line);display:block}
+figcaption{font-size:14px;color:var(--soft);margin-top:6px}
+/* the three */
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.card.rec{border:2px solid var(--red)}
+.badge{align-self:flex-start;font-size:13px;font-weight:700;color:#fff;background:var(--red);border-radius:4px;padding:2px 8px}
+.mini{font-size:14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0}
+.mini div{display:flex;justify-content:space-between;gap:8px}
+.mini .g{color:var(--gold);font-weight:700;margin-top:4px}
+.mini .o{color:var(--red)}
+.card ul{margin:0;padding-left:20px;font-size:15px}
+.card h4{margin:4px 0 0;font-size:15px}
+.eff{font-size:15px;margin-top:auto}
+.scroll{overflow-x:auto}
+.cols{columns:2 320px;column-gap:28px}
+.cols p{break-inside:avoid}
+@media(max-width:900px){.three{grid-template-columns:minmax(0,1fr)}.probs,.where{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.body{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #3b2d24}.sec,.grp,.pin{flex:none}.foot{margin:0}.find{margin-left:0;width:100%}.banner{flex-wrap:wrap}.switch label{margin-left:0}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:400}}
+@media(prefers-reduced-motion:no-preference){.page{animation:in .18s ease-out}@keyframes in{from{opacity:.4;transform:translateY(3px)}}}
+</style>
+</head>
+<body>
+<header class="band">
+<div class="wrap">
+<h1>Where Dawnwatch's 51 pages should live</h1>
+<p class="lead">Today 51 pages hide in 15 sidebar sections, and some sit where nobody would look: your own Gear and the Gear Guide are under <b>Raids</b>. Below are three ways to rearrange them. I recommend <b>B, You · Guild · Leading</b>, with C's Find box and pinned pages. Every page keeps its data, its settings and its /dw word. What changes is where it sits, and a few names.</p>
+<nav class="nav"><a href="#mock">Try the layouts</a><a href="#where">Where is it?</a><a href="#today">What's hard to find</a><a href="#three">The three compared</a><a href="#every">Every page</a><a href="#any">For any layout</a><a href="#decide">To decide</a></nav>
+</div>
+</header>
+
+<section class="band" id="mock" style="padding-top:0">
+<div class="wrap">
+<div class="switch" role="group" aria-label="Layout">
+<button id="L-today" data-l="today">Today</button>
+<button id="L-a" data-l="a">A · Tidy-up</button>
+<button id="L-b" data-l="b">B · You · Guild · Leading</button>
+<button id="L-c" data-l="c">C · Few doors + Find</button>
+<label for="asOfficer"><input type="checkbox" id="asOfficer" checked> See it as an officer</label>
+</div>
+<p class="idea" id="idea"></p>
+<div class="hub" aria-label="Mock of the Dawnwatch window">
+<div class="bar">Dawnwatch</div>
+<div class="banner"><b>Crimson Dawn</b><div class="find" id="findBox"></div></div>
+<div class="body"><nav class="side" id="side" aria-label="Sections"></nav><div class="main"><div class="strip" id="strip"></div><div class="page" id="page"></div></div></div>
+</div>
+<p class="idea" style="margin-top:10px">A green line under a tab: the page moved here. Click any section and tab. Untick "See it as an officer" to see what a member sees. This is an outline of the layout, not a picture of the game: once one is chosen, the preview tool draws it in the addon's own frames.</p>
+</div>
+</section>
+
+<section class="band" id="where" style="background:var(--panel);border-block:1px solid var(--line)">
+<div class="wrap where">
+<div>
+<h2>Where is it?</h2>
+<p>Type a page or pick one. The path is shown in each layout.</p>
+<label for="q" class="idea" style="display:block;margin:0 0 4px">Page</label>
+<input id="q" list="pagelist" placeholder="gear, reserves, enemies..." autocomplete="off">
+<datalist id="pagelist"></datalist>
+<div class="chips" id="chips"></div>
+</div>
+<div class="scroll"><table class="stack" id="whereTable"><thead><tr><th>Layout</th><th>Path</th><th>Clicks, first visit</th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="today">
+<div class="wrap probs">
+<div>
+<h2>What makes pages hard to find today</h2>
+<ol>
+<li><b>Gear and the Gear Guide are under Raids.</b> Everyone has gear, but the Gear page is the 5th of 7 Raids tabs and the Gear Guide is the 7th.</li>
+<li><b>Raids mixes raider pages and leader tools.</b> Raiders use Raid Nights, Attunements and the Gear Guide. Teams and the Discord List are tools for leaders. Loot is a separate section, and Reserves, which raiders fill in before a raid, is its 6th tab.</li>
+<li><b>Two sign-up calendars in two sections:</b> Events and Raid Nights.</li>
+<li><b>15 sections for 51 pages.</b> Home, Chat, Events, Camps and Officers each hold a single page.</li>
+<li><b>Names that repeat or don't match.</b> There are two pages called Requests (Crafting and Bank), and the Rally section opens on a page called Muster.</li>
+<li><b>The enemy watch's settings (Enemies, Places) are in Settings,</b> away from Rally › Watch, where the enemies show up.</li>
+<li><b>Insights mixes charts with people.</b> Activity and Makeup are charts. Needs is guildmates asking for help.</li>
+<li><b>Your own pages are scattered:</b> My Profile and Achievements are in Guild, Wishlist is in Loot, and Gear is in Raids.</li>
+<li><b>The Go to menu that lists every page only opens with a right-click,</b> and nothing on screen says it's there.</li>
+<li><b>Settings has 9 tabs,</b> and Versions is an officers' tool, not a setting.</li>
+</ol>
+</div>
+<figure><img src="today-gear.png" alt="The Dawnwatch window today: the Raids section open on its Gear tab, the fifth of seven tabs, with Gear Guide last" width="990" height="654"><figcaption>Today: Raids › Gear. The Gear page is the 5th of 7 Raids tabs, and the Gear Guide comes after the Discord List. Picture from the test client, with made-up names.</figcaption></figure>
+</div>
+</section>
+
+<section class="band" id="three" style="background:var(--panel);border-block:1px solid var(--line)">
+<div class="wrap">
+<h2>The three layouts compared</h2>
+<p class="idea">Section counts are worked out from the page map below. "Officer" includes the officer-only sections.</p>
+<div class="three" id="cards"></div>
+</div>
+</section>
+
+<section class="band" id="every">
+<div class="wrap">
+<h2>Every page, in every layout</h2>
+<p class="idea">Green: the page sits somewhere new or has a new name. The /dw word stays the same in every layout.</p>
+<div class="scroll"><table class="stack" id="all"><thead><tr><th>Page</th><th>Today</th><th>A · Tidy-up</th><th>B · You · Guild · Leading</th><th>C · Few doors</th></tr></thead><tbody></tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="any" style="background:var(--panel);border-block:1px solid var(--line)">
+<div class="wrap">
+<h2>Worth doing whichever layout you pick</h2>
+<div class="cols">
+<p><b>A Find box in the header.</b> It searches page names, old names ("muster" finds Calls) and each page's one-line description, so "enchant" finds Gear.</p>
+<p><b>A visible Go to button</b> beside the Find box. It opens the menu of every page that today only a right-click opens, with your last three pages at the top.</p>
+<p><b>Pinned pages.</b> Right-click a tab and choose Pin, and it stays at the top of the sidebar. Up to five, kept per account.</p>
+<p><b>New names that say what the page is:</b> Muster → Calls, the two Requests → Crafting Requests and Bank Requests, Discord List → Discord Sign-ups, History → Loot History, Makeup → Classes &amp; Roles, Needs → Help Wanted, Enemies → Enemy Watch, the first Settings tab → General.</p>
+<p><b>Gear opens on you.</b> Whichever section holds it, the Gear page starts on your own character, marked against the Gear Guide, with guildmates in the list beside it, as it does today.</p>
+<p><b>Nothing to relearn for typed commands.</b> Every /dw word, the J and Shift+J keys, saved settings and the last page of each section stay as they are. Section tooltips keep listing their pages.</p>
+</div>
+</div>
+</section>
+
+<section class="band" id="decide">
+<div class="wrap">
+<h2>To decide</h2>
+<div class="cols">
+<p><b>Which layout:</b> A, B or C, or a mix (for example B's sections with C's grouped tab rows).</p>
+<p><b>Activity and Classes &amp; Roles</b> are open to everyone today. All three layouts keep them that way, under Guild (or Members, or Social). Should they be officers only instead?</p>
+<p><b>B's Leading group:</b> folded for members but still openable (as shown), or hidden from them entirely? Folded means a member can still look at Teams or Loot Rules.</p>
+<p><b>The new names:</b> all of them, some of them, or keep today's?</p>
+<p><b>Find box, Go to button and pins:</b> with the layout change, or as their own release first?</p>
+</div>
+</div>
+</section>
+
+<script type="application/json" id="data">
+{
+"pages":{
+"home":{"t":"Home","a":"The guild at a glance, and a box to find who makes something."},
+"muster":{"t":"Muster","a":"Every open call for backup, who is riding to it, and how long ago."},
+"watch":{"t":"Watch","a":"Hostile players you targeted, pointed at or saw, and your kill-on-sight list."},
+"roster":{"t":"Roster","a":"Every guildmate in columns to sort and filter, with a card for the one you pick."},
+"news":{"t":"News","a":"Who joined, left, changed rank or gained a level."},
+"nearby":{"t":"Nearby","a":"Guildmates who share where they are, on your zone's map."},
+"profile":{"t":"My Profile","a":"Your role, what you enjoy, and which character is your main."},
+"achievements":{"t":"Achievements","a":"Masters of each profession (300), Two Masteries and level 60: yours and the guild's."},
+"invites":{"t":"Invites","a":"Adding someone to the guild: invite them, or ask the guildmates whose rank can; everyone's requests."},
+"chat":{"t":"Guild Chat","a":"Guild chat. Click a name to whisper."},
+"artisans":{"t":"Crafters","a":"Search a recipe or a material: who can make it, and what it takes."},
+"plan":{"t":"Plan","a":"The recipes you mean to make, what they take, and a farm list of what you lack."},
+"requests":{"t":"Requests","a":"Ask a crafter, or everyone who knows the recipe, to make something for you."},
+"coverage":{"t":"Coverage","a":"Which professions the guild has, what only one crafter makes, what nobody has learned."},
+"bank":{"t":"Vault","a":"The guild bank tab by tab, slot by slot, as last read at a vault: click an item to ask for it."},
+"bankstock":{"t":"Item List","a":"Everything the guild bank holds in one list, to search; ask for an item from it."},
+"bankrequests":{"t":"Requests","a":"Ask the officers and bankers for something from the bank; they answer here. KinFolk's requests show too."},
+"events":{"t":"Events","a":"Events and group runs: Going, Maybe or Not Going, with your role."},
+"nights":{"t":"Raid Nights","a":"The raid nights to come: answer Coming, Late, Tentative or Can't Come, with your role."},
+"lineup":{"t":"Lineup","a":"A night's groups and bench: fill from sign-ups, invite, arrange groups, take attendance."},
+"teams":{"t":"Teams","a":"Raid teams and their members: Core, Trial, Backup and Social."},
+"attunements":{"t":"Attunements","a":"Who in the guild is attuned to each raid and key, and how far along everyone is."},
+"gear":{"t":"Gear","a":"What guildmates wear, with enchants and a 3D model, their average item level, and who wears an item."},
+"guide":{"t":"Gear Guide","a":"Pre-raid best in slot from Method.gg's and Wowhead's guides, the next 10 by score, tier 0.5 and PvP sets, and loadouts of your own."},
+"signups":{"t":"Discord List","a":"A sign-up list pasted from Discord: who is here, and invite them."},
+"loot":{"t":"Loot","a":"Hand out a drop: by a roll-off, or by the team's loot rules."},
+"lootrules":{"t":"Loot Rules","a":"Each team's loot rules: soft reserves, need and greed, council, DKP or EPGP."},
+"points":{"t":"Points","a":"DKP or EPGP standings, the point history, and a night's points."},
+"wishlist":{"t":"Wishlist","a":"The items you want most from raids."},
+"loothistory":{"t":"History","a":"Who got what, by raid night or by raider."},
+"reserves":{"t":"Reserves","a":"The guild's soft-reserve sheet, with yours marked."},
+"activity":{"t":"Activity","a":"When guildmates are online, by day and hour."},
+"makeup":{"t":"Makeup","a":"The guild's classes, levels and roles."},
+"needs":{"t":"Needs","a":"Who would like help with what, who can help, and the guild's gaps."},
+"board":{"t":"Board","a":"Short guild posts, with the officers' notices first."},
+"polls":{"t":"Polls","a":"A question with up to four answers, one vote each."},
+"camps":{"t":"Camps","a":"Campfires and camps on the guild's map."},
+"officers":{"t":"Officers","a":"Who counts as an officer, the guild's profile, and notices to the guild.","o":"Officers only"},
+"posting":{"t":"Post","a":"The guild's ads: post one in General, Trade or any channel you are in with a click; the whispers to potential and new members.","o":"Officers only"},
+"prospects":{"t":"Prospects","a":"Players without a guild that /who showed, zone by zone: whisper them, or give them a recruit record.","o":"Officers only"},
+"recruits":{"t":"Recruits","a":"A record for each recruit: notes, trial and check-ins.","o":"Recruiters only"},
+"interview":{"t":"Interview","a":"The guild's interview questions, ready to whisper.","o":"Recruiters only"},
+"settings":{"t":"Settings","a":"Calls, the map, other addons, what you share, the self-check."},
+"look":{"t":"Look","a":"The window: zoom, text size, the picture across the top, names, style, and the Christmas look."},
+"chatbox":{"t":"Chat Box","a":"What Dawnwatch tells you in chat, by kind: each kind in a chat tab of your choice, or nowhere."},
+"notices":{"t":"Notices","a":"Calls kept quiet while you are busy (dungeons, battlegrounds, the auction house...), the bell by the minimap, reminders of requests in a capital."},
+"automatic":{"t":"Automatic","a":"What Dawnwatch does without being asked, each with a switch."},
+"sounds":{"t":"Sounds","a":"Each warning sound: choose it, test it, switch it off."},
+"enemies":{"t":"Enemies","a":"The enemy watch: the scanner, announcements, kill on sight, TrueSpy."},
+"places":{"t":"Places","a":"Where the enemy watch rests: battlegrounds, sanctuaries and neutral towns."},
+"versions":{"t":"Versions","a":"Everyone's Dawnwatch version, and the version on CurseForge.","o":"Officers, developer mode"}
+},
+"rename":{"muster":"Calls","requests":"Crafting Requests","bankrequests":"Bank Requests","signups":"Discord Sign-ups","loothistory":"Loot History","makeup":"Classes & Roles","needs":"Help Wanted","enemies":"Enemy Watch","settings":"General"},
+"colors":{"home":"#6a4fa0","rally":"#3a6fb0","pvp":"#3a6fb0","guild":"#4f8a3a","members":"#4f8a3a","social":"#4f8a3a","chat":"#b0453a","crafting":"#7a55a0","trade":"#7a55a0","bank":"#b08a2a","events":"#4f8a3a","raids":"#b04a5a","raiding":"#b04a5a","raidtools":"#8a3a4a","loot":"#3a6fb0","insights":"#3a7fb0","board":"#3a6fb0","camps":"#4f8a3a","officers":"#b08a2a","recruiting":"#b04a3a","settings":"#3a6fb0","char":"#2f8f8f","me":"#2f8f8f"},
+"layouts":[
+{"id":"today","name":"Today","idea":"As it is in 0.27.0: 15 sections, the sidebar in one long column, Settings at the foot.","sections":[
+{"k":"home","t":"Home","p":["home"]},
+{"k":"rally","t":"Rally","p":["muster","watch"]},
+{"k":"guild","t":"Guild","p":["roster","news","nearby","profile","achievements","invites"]},
+{"k":"chat","t":"Chat","p":["chat"]},
+{"k":"crafting","t":"Crafting","p":["artisans","plan","requests","coverage"]},
+{"k":"bank","t":"Bank","p":["bank","bankstock","bankrequests"]},
+{"k":"events","t":"Events","p":["events"]},
+{"k":"raids","t":"Raids","p":["nights","lineup","teams","attunements","gear","signups","guide"]},
+{"k":"loot","t":"Loot","p":["loot","lootrules","points","wishlist","loothistory","reserves"]},
+{"k":"insights","t":"Insights","p":["activity","makeup","needs"]},
+{"k":"board","t":"Board","p":["board","polls"]},
+{"k":"camps","t":"Camps","p":["camps"]},
+{"k":"officers","t":"Officers","p":["officers"],"off":1},
+{"k":"recruiting","t":"Recruiting","p":["posting","prospects","recruits","interview"],"off":1},
+{"k":"settings","t":"Settings","p":["settings","look","chatbox","notices","automatic","sounds","enemies","places","versions"],"foot":1}]},
+{"id":"a","name":"A · Tidy-up","idea":"The same sidebar and tabs as today, with pages moved to where you'd look for them. A new Character section holds your gear and progress, World PvP holds everything about enemies, and raid nights sit with events. 12 sections.","sections":[
+{"k":"home","t":"Home","p":["home","board","polls","needs"]},
+{"k":"chat","t":"Chat","p":["chat"]},
+{"k":"guild","t":"Guild","p":["roster","news","nearby","activity","makeup","invites"]},
+{"k":"char","t":"Character","p":["guide","gear","attunements","wishlist","achievements","profile"]},
+{"k":"pvp","t":"World PvP","p":["muster","watch","camps","enemies","places"]},
+{"k":"crafting","t":"Crafting","p":["artisans","plan","requests","coverage"]},
+{"k":"bank","t":"Bank","p":["bank","bankstock","bankrequests"]},
+{"k":"raids","t":"Raids & Events","p":["nights","events","reserves","lineup","teams","signups"]},
+{"k":"loot","t":"Loot","p":["loot","points","loothistory","lootrules"]},
+{"k":"officers","t":"Officers","p":["officers","versions"],"off":1},
+{"k":"recruiting","t":"Recruiting","p":["posting","prospects","recruits","interview"],"off":1},
+{"k":"settings","t":"Settings","p":["settings","look","chatbox","notices","automatic","sounds"],"foot":1}]},
+{"id":"b","name":"B · You · Guild · Leading","idea":"The sidebar in three labelled groups, by who a page is for: you, the whole guild, or the people who run it. Leading is folded for members but they can still open it. Pages raiders read (Lineup, Points, Loot History) stay under Guild.","sections":[
+{"g":"You"},
+{"k":"home","t":"Home","p":["home"]},
+{"k":"char","t":"Character","p":["guide","gear","attunements","wishlist","achievements","profile"]},
+{"g":"Guild"},
+{"k":"chat","t":"Chat","p":["chat"]},
+{"k":"members","t":"Members","p":["roster","news","nearby","activity","makeup","invites"]},
+{"k":"board","t":"Board","p":["board","polls","needs"]},
+{"k":"rally","t":"Rally","p":["muster","watch","camps","enemies","places"]},
+{"k":"crafting","t":"Crafting","p":["artisans","plan","requests","coverage"]},
+{"k":"bank","t":"Bank","p":["bank","bankstock","bankrequests"]},
+{"k":"raids","t":"Raids & Events","p":["nights","events","reserves","lineup","points","loothistory"]},
+{"g":"Leading","fold":1},
+{"k":"raidtools","t":"Raid Tools","p":["loot","teams","lootrules","signups"]},
+{"k":"officers","t":"Officers","p":["officers","versions"],"off":1},
+{"k":"recruiting","t":"Recruiting","p":["posting","prospects","recruits","interview"],"off":1},
+{"k":"settings","t":"Settings","p":["settings","look","chatbox","notices","automatic","sounds"],"foot":1}]},
+{"id":"c","name":"C · Few doors + Find","idea":"Seven big sections, each with a tab row split into small labelled groups. A Find box in the header and your pinned pages at the top of the sidebar get you to any page in one step.","find":1,"pins":["guide","chat","artisans"],"sections":[
+{"k":"home","t":"Home","p":["home"]},
+{"k":"me","t":"Me","p":["|Equipment","guide","gear","wishlist","|Progress","attunements","achievements","|About you","profile"]},
+{"k":"social","t":"Social","p":["|Talk","chat","board","polls","needs","|People","roster","news","nearby","activity","makeup","invites"]},
+{"k":"pvp","t":"PvP","p":["muster","watch","camps","|Set-up","enemies","places"]},
+{"k":"raiding","t":"Raiding","p":["|Calendar","nights","events","reserves","|Leading","lineup","teams","signups","|Loot","loot","points","loothistory","lootrules"]},
+{"k":"trade","t":"Trade","p":["|Crafting","artisans","plan","requests","coverage","|Bank","bank","bankstock","bankrequests"]},
+{"k":"officers","t":"Officers","p":["|Guild","officers","versions","|Recruiting","posting","prospects","recruits","interview"],"off":1},
+{"k":"settings","t":"Settings","p":["settings","look","chatbox","notices","automatic","sounds"],"foot":1}]}
+],
+"cards":{
+"a":{"fix":["Gear and the Gear Guide sit together under Character, with Wishlist, Attunements, Achievements and your Profile","Enemy Watch and Places move next to Watch and Camps","Raid Nights and Events share a section","Board, Polls and Help Wanted join Home, which already shows the newest posts"],"cost":["Still a long sidebar: 12 sections, 10 for a member","Raiders still look in two places, Raids & Events and Loot"],"eff":"Small: each page gets a new section and order, plus the new names. No new kind of widget."},
+"b":{"fix":["Answers \"is this mine, the guild's, or a leader's?\" at a glance","Leader tools stop crowding raiders' tabs, but stay one click away","Everything raiders read before and after a raid is in one section","Includes all of A's moves"],"cost":["Group labels and a fold in the sidebar: new drawing in the hub","Members see 11 sections, one of them folded"],"eff":"Medium: A's moves, plus group labels and a folding group in the sidebar.","rec":1},
+"c":{"fix":["The shortest sidebar: 8 sections for an officer, 7 for a member","Find and pins reach any page in one step","Group labels in each tab row explain the tabs"],"cost":["Rows of up to 10 tabs need two lines at the first window size","Chat moves one step down, behind Social (a pin fixes that)","The most new code: grouped tab rows, the Find box, pins"],"eff":"Largest: grouped tab rows, a Find box, saved pins."}
+}
+}
+</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const P = D.pages, L = {};
+for (const l of D.layouts) L[l.id] = l;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const name = (lid, k) => lid === 'today' ? P[k].t : (D.rename[k] || P[k].t);
+const pagesOf = s => s.p.filter(x => x[0] !== '|');
+// where a page sits in a layout : { sec, group, strip, index }
+const where = (lid, k) => {
+  let group = null;
+  for (const s of L[lid].sections) {
+    if (s.g) { group = s.g; continue; }
+    let strip = null, i = 0;
+    for (const x of s.p) {
+      if (x[0] === '|') { strip = x.slice(1); continue; }
+      i++;
+      if (x === k) return { sec: s, group: s.foot ? null : group, strip, index: i };
+    }
+  }
+  return null;
+};
+const state = { l: 'b', officer: true, sec: null, page: null, q: '', open: {} };
+const visible = s => state.officer || !s.off;
+
+function drawHub() {
+  const lay = L[state.l];
+  for (const b of document.querySelectorAll('.switch button')) b.setAttribute('aria-pressed', b.dataset.l === state.l);
+  document.getElementById('idea').textContent = lay.idea;
+  const secs = lay.sections.filter(s => !s.g && visible(s));
+  if (!secs.some(s => s.k === state.sec)) { state.sec = secs[0].k; state.page = null; }
+  const sec = secs.find(s => s.k === state.sec);
+  if (!state.page || !pagesOf(sec).includes(state.page)) state.page = pagesOf(sec)[0];
+  // the sidebar
+  let h = '', folded = false;
+  if (lay.pins) h += '<div class="grp">Pinned</div>' + lay.pins.map(k => `<button class="sec pin" data-go="${k}">${esc(name(state.l, k))}</button>`).join('');
+  const foot = [];
+  for (const s of lay.sections) {
+    if (s.g) {
+      folded = s.fold && !state.officer && !state.open[s.g];
+      h += `<div class="grp">${esc(s.g)}${s.fold && !state.officer ? `<button data-fold="${esc(s.g)}">${folded ? 'Show' : 'Fold'}</button>` : ''}</div>`;
+      continue;
+    }
+    if (!visible(s)) continue;
+    const row = `<button class="sec${s.off ? ' off' : ''}" data-sec="${s.k}" aria-current="${s.k === state.sec}"><i style="background:${D.colors[s.k] || '#666'}"></i>${esc(s.t)}<em>${pagesOf(s).length}</em></button>`;
+    if (s.foot) foot.push(row); else if (!folded) h += row;
+  }
+  h += '<div class="foot">' + foot.join('') + '</div>';
+  document.getElementById('side').innerHTML = h;
+  // the tab row
+  document.getElementById('strip').innerHTML = sec.p.map(x => {
+    if (x[0] === '|') return `<span class="lbl">${esc(x.slice(1))}:</span>`;
+    const was = where('today', x);
+    const moved = state.l !== 'today' && was.sec.k !== sec.k && was.sec.t !== sec.t;
+    return `<button class="tab${moved ? ' moved' : ''}" data-page="${x}" aria-current="${x === state.page}">${esc(name(state.l, x))}</button>`;
+  }).join('');
+  // the page
+  const k = state.page, was = where('today', k), tags = [];
+  if (state.l !== 'today' && was.sec.t !== sec.t) tags.push(`<span class="tag mv">Moved from ${esc(was.sec.t)}</span>`);
+  if (state.l !== 'today' && D.rename[k]) tags.push(`<span class="tag rn">Was called ${esc(P[k].t)}</span>`);
+  if (P[k].o) tags.push(`<span class="tag of">${esc(P[k].o)}</span>`);
+  document.getElementById('page').innerHTML = `<h3>${esc(name(state.l, k))}</h3><div class="about">${esc(P[k].a)}</div><div class="tags">${tags.join('')}</div><div class="hint">${esc(path(state.l, k))}</div>`;
+  // the Find box (C) ; elsewhere the Go to button only
+  const fb = document.getElementById('findBox');
+  if (lay.find) {
+    if (!fb.querySelector('input')) {
+      fb.innerHTML = '<input id="hubFind" placeholder="Find a page..." autocomplete="off" aria-label="Find a page"><button class="go" type="button">Go to</button>';
+      fb.querySelector('input').addEventListener('input', e => { state.q = e.target.value; drawFind(); });
+    }
+  } else fb.innerHTML = state.l === 'today' ? '' : '<button class="go" type="button" title="Opens the menu of every page">Go to</button>';
+  drawFind();
+}
+function drawFind() {
+  const box = document.getElementById('page'), q = state.q.trim().toLowerCase();
+  if (!L[state.l].find || q.length < 2) return;
+  const hits = Object.keys(P).filter(k => visible(where(state.l, k).sec) && (name(state.l, k).toLowerCase().includes(q) || P[k].t.toLowerCase().includes(q) || P[k].a.toLowerCase().includes(q))).slice(0, 8);
+  box.innerHTML = `<h3>Find: ${esc(state.q.trim())}</h3><div class="results">${hits.map(k => `<button data-go="${k}">${esc(name(state.l, k))}<span>${esc(path(state.l, k))}</span></button>`).join('') || '<div class="about">No page has that in its name or description.</div>'}</div>`;
+}
+function path(lid, k) {
+  const w = where(lid, k);
+  const parts = [w.group, w.sec.t, w.strip, name(lid, k)].filter(Boolean);
+  return parts.filter((x, i) => x !== parts[i - 1]).join(' › ');
+}
+function clicks(lid, k) {
+  const w = where(lid, k), lay = L[lid];
+  if (lay.pins && lay.pins.includes(k)) return '1 (pinned)';
+  const fold = lay.sections.some(s => s.g && s.fold && s.g === w.group);
+  const n = (w.index === 1 ? 1 : 2);
+  if (lay.find) return n + ', or type in Find';
+  return fold ? n + ' (a member: ' + (n + 1) + ', after Show)' : String(n);
+}
+document.querySelector('.switch').addEventListener('click', e => {
+  const b = e.target.closest('button[data-l]');
+  if (b) { state.l = b.dataset.l; state.sec = null; state.q = ''; drawHub(); }
+});
+document.getElementById('asOfficer').addEventListener('change', e => { state.officer = e.target.checked; drawHub(); });
+document.querySelector('.hub').addEventListener('click', e => {
+  const s = e.target.closest('[data-sec]'), t = e.target.closest('[data-page]'), g = e.target.closest('[data-go]'), f = e.target.closest('[data-fold]');
+  if (f) { state.open[f.dataset.fold] = !state.open[f.dataset.fold]; drawHub(); return; }
+  if (s) { state.sec = s.dataset.sec; state.page = null; }
+  else if (t) state.page = t.dataset.page;
+  else if (g) { const w = where(state.l, g.dataset.go); state.sec = w.sec.k; state.page = g.dataset.go; const i = document.getElementById('hubFind'); if (i) i.value = ''; }
+  else return;
+  state.q = '';
+  drawHub();
+});
+// where is it
+const keys = Object.keys(P);
+document.getElementById('pagelist').innerHTML = keys.map(k => `<option value="${esc(P[k].t)}">`).join('') + Object.entries(D.rename).map(([k, v]) => `<option value="${esc(v)}">`).join('');
+const PRESETS = ['gear', 'guide', 'achievements', 'reserves', 'enemies', 'wishlist', 'needs', 'bankrequests', 'activity', 'camps'];
+const chips = document.getElementById('chips');
+chips.innerHTML = PRESETS.map(k => `<button class="chip" data-k="${k}">${esc(k === 'bankrequests' ? 'Bank Requests' : P[k].t)}</button>`).join('');
+let chosen = 'gear';
+function drawWhere() {
+  for (const c of chips.children) c.setAttribute('aria-pressed', c.dataset.k === chosen);
+  document.querySelector('#whereTable tbody').innerHTML = D.layouts.map(l => {
+    const w = where(l.id, chosen);
+    const changed = l.id !== 'today' && path(l.id, chosen) !== path('today', chosen);
+    return `<tr><td class="k">${esc(l.name)}</td><td class="${changed ? 'chg' : 'same'}">${esc(path(l.id, chosen))}${w.sec.off ? ' (officers)' : ''}</td><td>${esc(clicks(l.id, chosen))}</td></tr>`;
+  }).join('');
+}
+chips.addEventListener('click', e => { const c = e.target.closest('[data-k]'); if (c) { chosen = c.dataset.k; document.getElementById('q').value = ''; drawWhere(); } });
+document.getElementById('q').addEventListener('input', e => {
+  const q = e.target.value.trim().toLowerCase();
+  if (q.length < 2) return;
+  const k = keys.find(k => P[k].t.toLowerCase() === q || (D.rename[k] || '').toLowerCase() === q) || keys.find(k => P[k].t.toLowerCase().includes(q) || (D.rename[k] || '').toLowerCase().includes(q));
+  if (k) { chosen = k; drawWhere(); }
+});
+// the three cards : counts from the map
+document.getElementById('cards').innerHTML = ['a', 'b', 'c'].map(id => {
+  const l = L[id], c = D.cards[id], secs = l.sections.filter(s => !s.g);
+  const off = secs.length, mem = secs.filter(s => !s.off).length;
+  const mini = l.sections.map(s => s.g ? `<div class="g">${esc(s.g)}${s.fold ? ' (folded for members)' : ''}</div>` : `<div><span${s.off ? ' class="o"' : ''}>${esc(s.t)}</span><span>${pagesOf(s).length}</span></div>`).join('');
+  return `<article class="card${c.rec ? ' rec' : ''}">${c.rec ? '<span class="badge">Recommended</span>' : ''}<h3>${esc(l.name)}</h3><p class="idea" style="margin:0">${esc(l.idea)}</p><div class="mini">${mini}</div><p style="margin:0;font-size:15px">${off} sections for an officer, ${mem} for a member (today: 15 and 13).</p><h4>What it fixes</h4><ul>${c.fix.map(x => `<li>${esc(x)}</li>`).join('')}</ul><h4>What it costs</h4><ul>${c.cost.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="eff"><b>Work:</b> ${esc(c.eff)}</p><button class="chip" data-try="${id}">Try it above</button></article>`;
+}).join('');
+document.getElementById('cards').addEventListener('click', e => {
+  const b = e.target.closest('[data-try]');
+  if (b) { state.l = b.dataset.try; state.sec = null; drawHub(); document.getElementById('mock').scrollIntoView({ behavior: 'smooth' }); }
+});
+// every page
+document.querySelector('#all tbody').innerHTML = keys.map(k => {
+  const cell = (lid, label) => {
+    const p = path(lid, k), ch = lid !== 'today' && p !== path('today', k);
+    return `<td data-l="${label}" class="${ch ? 'chg' : 'same'}">${esc(p)}</td>`;
+  };
+  return `<tr><td data-l="Page" class="k">${esc(P[k].t)}${P[k].o ? ' *' : ''}</td>${cell('today', 'Today')}${cell('a', 'A')}${cell('b', 'B')}${cell('c', 'C')}</tr>`;
+}).join('');
+drawHub();
+drawWhere();
+}
+</script>
+</body>
+</html>

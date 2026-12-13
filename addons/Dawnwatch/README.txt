@@ -1,0 +1,523 @@
+DAWNWATCH 0.35.0 (beta)
+A guild hub for World of Warcraft: Forever (interface 16001)
+Made by Song, for Crimson Dawn and for any guild that wants it
+
+
+INSTALL
+
+1. Close the game first. A version with new files needs the game started again: /reload is not
+   enough. (0.35.0 has no new file: coming from 0.32.0 or later, a /reload after unzipping is enough.)
+2. Unzip so that these two folders are:
+      World of Warcraft\_forever_\Interface\AddOns\Dawnwatch
+      World of Warcraft\_forever_\Interface\AddOns\Dawnwatch_Data
+   (the folder that holds Dawnwatch.toc must be named exactly "Dawnwatch"). Dawnwatch_Data holds
+   every recipe and the Gear Guide; it is loaded only when one of those pages is opened, so it
+   costs no memory until then. Without it everything else works.
+3. Start the game. Press J, type /dw, or click the sun crest on your minimap.
+
+Dawnwatch needs nothing else. It runs on its own, and reads TrueSpy, Attune, Bagnon, Auctionator,
+KinFolk, OpenMap and Gargul only when you have them (see WITH OTHER ADDONS).
+Everything happens in the game: it talks only to guildmates who also run it, over the guild's own
+addon channel. Nothing leaves the game.
+
+
+IN A HURRY
+
+  Open it?             J opens and closes Dawnwatch; Shift+J opens the game's guild window.
+                       /dw look changes either key, or turns it off.
+  Under attack?        /dw rally (or right-click the minimap crest, or the gold button in /dw):
+                       the place, the number of enemies in view and the one aiming at you are
+                       filled in. Click Send, then again to confirm. Alive or dead.
+  Killed twice?        When the same hostile player has killed you twice within 15 minutes, your
+                       call goes out by itself from where you fell. You are told, and one button
+                       calls it off.
+  A guildmate calls?   A banner and a chat line appear.
+                       Show on Map   opens your map on their zone with a pin on the spot.
+                       Ride to Aid   tells them you are coming.  Stand Down takes it back.
+  Fight over?          The caller clicks Area Secured (or types /dw secure). After three quiet
+                       minutes Dawnwatch asks the caller.
+  Who is riding?       /dw muster
+
+  In a fight the game does not let an addon open your map. The pin is still placed:
+  press M, or click the yellow map-pin link in the chat line.
+
+
+ENEMIES NEAR  (switches: /dw enemies; sounds: /dw sounds)
+
+  Dawnwatch watches for hostile players: anyone you target, point at, or see a nameplate of.
+  Watch      a small list of who is near, the most dangerous first, with level and class. It
+  window     shows while enemies are near (or always, or only on /dw scan). Click a name to
+             target them. Shift-click: kill on sight. Alt-click: ignore. Right-click: more.
+             Drag it to move it, its corner to size it, the mouse wheel to scroll it.
+  Sounds     one for an enemy, one for a kill-on-sight name, one for a deadly enemy. On
+             /dw sounds you choose each sound, test it, switch it off, add sound files of
+             your own, and say whose sightings may sound: your own, your group's, your guild's.
+  Kill on    /dw kos Name Surname: the reason   (or the button on the Watch page). The newest
+  sight      of your list is told to the guild, and guildmates' entries count for you.
+  Sharing    who you see is told to your party or raid and to your guild, over Dawnwatch (not
+             chat); what they see is listed in your watch window.
+  Quiet      /dw snooze stills it for 15 minutes. It is quiet by itself in cities, instances
+             and on flight paths; a kill-on-sight name is still announced in a city.
+  Resting    In battlegrounds and in neutral places (Booty Bay, Ratchet, Gadgetzan, Everlook
+             and more) the watch rests altogether and no call goes out by itself. /dw places
+             has the switches and the list; /dw safe adds the place you stand in, or takes
+             it off. A call you make yourself always goes.
+  TrueSpy    /dw enemies has a button that takes over TrueSpy's kill-on-sight list, ignored
+             names and wins and losses. TrueSpy's own data is not touched.
+
+  What it cannot do here: this game hides the fight itself from addons. Nothing is known of a
+  stealthed player, of what an enemy casts, or of who struck whom; so there is no stealth
+  alarm, no enemy cooldowns and no kill feed. A click on a name cannot target them.
+
+
+WHAT IT DOES BY ITSELF  (each has a switch: /dw automatic)
+
+  Calls      counts the hostile players in view and picks the one aiming at you; calls the guild
+             by itself when the same player has killed you twice; keeps your open call's enemy
+             count up to date; asks whether the area is secured when it has gone quiet.
+             Nothing pops up in a fight, and nothing after a death by creatures. Being asked
+             after a death is a choice in Settings, and it starts off.
+  Camps      a campfire you light (or a tent or chair you put up) is put on the guild's map where
+             you stand, with the fire's grade. A fire you sit down by is put on the map too, also
+             one a stranger lit. Your camp is taken off when you walk away from it.
+             An addon cannot see a fire in the world: Dawnwatch knows of one when someone who runs
+             it lights it or sits by it.
+  Crafting   your recipes are read when you open your profession book; the farm list of your plan
+             follows your bags; where a material turned up is remembered.
+  Bank       the guild bank is read when you open it at a vault.
+
+  Nothing is said in chat or whispered without a click of your own, unless you switch on a line
+  for kill-on-sight names (/dw enemies). What goes out by itself goes to guildmates with Dawnwatch
+  only (and to your group, for sightings): your camp, your recipes, the bank's stock, the enemies
+  you see, a new enemy count for a call you already sent, and the one call above: killed twice by
+  the same player. WHAT YOU SHARE below has the whole list.
+
+
+THE WINDOW
+
+The sections are down the left side, in three groups: YOU (what is yours), GUILD (what the whole
+guild shares) and LEADING (the tools of those who lead it). A section with several pages shows
+them as tabs along the top. Point at a section to see what it is for and every page in it, each
+with a line on what it holds; point at a tab for what that page holds and its /dw word.
+Right-click a section to go straight to one of its pages.
+Find a page, top right: type a page's name, its old name or what you are after (enchants,
+Gargul, a recipe) and Enter opens the first page found, or click one (/dw find <words>).
+Go To, beside it, lists every section and page.
+A small number beside a section means something there waits for you. LEADING is folded at first
+for members: click its name to show it or fold it again (while folded, what waits in it is
+counted beside the name).
+
+ YOU
+  Home       the guild at a glance: message of the day, open calls and camps, officers' notices and
+             board posts, who is online, and a box to find who makes something.
+  Character  Gear Guide (/dw guide): raid and pre-raid best in slot for your spec (more below).
+             Gear: what you and your guildmates wear, with enchants and a 3D model.
+             Attunements: who in the guild is attuned to each raid and key.
+             Wishlist: the items you want most. Achievements: masters of each profession, Two
+             Masteries, level 60. My Profile: your role, what you enjoy (PvP as your main interest,
+             Inquisitor service), which character is your main.
+ GUILD
+  Chat       guild chat in the window. Type and press Enter; click a name to whisper, an item to
+             see it (shift-click puts it in your chat line).
+  Members    Roster: the guild in columns you can sort and filter, and a card for the member you
+             select (rank, where they are or how long away, what they shared, main or alts,
+             professions, notes) with Whisper, Invite and Their Recipes.
+             News: who joined, left, changed rank or gained a level, with Congratulate and
+             Welcome buttons.
+             Nearby: guildmates who share their location on your zone map.
+             Activity: when guildmates are on, by day and hour. Classes & Roles: classes, levels,
+             roles. Invites: adding someone to the guild (Add Member, bottom right).
+             Paths & Promotions: the guild's ranks, what each means and what the next asks, how far
+             along you are, and Notify an Officer (see PATHS AND PROMOTIONS below).
+  Board      short guild posts, with the officers' notices first. Polls: a question, up to four
+             answers, one vote each. Help Wanted: who would like help with what, the helpers,
+             and the guild's gaps.
+  Rally      Calls: every call, who rides and roughly how soon they could be there, how long ago. Calls close when the caller marks the area
+             secured, or 15 minutes after the caller's last update.
+             Watch: hostile players you targeted, moused over or saw a nameplate of. Stays on your
+             character; never sent to anyone.
+             Camps: field camps on the guild's map: campfires guildmates lit or sat down by, and
+             camps reported by hand (/dw camp).
+             Enemy Watch and Places: how the enemy watch looks out, and where it rests.
+  Crafting   Crafters: open your own profession book once and Dawnwatch reads your recipes. Then
+             search any recipe or material to see who makes it and what it takes. Tick Show
+             unlearned for every recipe of the game's professions, those nobody in the guild has
+             learned too, with what they take: plan them before somebody learns them. Choose a
+             profession (or Every Recipe under it) to list all its recipes by the skill they are
+             learned at; "~" where that is not known (the skill it turns yellow at).
+             Plan: the recipes you mean to make, and what they take (see below).
+             Crafting Requests: ask a crafter, or everyone who knows the recipe, to make you something.
+             Crafters say "I'll make it"; you mark it done.
+             Coverage: which professions the guild has, what only one crafter can make, what
+             nobody has learned yet.
+  Bank       Vault: the guild bank tab by tab, slot by slot, as the game's own bank window shows it,
+             as last read by a guildmate standing at the vault (everyone with Dawnwatch gets the
+             newest reading from whoever holds it, shortly after logging in). Point at an item for its tooltip;
+             click it to ask for it (never more than the bank holds; one open request an item);
+             shift-click links it in chat. Item List: the same in one list (/dw stock).
+             Bank Requests: officers, and a guild rank named Banker, answer; you mark it received.
+             With KinFolk, its bank requests show here too (answered in KinFolk).
+  Raids & Events
+             Events: guild events with sign-up: Going, Maybe, Not Going, and your role.
+             Loot History: who got what in the guild's raids, as Gargul handed it out: by raid, or
+             by raider and item (see LOOT HISTORY below).
+ LEADING     (officers only: a member does not see it)
+  Officers   (officers only) who counts as an officer, the guild's profile, notices to the guild;
+             Versions (developer mode). Promotions: members' requests and who meets a step, your
+             word on them, Promote and Say No. Paths Setup: what each rank means and leads to.
+             Guild Info (also for any rank the game lets set the message of the day): the message
+             of the day, the guild information, the game's guild news.
+  Recruiting (officers only) Post: the guild's ads, posted in a channel with a click. Prospects:
+             players without a guild found with /who. Recruits: a record for each recruit, trial
+             check-ins, notes. Interview: the questions.
+  Settings   every switch: General, Look, Chat Box, Notices, Automatic (what Dawnwatch does without
+             being asked), Sounds.
+
+Gone in 0.31.0: the raid tools (Raid Nights, Discord Sign-ups, Lineup, Teams, Loot, Loot Master,
+Loot Rules, Reserves, Points) and group runs on Events. The guild hands out loot with Gargul and
+plans raids on Discord; Dawnwatch keeps the loot history.
+
+Moved or renamed in 0.28.0 (every /dw word is as it was): Gear, Gear Guide and Attunements (were
+under Raids), Wishlist (Loot), Achievements and My Profile (Guild) are under Character. Events
+and Loot History (was History) are under Raids & Events. Activity and Classes & Roles (was
+Makeup) are under Members, Help Wanted (was Needs) under Board. Camps, Enemy Watch (was Enemies,
+in Settings) and Places are under Rally, whose first page is Calls (was Muster). Versions is under
+Officers. The two Requests pages are Crafting Requests and Bank Requests; the first page of
+Settings is General.
+
+
+THE PLAN AND THE FARM LIST
+
+  1. On Crafters search a recipe and click Add to Plan (tick Show unlearned for one nobody in the
+     guild has learned yet); or on Plan type part of a recipe's name and click Add. Plus and minus
+     set how many.
+  2. The right side adds up what your recipes take: what you have (bags and bank), what is still to
+     get, and what the guild bank held when it was last read (Ask Bank posts a bank request).
+     A material you can make yourself is broken down into what it takes: bolts into cloth.
+  3. While something is short, a small farm list on screen shows your count beside each material
+     and follows your bags. You are told when a material is complete, and when everything is.
+  4. Where a material turned up is remembered ("found before in ..."), so you know where to go.
+  5. Say in Guild Chat says what you are short of in one line, at your click.
+
+  Add a material no recipe asks for: type its name, or click into the box and shift-click the item.
+  /dw farm shows or hides the farm list. The plan is your character's own and is sent to nobody.
+
+
+LOOT HISTORY (0.31.0, with Gargul)
+
+  1. The loot master hands out loot with Gargul, as usual. Each item Gargul awards in a raid led by a
+     guildmate is written down by the loot master's Dawnwatch: what, to whom, when, in which raid,
+     and whether it went off spec, to a soft reserve or to the disenchanter.
+  2. The awards of a boss go to the guild together, a few seconds after the last of them. Anyone in
+     the guild with Dawnwatch has them, and someone who logs in later gets them from whoever is on.
+  3. A loot master who has Gargul but not Dawnwatch: the guildmates in the raid who have both write
+     the awards down instead (the first of them, after a short wait).
+  4. An award Gargul edits (another winner, off spec) or takes back changes here too. An officer
+     can take a wrong one out: right-click it, Take Out of the Record.
+  5. Raids & Events, Loot History: by raid (each raid's items and how many got something), or by
+     raider and item, with a search. Ninety days are kept. Right-click an item to put it on your
+     wishlist. Awards Gargul made before Dawnwatch listened (in Gargul's own saved history) are
+     taken in a minute after logging in.
+
+  Gargul is only listened to, through the events it opens to other addons; nothing of Gargul's is
+  changed. Settings, Automatic, Raid loot: switch it off and your Dawnwatch writes nothing down
+  (you still see what guildmates recorded). A raid led by someone from another guild is not written
+  down.
+
+
+THE WATCH WINDOW: CLICK TO TARGET (0.35.0)
+
+  1. Click a name in the watch window: they become your target, as if you had clicked them.
+     Settings > Watch Window can make it target and attack, or open the Watch page as before.
+     The game targets only players near enough to be drawn; a name further away says so.
+  2. In a fight the game freezes the window's target buttons: the names stay where they are and
+     still target, and whoever comes near in the fight is listed after them, clickable once the
+     fight ends. Moving, sizing and closing it wait for the end of the fight too.
+  3. Drag its bottom-right corner to make it bigger, scroll it with the mouse wheel. Settings >
+     Watch Window (/dw watchwindow): text size, order, background, columns, shrink to the names,
+     lock, first size and place.
+
+
+FROM KINFOLK, AND GUILD ANNIVERSARIES (0.34.0)
+
+  1. Officers: with KinFolk still enabled, open Officers > Paths Setup (/dw kinfolk) and click Import
+     from KinFolk once. It takes what your KinFolk recorded of everyone in the roster: the day each
+     joined, the officers' hellos to new members, the last change to their rank, and KinFolk's path
+     steps (trial passed, first raid, gifts to the bank ...). It goes to the whole guild and stays
+     after KinFolk is removed. Importing again replaces it.
+  2. "Two weeks in the guild" then counts from the real join day, for everyone, and says so:
+     "joined 5 Nov (KinFolk's record)". Promotions shows the rest under a member's request.
+  3. News (/dw anniversaries) shows today's guild anniversaries first, at 1, 3 and 6 months and then
+     every year; Congratulate says one line in guild chat, once. A line in chat once a day tells them.
+
+
+GEAR GUIDE WITH THE RAIDS (0.33.0)
+
+  1. The Gear Guide opens on Raid BiS: the best with the loot The Barrow Deeps, Hyjal Summit and
+     Onyxia's Lair are known to drop (as AtlasLoot lists it), and tier 1 from the raids' tokens.
+     The pick for each slot and the next 5. Method.gg's and Wowhead's raid lists are not out yet,
+     so this is Dawnwatch's own score. Click Raid BiS to choose Pre-raid, the lists as before.
+     /dw guide raid and /dw guide pre do the same.
+  2. The picks are made for your race (the button beside the weapons): a Dwarf needs 1% less hit
+     from gear, a Human's Spirit, a Gnome's Intellect, a Tauren's Stamina count more. Hit counts
+     only up to the spec's aim; a pick marked "hit at the aim" in gold left a higher score aside
+     because the rest already brings the hit there.
+  3. Only your side's items show: no Horde-only gear for the Alliance, and the other way round. A
+     guide's pick for the other side shows as your side's version.
+  4. Shift-click links now always reach the chat line: the game's own link goes in, a chat line
+     opens if none is, and an item the game has not shown you yet goes in a moment later.
+  5. Sets: tier 1 first, each piece with its token and the boss known to drop it.
+
+
+PATHS AND PROMOTIONS (0.32.0)
+
+  1. Members, Paths & Promotions lists the guild's ranks from the lowest up, with what each means and
+     how many hold it (point at one for where it leads). Beside it, your own path: your rank, the
+     next one, and what it asks, each with the game's tick, cross or waiting mark and why.
+  2. Crimson Dawn's standard paths, until the officers change them:
+       Initiate > Guardsman             two weeks in the guild
+       Guardsman > Crimson Guard        runs Dawnwatch, and helpful in an officer's word
+       Crimson Guard > Crimson Templar  raid ready, in an officer's word
+       Crimson Guard > Dawn Rider       level 60, and PvP as the main interest (My Profile)
+     Ranks are matched by name, capitals aside: a guild without those names sees no steps until its
+     officers write their own on Paths Setup.
+  3. Two weeks count from the first time your computer saw the member online at their rank, or from
+     an earlier day an officer recognised. "Runs Dawnwatch" means heard from in the last two weeks;
+     an officer can confirm it by hand. PvP as the main interest counts when shared on My Profile.
+  4. When you think you are ready, Notify an Officer (with a word if you like): one request at a
+     time, for two weeks. Officers see it on their bell and their Promotions page.
+  5. Officers, Promotions: requests first, then members who meet a step, then everyone else on a
+     path. Pick one for their path; Yes or Not Yet for helpful and raid ready, Dawnwatch: Confirm,
+     and Days In the Guild for an earlier start. These words are shared with the guild's Dawnwatch.
+  6. Promote opens a small window with the game's own button: your click runs the game's /gpromote,
+     as if you typed it, one rank a click (Crimson Guard to Dawn Rider is two clicks, through Crimson
+     Templar). Dawnwatch says promoted only when the roster shows it; if it has not in 20 seconds it
+     says so and only watches two more minutes, without asking the game again. Say No answers the
+     request with your word; no rank changes.
+  7. Dawnwatch never changes a rank by itself, and the game only lets you promote to a rank below
+     your own. A tick on the roster (and Ready, beside its filters) shows who meets a step.
+
+
+GUILD INFO (0.32.0, officers)
+
+  Officers, Guild Info changes what the game itself shows the whole guild:
+  * Message of the day: type it and click Set Message of the Day. A small window with the game's own
+    button runs /gmotd with your text when you click it; it says when the game shows the new one.
+  * Guild information: the game lets no addon change it, and has no slash command for it. Dawnwatch
+    shows it and keeps a draft: Start From Current, edit, Copy (then Ctrl+C), and Open the Game's
+    Guild Window: there, Info, Edit, paste over the text and Accept.
+  * The game's guild news: pin a piece to the top for everyone, or unpin it (ranks that may set the
+    message of the day).
+
+
+WITH OTHER ADDONS
+
+  Dawnwatch needs none of these and uses each when you have it (Settings has a switch for each).
+  Every page works without them:
+  OpenMap    Dawnwatch's pins show over OpenMap's stitched world map, and its menu gets a switch
+             for them. Show on Map glides the map to the place.
+  TrueSpy    enemies on your TrueSpy kill-on-sight list are marked on Watch, in the rally draft and
+             on the banner of a guildmate's call. Dawnwatch only reads TrueSpy's list.
+  KinFolk    Crafters also names the crafters KinFolk knows of ("via KinFolk"); the Bank pages show
+             KinFolk's bank requests, and its reading of the vault where that is newer. Read on your
+             own computer only; never sent on.
+  Attune     your own attunements. Without it you still see the guild's, as guildmates who have
+             Attune tell them.
+  Bagnon     your bank and your other characters on the plan. Without it: your bags, and the bank
+             while you stand at it.
+  Auctionator  prices as it saw them. Without it: prices guildmates who have it tell you.
+  Gargul     what it awards in the guild's raids goes into the loot history (see LOOT HISTORY).
+             Without it you still see what guildmates' Gargul recorded.
+  Addon authors: DawnwatchAPI lets your addon read backup calls and the loot history.
+
+
+FOR OFFICERS
+
+  The Guild Master and the rank below are officers to begin with. The Guild Master can change how
+  far down the ranks that goes, and whether everyone or only officers may start polls.
+  Officers write the guild's motto, a few words about it and its link (shown on everyone's Home),
+  post notices, and answer bank requests. Dawnwatch tells nobody apart by anything but the rank the
+  game's own roster shows, so nobody can make themselves an officer.
+  To fill the Bank's pages, someone opens the guild bank at a vault with Dawnwatch running; the guild
+  gets it from them, and from anyone holding it when they log in. /dw diag says how much you hold.
+  Recruiting: write the guild's ads once on Post (every officer has them; {guild} is the guild's
+  name) and click Post beside General, Trade, LookingForGroup or any channel you are in: the ad is
+  said as your line. Officers see where the guild last posted, and a second post in the same
+  channel within 15 minutes takes a second click. Choose an ad or one of the two whispers on the
+  list and change it in the big box below: Enter or Save keeps it for every officer, Undo drops
+  what you typed. A text marked * has changes not saved yet; they wait while you edit another.
+  Move Up, Move Down and Copy order and copy the ads. Prospects (switch it on first): each Scan asks
+  /who about one zone and keeps the players there without a guild, at most 200, each forgotten
+  after 21 days unseen; Whisper sends them the officers' text (with Enter), Add Recruit gives them
+  a record, Hide takes them off the list. It is kept on your computer only.
+  Developer mode (Settings, For officers) adds a Versions page under Officers: which Dawnwatch every guildmate
+  runs. After you upload a new version to CurseForge, type its number there (with the page's
+  address and a message of the day) and click Tell the Guild: every older Dawnwatch (0.18.2 on)
+  asks its player to update when they log in. Dawnwatch cannot look at CurseForge by itself.
+
+
+WHAT YOU SHARE
+
+  Everything goes over the game's addon channel of your guild (and of your party or raid, for
+  sightings), to those who run Dawnwatch. Nothing is sent anywhere outside the game.
+
+  Off until you turn it on:   your location as you move (Nearby or Settings); your role, interests
+                              (with PvP as your main interest and Inquisitor service) and main (My
+                              Profile or Settings); a line in guild chat with your
+                              call; a line in party or guild chat when a kill-on-sight name comes
+                              near (/dw enemies).
+  On until you turn it off:   the hostile players you see (name, class, level, and where you
+                              stood) and the newest names on your kill-on-sight list (/dw enemies);
+                              the recipes and skill levels read from your own profession book, what
+                              you wear, and prices from your Auctionator when a guildmate asks
+                              (Settings, What you share); your attunements (Character, Attunements,
+                              Share mine); the place of a campfire you light or sit down by, at
+                              that moment, and a backup call from where you fell when the same
+                              player has killed you twice (/dw automatic).
+  Always:                     which version of Dawnwatch you run, and how many guildmates were
+                              online each hour (a count, never names).
+  Never shared:               your Watch list, the potential members a /who found, the notes you
+                              write about members, the recipes your own book lists as not learned,
+                              your plan and farm list, and where you found things.
+  What you post is seen by the guild: requests, events and sign-ups, your wishlist, polls and votes,
+  board posts, camps, what you tick on Help Wanted, a request to the officers for a promotion review
+  (and officers' answers, and their words on a member's path: helpful, raid ready, an earlier start).
+  Riding to a call sends a rough time to get there, worked out from your distance then. A rally call shares the
+  place, the number of enemies and the attacker in the draft when you send it.
+  What you read at the guild bank is told to the guild as item numbers, counts and the slots they
+  lie in.
+  What Gargul awards in a guild raid is told to the guild (item, winner, time, raid, off spec) by
+  the loot master's Dawnwatch, or a raider's when the loot master has none (Settings, Automatic).
+  Guild chat typed in Dawnwatch is ordinary guild chat, and so is a line said with one of the
+  "Say in Guild Chat" buttons.
+
+
+COMMANDS
+
+  /dw                  open or close the hub
+  /dw rally            call for backup
+  /dw muster (calls)   the Calls page: every call and who rides
+  /dw secure           mark your call secured
+  /dw camp             report or update a field camp by hand
+  /dw farm             show or hide the farm list
+  /dw forget Tailoring take a profession you no longer have off your list (it goes by itself too)
+  /dw find <words>     find a page by its name, its old name or what it holds
+  /dw home | character | guide | gear | attunements | wishlist | achievements | profile
+  /dw chat | roster | news | nearby | activity | makeup | invites | board | polls | needs
+  /dw watch | camps | enemies | places | artisans | plan | requests | coverage
+  /dw bank (the vault) | stock | bankrequests | events | loothistory (loot, gargul)
+  /dw officers | versions (officers, developer mode) | settings | look | chatbox | notices | automatic | sounds
+  /dw paths (ranks)    the guild's ranks and your path; /dw promotions, /dw pathrules (officers)
+  /dw guildinfo | motd the message of the day, the guild information and news (officers)
+  /dw post | prospects | recruits | interview   recruiting (officers)
+  /dw guide [raid|pre|sets|loadouts]  the Gear Guide
+  /dw keys             which keys open Dawnwatch and the guild window
+  /dw christmas        the Christmas look on or off; /dw christmas snow or sleigh: the falling snow
+                       or Santa's sleigh on or off; /dw christmas fly: the sleigh across now
+  /dw sound on|off     the sound of an incoming call
+  /dw share on|off     sharing your location
+  /dw test             a made-up call on your computer only (nothing is sent)
+  /dw diag             what the game allows Dawnwatch to do; say what it prints if something is wrong
+  /dw help
+
+
+GOOD TO KNOW
+
+  * The windows are made of the game's own window frame, dark stone, buttons and tick boxes,
+    with Crimson Dawn's crest and colours, Theramore at dawn across the top, and the game's own
+    icons. /dw look has "Window style": Dark stone (as installed) or Parchment (the pages on
+    the game's parchment in dark ink); it changes at the next /reload. After installing a new
+    version with new pictures, restart the game once: it only finds new picture files when it
+    starts.
+  * Your own look (/dw look): the picture across the top (Theramore at dawn, the crimson
+    sunrise, none, or your own) and your guild's name and garrison over it. Your own picture:
+    1024 x 128 pixels (or 256 or 512 high), .tga or .blp, in a folder of its own,
+    Interface\AddOns\DawnwatchBanner\ (updates leave it alone). Restart the game, then type
+    its name on the Look page.
+  * Christmas: from 1 December to 6 January the window dresses up: a garland with soft lights
+    and bows across its top, a strand of pine down each side, a Santa hat on the crest, gifts
+    at its bottom corners and snow falling round it. Every 10 to 30 seconds Santa's sleigh flies
+    by above the window: the game's own reindeer and Great-father Winter, waving, in a sleigh
+    drawn for Dawnwatch. The lights brighten and soften slowly and never flash. /dw look has
+    "Christmas look": snow and Santa's sleigh (as installed), falling snow only, Santa's sleigh
+    only, nothing falling or flying, or off; /dw christmas does the same. Only on your screen,
+    and all of it stands still while the window is closed.
+  * Chat lines (/dw chatbox): what Dawnwatch tells you without being asked comes in six kinds,
+    calls for help, enemies near, requests and polls, guild news, your camp, plan and loot, and
+    Dawnwatch updates. Settings, Chat Box sends each kind to the chat tab you choose, or nowhere,
+    and has the switches of each kind's lines. For a tab of Dawnwatch's own: right-click a chat
+    tab, Create New Window, name it, then pick it there. Answers to what you click or type show
+    in the chat tab in front.
+  * Quiet calls and the bell (/dw notices): a call that comes while you are in a dungeon, raid,
+    battleground or arena, at the auction house, the mailbox, the bank or the guild vault, trading
+    or at a vendor (and, if you choose, in a fight) has no banner and no warning sound: it waits
+    on a small bell by the minimap, which shows how many things wait. Click the bell: the newest
+    opens (a call's banner and the Calls page). Right-click: dismiss it; Shift + right-click:
+    all of them. Shift + drag: move the bell. When you close the auction house, mailbox, bank,
+    trade or vendor, or a fight ends, the newest call still open shows its banner. Arriving in
+    Stormwind, Ironforge, Darnassus, Orgrimmar, Thunder Bluff or Undercity, or opening your bank,
+    the bell says how many crafting requests you can make (officers and bankers: how many bank
+    requests wait). Settings, Notices has a switch for each.
+  * Any screen: drag the grip in the window's bottom-right corner to make it bigger (the pages
+    show more), hold Ctrl and turn the mouse wheel on it to zoom. /dw look has Zoom, Text size
+    and Reset Window. The window is never larger than your screen, at any resolution or UI scale.
+  * Right-click: a line of any list offers what can be done with it (whisper, invite, request,
+    show their recipes ...); a section or a tab, the pages there; the window (or Go To, top right), every section.
+  * Rogues: your Lockpicking skill is told to the guild like a profession. On Crafters, search
+    "lockbox" to find who can open one.
+  * Bagnon: your bank counts on the plan even away from the bank, as Bagnon last saw it, and
+    the plan says what your other characters carry. Auctionator: what a material costs.
+    Dawnwatch users on the same server type share prices on request; the freshest is used.
+    On the plan, Auctionator List puts what you are short of on Auctionator's shopping list
+    "Dawnwatch plan" (right-click a material for just that one).
+  * Character, Attunements: who in the guild is attuned to each raid and key, who is on the way and
+    their next step; By member (one guildmate's every attunement) and Table (everyone against
+    every attunement). Guildmates are seen when their own Dawnwatch tells what their Attune knows,
+    or (without Attune) which attunement quests they have done. Without Attune on your own
+    computer you see what guildmates with Attune told. Character, Gear: what guildmates wear, slot
+    by slot with the game's tooltips, each item's enchant by name ("no enchant" marked from level
+    60 where a slot takes one), their average item level, who wears an item, and the one picked in
+    3D: you as you are, a guildmate in your group close by as they are, anyone else's gear tried
+    on your own character. Drag to turn it, the mouse wheel to come closer.
+  * Character, Gear Guide (/dw guide): raid best in slot (since 0.33.0, for your race and side) and
+    pre-raid best in slot for every spec, by Method.gg's and
+    Wowhead's WoW Forever guides (their writers and dates under the choices) or by Dawnwatch's own
+    score, on a paper doll and on your character in 3D. Click a slot: the guide's picks, the next
+    10 by score, PvP rewards, or any item you can wear found by name. Marks: you wear it, in your
+    bags or bank, a guildmate makes it or wears it. Sets: tier 0.5 (a version per role), tier 0,
+    PvP, crafted. My Loadouts: 20 of your own per character, from the picks, your gear or a set;
+    Copy Out and Paste In share one as a line of text. Where items come from: AtlasLoot's lists,
+    read as data. Raid lists come once WoW Forever's raids and their loot are known.
+  * Crafters, Show unlearned: which recipes WoW Forever has, their profession and skill come from
+    AtlasLoot's list for WoW Forever (read as data, with thanks); what they take, what they make
+    and their names from the game's own data.
+  * Achievements (Character, Achievements): Master of each profession at 300 (Herbalism, Mining and
+    Skinning too), Two Masteries, Level 60. A master is marked with the profession's icon in
+    a ring of gold on the roster and among the crafters. Your Dawnwatch tells the guild your
+    skills, with your recipes (Settings, What you share).
+  * Camps: an iron oven, an anvil, a loom or any other camp piece put down at a camp is added
+    to it by itself, also when a guildmate puts it down at your camp (or you at theirs).
+    /dw diag says what the windows are made of and names any part the game refused.
+  * This game hides the combat log from addons. Dawnwatch cannot see who hits you. It sees that you
+    are hurt, and which hostile players you targeted, moused over or saw a nameplate of, and who of
+    them is aiming at you. What it can read is the game's death recap: the last blows before you
+    died, by name. The call that goes out by itself needs the same hostile player among those
+    blows at both deaths. A death by creatures counts towards nothing, whoever stood by. You can
+    always type a name, change the count, or send with no attacker at all.
+  * If a campfire you light is not reported, type /dw diag right after lighting it and pass on the
+    line "Camp casts seen": it names the spell the game reported, which Dawnwatch may not know yet.
+  * A call, request, event or poll reaches guildmates who are online with Dawnwatch. Someone who
+    logs in later gets what is still open from its writer's own game, so only while the writer is
+    online.
+  * Guild messages go out one a second. In places where the game holds addon messages back, your
+    call waits and goes out by itself the moment it may; the draft and the hub's bottom line say so.
+  * If the game will not take a chat line from Dawnwatch, the line is put in the game's own chat
+    box, set to guild chat: press Enter there.
+  * Nothing leaves the bank by itself, and nobody is invited, whispered or spoken for in chat
+    without your own click or key press (the one exception is yours to switch on: a line in party
+    or guild chat when a kill-on-sight name comes near).
+  * New members: when someone joins, a line in your chat says so with [Welcome Them]; one click
+    says your welcome in guild chat, once. Write your own welcome ({name} is their first name),
+    or switch the line off, on /dw automatic.
+  * Keys: J and Shift+J are set while Dawnwatch runs, over the game's and over KinFolk's J option;
+    your own key bindings are never changed, and None on /dw look gives a key back.

@@ -1,0 +1,122 @@
+## Interface: 16001
+## Title: Dawnwatch
+## Notes: A guild hub: rally calls for world-PvP backup with map pins, roster, guild chat and news, crafting with a recipe plan and farm list, the guild bank, events, a loot history from Gargul, gear guide, attunements and wishlists, recruiting with channel ads and /who prospects, welcomes for new members, guild insights, polls and a guild board. Type /dw
+## Author: Song
+## Version: 0.35.0
+## SavedVariables: DawnwatchDB
+## SavedVariablesPerCharacter: DawnwatchCharDB
+## Category: Guild
+## IconTexture: Interface\AddOns\Dawnwatch\Media\icon
+## AddonCompartmentFunc: Dawnwatch_OnAddonCompartmentClick
+## OptionalDeps: OpenMap, TrueSpy, KinFolk, Attune, Bagnon, BagBrother, Auctionator, Gargul
+## X-Protocol: 1
+## X-License: MIT (the crest: all rights reserved, see LICENSE-ART.txt)
+
+# Settings in one place, helpers, saved data, and everything that asks the client a question
+Core\Config.lua
+Core\Util.lua
+Core\Core.lua
+Core\Store.lua
+Core\Compat.lua
+
+Data\Enchants.lua
+
+# Guild messaging: the wire format, then the queue that sends and receives it
+Net\Protocol.lua
+Net\Comms.lua
+
+# Map handling: positions, distances, waypoints, and the pins drawn on the world map
+Map\Geo.lua
+Map\Pins.lua
+
+# What the addon does
+Features\Sounds.lua
+Features\Rally.lua
+Features\Watch.lua
+Features\Roster.lua
+Features\Artisans.lua
+Features\Board.lua
+Features\Camps.lua
+Features\Chat.lua
+Features\News.lua
+Features\Ledger.lua
+Features\Requests.lua
+Features\Outings.lua
+Features\Polls.lua
+Features\Officers.lua
+Features\Coverage.lua
+Features\Bank.lua
+Features\Plan.lua
+Features\Sheets.lua
+Features\Wishlist.lua
+Features\LootLog.lua
+Features\Recruits.lua
+Features\Posting.lua
+Features\Prospects.lua
+Features\Activity.lua
+Features\Versions.lua
+Features\Bridges.lua
+Features\Prices.lua
+Features\Achievements.lua
+Features\Attunements.lua
+Features\Gear.lua
+Features\Guide.lua
+Features\Spy.lua
+Features\Welcome.lua
+Features\Invites.lua
+Features\Paths.lua
+Features\Keys.lua
+Features\API.lua
+Features\Diag.lua
+Features\Notices.lua
+
+# What the player sees
+UI\Kit.lua
+UI\Hub.lua
+UI\Christmas.lua
+UI\Sleigh.lua
+UI\RallyDraft.lua
+UI\Alert.lua
+UI\Bell.lua
+UI\HomeTab.lua
+UI\ChatTab.lua
+UI\NewsTab.lua
+UI\MusterTab.lua
+UI\WatchTab.lua
+UI\Scanner.lua
+UI\RosterTab.lua
+UI\InviteDialog.lua
+UI\InvitesTab.lua
+UI\GameButton.lua
+UI\PathsTab.lua
+UI\NearbyTab.lua
+UI\ProfileTab.lua
+UI\AchievementsTab.lua
+UI\ArtisansTab.lua
+UI\PlanTab.lua
+UI\RequestsTab.lua
+UI\CoverageTab.lua
+UI\BankTab.lua
+UI\EventsTab.lua
+UI\RaidUI.lua
+UI\LootHistoryTab.lua
+UI\AttunementsTab.lua
+UI\GearModel.lua
+UI\GearTab.lua
+UI\GuideTab.lua
+UI\FarmList.lua
+UI\SoundsTab.lua
+UI\BoardTab.lua
+UI\PollsTab.lua
+UI\CampsTab.lua
+UI\OfficersTab.lua
+UI\RecruitsTab.lua
+UI\RecruitingTab.lua
+UI\InsightsTab.lua
+UI\VersionsTab.lua
+UI\PromotionsTab.lua
+UI\GuildInfoTab.lua
+UI\SettingsTab.lua
+UI\MinimapButton.lua
+
+Commands.lua

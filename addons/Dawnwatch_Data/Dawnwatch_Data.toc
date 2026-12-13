@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: Dawnwatch Data
+## Notes: Dawnwatch's big tables (every recipe, the Gear Guide). Loaded by Dawnwatch only when one of its pages needs them; keep it turned on.
+## Author: Song
+## Version: 0.35.0
+## LoadOnDemand: 1
+## Dependencies: Dawnwatch
+## Category: Guild
+## IconTexture: Interface\AddOns\Dawnwatch\Media\icon
+## X-License: MIT (the data's sources: see README.txt)
+
+# Every recipe of WoW Forever's professions, for the Crafters page's Show unlearned and the Plan
+Recipes.lua
+# The Gear Guide's items, specs, picks and sets
+GearGuide.lua
