@@ -13,8 +13,8 @@ local PLACES = {
 	{ "rally", "muster", "watch", "camps", "enemies", "watchwindow", "places" },
 	{ "crafting", "artisans", "plan", "requests", "coverage" },
 	{ "bank", "bank", "bankstock", "bankrequests" },
-	{ "raids", "events", "loothistory" },
-	{ "officers", "officers", "versions", "promotions", "pathrules", "guildinfo" },
+	{ "raids", "events", "myloot", "loothistory" },
+	{ "officers", "officers", "versions", "promotions", "guildhistory", "pathrules", "guildinfo" },
 	{ "recruiting", "posting", "prospects", "recruits", "interview" },
 	{ "settings", "settings", "look", "chatbox", "notices", "automatic", "sounds" },
 }
@@ -55,7 +55,7 @@ scenario("layout: every page in its place, the sidebar in three groups, Leading 
 		for index = 2, #place do want[#want + 1] = place[1] .. ":" .. place[index] end
 	end
 	check(table.concat(keys, " ") == table.concat(want, " "), "every page in its section, in order", table.concat(keys, " "))
-	check(#keys == 48, "48 pages: 0.28.0's 51 and 0.29.0's Loot Master, less the ten raid pages 0.31.0 took out, 0.32.0's four (paths, promotions, their setup, Guild Info) and 0.35.0's Watch Window", #keys)
+	check(#keys == 50, "50 pages: 0.28.0's 51 and 0.29.0's Loot Master, less the ten raid pages 0.31.0 took out, 0.32.0's four (paths, promotions, their setup, Guild Info), 0.35.0's Watch Window, 0.36.0's Guild History and 0.37.0's My Loot", #keys)
 
 	-- an officer : the three groups, every section
 	A:slash("/dw home")
@@ -68,8 +68,8 @@ scenario("layout: every page in its place, the sidebar in three groups, Leading 
 	A:click("Gear")
 	check(A.ns.Hub.Current() == "gear", "Gear is one click from Character")
 	A:click("Raids & Events")
-	check(A.ns.Hub.Current() == "events" and A:button("Loot History") ~= nil and A:button("Reserves") == nil and A:button("Gear") == nil,
-		"Raids & Events: Events and Loot History, nothing of the raid tools, and no gear")
+	check(A.ns.Hub.Current() == "events" and A:button("My Loot") ~= nil and A:button("Guild Loot") ~= nil and A:button("Reserves") == nil and A:button("Gear") == nil,
+		"Raids & Events: Events, My Loot and Guild Loot, nothing of the raid tools, and no gear")
 	check(A:button("Raid Tools") == nil, "no Raid Tools section (0.31.0)")
 	A:click("Officers")
 	check(A:button("Versions") ~= nil, "Versions is under Officers")
@@ -127,7 +127,7 @@ scenario("layout: Find a page by its name, its old name or what it holds ; Go To
 	end
 	check(First(A, "gear") == "gear" and First(A, "gear guide") == "guide", "a page's name: gear, gear guide")
 	check(First(A, "enchant") == "gear", "what a page holds: enchant finds Gear", First(A, "enchant"))
-	check(First(A, "muster") == "muster" and First(A, "history") == "loothistory" and First(A, "makeup") == "makeup", "a page's old name: muster, history, makeup")
+	check(First(A, "muster") == "muster" and First(A, "loot history") == "loothistory" and First(A, "makeup") == "makeup", "a page's old name: muster, loot history, makeup")
 	check(First(A, "gargul") == "loothistory" and First(A, "bis") == "guide" and First(A, "dkp") == nil and First(A, "sr") == nil,
 		"its /dw words: gargul, bis ; none of the raid tools' (0.31.0)", First(A, "dkp"))
 	check(First(A, "raids & events") == "events", "a section's name lists its pages", First(A, "raids & events"))
@@ -150,7 +150,7 @@ scenario("layout: Find a page by its name, its old name or what it holds ; Go To
 	A:enter("hub-search")
 	check(Hub.Current() == "gear" and A:box("hub-search"):GetText() == "" and not hub.found:IsShown(), "Enter opens the first, and empties the box")
 	A:type("hub-search", "loot history")
-	A:click("find: Loot History")
+	A:click("find: Guild Loot")
 	check(Hub.Current() == "loothistory" and not hub.found:IsShown(), "a click opens the one clicked")
 	A:type("hub-search", "zzyzx")
 	check(A:button("find: nothing") ~= nil and A:sees("No page has that in its name or what it holds."), "nothing found is said")

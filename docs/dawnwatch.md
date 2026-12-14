@@ -1,12 +1,12 @@
 # Dawnwatch
 
-A guild hub for World of Warcraft: Forever, made for the guild Crimson Dawn. Version 0.35.0, wire protocol 1.
+A guild hub for World of Warcraft: Forever, made for the guild Crimson Dawn. Version 0.37.0, wire protocol 1.
 
 - Addon: `addons\Dawnwatch` (original Lua, layouts and art; no libraries, no dependencies)
 - Installed at: `G:\World of Warcraft\_forever_\Interface\AddOns\Dawnwatch`
 - Recipes and the Gear Guide's data: `addons\Dawnwatch_Data` (load on demand since 0.31.0; installed beside Dawnwatch)
-- For guildmates: `dist\Dawnwatch-0.35.0.zip` (the folders `Dawnwatch` and `Dawnwatch_Data` at its root; `Dawnwatch\README.txt` is the quick-start)
-- Tests: `tests\dawnwatch` (184 scenarios, 3667 checks; 929 of 929 deliberate breaks caught; 98% of the addon's lines run at 0.7.0)
+- For guildmates: `dist\Dawnwatch-0.37.0.zip` (the folders `Dawnwatch` and `Dawnwatch_Data` at its root; `Dawnwatch\README.txt` is the quick-start)
+- Tests: `tests\dawnwatch` (190 scenarios, 3807 checks; 969 of 969 deliberate breaks caught; 98% of the addon's lines run at 0.7.0)
 - Pictures of every page, drawn from the addon's own frames: `docs\dawnwatch-preview\*.png`
 
 **Until 0.12.0 Dawnwatch never sent a message on the user's realm** (found 2026-11-22, see 0.12.1 below): every call,
@@ -211,6 +211,96 @@ alchemny, etc."). `Features\Achievements.lua`, `UI\AchievementsTab.lua` (Guild, 
   profession's bar. Pointing at one names it.
 - A bug the deliberate breaks found while building it: `x and false or nil` is always nil in Lua, so "known not to
   have it" had read as "unknown" and a first mastery in a new profession would never have been told.
+
+0.37.0 (the user, 2026-12-13: "we also need to work on the raid loot page, it needs to show loot history, even if
+gargul isnt installed, it should show loot/roll history for personal (your dungeon,raids) and then guild-wide (different
+tabs)"). A new file (`Features\Drops.lua`): the game must be started again.
+
+- **Where it comes from, without Gargul**: the game's own loot lines in chat (`CHAT_MSG_LOOT`). Its documentation gives it
+  no `SecretInChatMessagingLockdown`, where `CHAT_MSG_GUILD` and `CHAT_MSG_SYSTEM` (the /roll lines) have it
+  (`ChatInfoDocumentation.lua:1623, 1816, 2454`): of the three, only the loot lines are sure to reach an addon inside an
+  instance. Read with the client's own wordings (`LOOT_ITEM`, `LOOT_ITEM_SELF`, `LOOT_ROLL_WON`,
+  `LOOT_ROLL_ROLLED_NEED`, the `_NO_SPAM_` "won" lines that carry the roll, `LOOT_ROLL_ALL_PASSED` ... read from `_G`,
+  the English ones where a client lacks one), each turned into a pattern that keeps the arguments' order ("%2$s").
+  The boss: `ENCOUNTER_END` (no secret flag either) within ten minutes in the same place, or the game's loot history
+  (`C_LootHistory.GetSortedInfoForDrop`, `GetInfoForEncounter`) where this client keeps one; that history also gives
+  everyone's rolls, and its end and the chat's "won" line are one (matched by the item's number: the two may write the
+  link differently). Only in a dungeon or a raid (`GetInstanceInfo`: `party`, `raid`).
+- **My Loot** (Raids & Events, `/dw myloot`, also `/dw rolls`): what this character got there and every roll it made,
+  kept on the character (`DawnwatchCharDB`, `loot.list`; uncommon and better, 1000 at most, a year): how it was got
+  ("won on Need 93", "looted", "from the loot master"), or how the roll went ("rolled Need 41; won by Brann Oakheart
+  (Need 88)", "passed; everyone passed"), the boss, everyone's rolls (Need first, by first name). By run (a place,
+  each within two hours of the one before), every roll, or everything; a quality choice and a search; the last 30
+  days counted at the foot.
+- **Guild Loot** (Loot History until now; `/dw loot`, `loothistory`, `guildloot`): the rare and better items
+  guildmates got in dungeons and raids, with Gargul's awards; an item found and awarded within half an hour is one
+  (the award, with the find's place and boss). By run or by member and item; raids, dungeons or both. Each member's
+  Dawnwatch sends their own at once; a guildmate the roster does not show running Dawnwatch is sent by one who saw
+  it, after 25 to 70 seconds, if nobody has. The same item to the same member within a quarter of an hour is listed
+  once. An officer can take one out. Settings › Automatic › Loot: "Share my finds with the guild" (`shareLoot`).
+- **How it travels**: a sheet book like the loot history's (`GD`, scope `L`), one sheet an hour (UTC), `D<yyyymmddhh>`
+  then `b`, `c` ...; a find `key:item:to:at:how:roll:place:boss:flags:revision` (base 36; how `n` Need, `g` Greed,
+  `d` Disenchant, `l` looted, `m` from the loot master; flags `r` raid, `x` taken out); its key the item, the member and
+  the five minutes, so two who saw it write the same. Ninety days kept. Older versions do not know `GD` and ignore it.
+- **Also**: a page's tooltip says the version that renamed it (`wasIn`); `/dw diag` has a line "Loot and rolls" (lines
+  heard and read, rolls, ends, the game's history, bosses, what is kept and waiting); `Drops` is among the parts that
+  need a restart. A loop found while building: the book's own signal is `DROPS_CHANGED`, so the page signal is
+  `FINDS_CHANGED`.
+- **Tests**: `mock_loot.lua` prints the game's loot lines (choices as made, then the rolls, who won, "receives loot"),
+  in the client's own wording, with the game's option of no line per roll; a dungeon; a boss's death. Three scenarios
+  (a dungeon's rolls and loot on My Loot and Guild Loot; a guildmate without Dawnwatch, Gargul's award and the find as
+  one, raids and dungeons, taken out, sharing off; another language, the roll in the won line, the game's loot history
+  not counted twice, a sheet that does not read), 20 deliberate breaks.
+
+0.36.0 (the user, 2026-12-13: "the promotions setup seems really weak, its not giving me any info from kinfolk about
+people, it's also not really helping me, I need it to be a tool that helps officers decide whether or not a guildie
+deserves promotion, is there any way to use teh guild history to see when they joined, who invited them, etc.").
+Two new files (`Features\History.lua`, `UI\HistoryTab.lua`): the game must be started again.
+
+- **Why Promotions showed nothing of KinFolk**: 0.34.0's import had never been run on the user's computer (no
+  `sheet_pathkin` in the saved data), and its button sat on Paths Setup. Now the officer's own KinFolk is read
+  directly at login (nothing to click), and Import from KinFolk is on Promotions itself, top right, with a gold line
+  over the record until it has been done.
+- **The game's guild log** (`GetGuildEventInfo`: invite, join, promote, demote, remove, quit, with both names and the
+  time elapsed to the hour) says who invited whom, who joined, who promoted or demoted whom, who left and who removed
+  whom. It holds only its latest events, and News kept 300 lines without the invitations or the "by". Dawnwatch now
+  keeps all of it (`Features\History.lua`, see "Guild history" below), on every member's computer, read at login and
+  on each `GUILD_EVENT_LOG_UPDATE`.
+- **KinFolk's record** (the user's saved data, 2026-12-13, key names and counts only): 223 members, former ones
+  included; the inviter for 211; joins (181 from the game's log, 30 KinFolk saw come); 462 changes of rank (134 up,
+  328 down; 179 name the officer); 69 left (14 removed); a log of 1234 lines since 5 Nov. 272 of the demotions name
+  nobody and came in four bursts of 22 to 171 within minutes: the guild's ranks being reordered (KinFolk records every
+  member's rank number moving), not demotions. A change nobody is named for, among 8 or more within ten minutes
+  (`History.RESHUFFLE`), is left out; on the user's data that keeps 125 + 9 promotions and 54 + 2 demotions.
+- **Batches**: the named demotions came in batches too (27 within ten minutes, 18 by one officer). They are real, so
+  they are kept, but a rank given to many at once says nothing about one member: the record says "demoted to Initiate
+  by <officer>, with 17 others at once" and does not show it red (`History.Together`, `History.BATCH` = 4).
+- **What members do**, as this computer sees it from 0.36.0 on, while it is online: calls for backup made and ridden
+  to, crafts made for others (the taker of a request the asker marked done), guild events put up and signed up for
+  (Going), board posts. Each thing once, kept 120 days.
+- **Promotions** (`UI\PromotionsTab.lua`): the list says "invited by <first name>" and the days since the join ("seen
+  N days" where only this computer's first sight is known). Picking a member shows their record, a scrolling list:
+  the step and what is met; IN THE GUILD (since when and how known, invited by, left or removed and came back, whom
+  they brought in and how many stayed, the rest from KinFolk); RANKS (the current one since when, up to 6 changes,
+  who made each); LAST 30 DAYS (what was seen, raid loot won, levels); ABOUT THEM (online or last seen, alt of or
+  alts, profile, notes, officer note, the recruit sheet). Whisper beside the name. Below it, the officers' word,
+  Promote and Say No as before, set closer together. `ns.Hub.OpenRecord(name)` opens a member's record.
+- **Officers › Guild History** (`UI\HistoryTab.lua`, `/dw guildhistory`, also `/dw guildlog`, `/dw joins`,
+  `/dw departures`; `/dw record` opens Promotions): every join, invitation, rank change and departure kept, newest
+  first, coloured by kind; a search by name and a choice of kind; the last 30 days counted; who brought members in
+  the last 90 days and how many are still here; where it comes from. Their Record opens the picked member on
+  Promotions; Read the Guild Log asks the game for its log again. Within the same hour (the log tells no closer) a
+  member's story reads in order: left, rank, joined, invited.
+- **The import** (`PK`) now also sends who invited each member and the latest 3 rank changes that name an officer, in
+  a field `x` of its own: 0.34.0 and 0.35.0 read the members' lines (`m`, exactly 8 parts each) as before and skip
+  `x`. "Imported N members: X join dates, Y inviters, Z welcomes, W path steps; sent to the guild in K parts."
+- **Two weeks in the guild** also count from the first join the guild's history knows ("joined 6 Dec (the guild
+  log)"), the earliest of every source as before.
+- **Tests**: `sim.logEvent` writes the stand-in game's guild log; the KinFolk stand-in carries inviters, officers'
+  names on rank changes, a removal and a reordering of eight members. Three scenarios (the history from the log and
+  KinFolk with the reordering left out and a batch said; the record, Import from KinFolk on the page and Guild
+  History, and the page after a /reload that left History.lua out; the import's field `x` for an officer without KinFolk, and a member's forged one), 19 deliberate breaks. `History` is among the parts `/dw` says need a restart.
+  A bug found while building: a local `items` in the record's loot count hid the list's own `items`.
 
 0.35.0 (the user, 2026-12-12: "for the watch window, let it be scrollable, let targets be clickable, (so that they can
 easily be clicked from the watch list and targetted in-game and attacked) Let it be resizable, and just more
@@ -1313,6 +1403,10 @@ and saved data without a schema number is set aside under `legacy`.
 | Dawnwatch's own pins on the world map | `Map\Pins.lua` |
 | Rally rules | `Features\Rally.lua` |
 | The rules every "someone writes it, others answer it" feature keeps | `Features\Ledger.lua` |
+| The guild's history of its members (the game's log kept, KinFolk's record, what members did) | `Features\History.lua` |
+| Loot and rolls from the game's loot lines; the guild's finds | `Features\Drops.lua` |
+| My Loot, Guild Loot, Wishlist | `UI\LootHistoryTab.lua` |
+| A member's record on Promotions; Guild History | `UI\PromotionsTab.lua`; `UI\HistoryTab.lua` |
 | Crafting requests, events, polls (each a ledger) | `Features\Requests.lua`, `Outings.lua`, `Polls.lua` |
 | Who is an officer, notices, the guild's profile | `Features\Officers.lua` |
 | The bank's stock and bank requests | `Features\Bank.lua` |
@@ -1504,7 +1598,10 @@ changes through callbacks. It hands out copies and sends nothing.
 
 ## Loot history
 
-Since 0.31.0 the guild hands out loot with Gargul and plans raids on Discord; Dawnwatch keeps who got what.
+Since 0.31.0 the guild hands out loot with Gargul and plans raids on Discord; Dawnwatch keeps who got what. Since
+0.37.0 also without Gargul, from the game's loot lines (`Features\Drops.lua`, see 0.37.0 above): the character's own
+loot and rolls (My Loot) and the guild's finds in dungeons and raids, shown with Gargul's awards (Guild Loot). What
+follows is Gargul's part.
 
 - **Where it comes from**: Gargul's own events for other addons (`Gargul.Events:register`, the names
   `GL.ITEM_AWARDED`, `GL.ITEM_AWARD_EDITED`, `GL.ITEM_UNAWARDED`; read in Gargul 8.1.5, nothing of it copied).
@@ -1514,7 +1611,7 @@ Since 0.31.0 the guild hands out loot with Gargul and plans raids on Discord; Da
 - **Who writes it down**: the loot master's Dawnwatch, at once. When the loot master has Gargul but not
   Dawnwatch (not heard in two weeks), each raider with both waits 25 to 70 seconds and writes it down only if
   nobody has yet. A raid whose loot master is not in the guild's roster is not the guild's: nothing is kept.
-  Settings › Automatic › Raid loot ("Record what Gargul hands out", `useGargul`) off: nothing is written down.
+  Settings › Automatic › Loot ("Record what Gargul hands out", `useGargul`) off: nothing is written down.
 - **How it travels**: a sheet book (`Features\Sheets.lua`, kind `GA`, scope `H`), one sheet an hour (UTC) per
   writer, `A<yyyymmddhh>` then `b`, `c` when one is full (160 awards). A boss's awards wait 12 seconds after the
   last (45 at most) and go as one message. Merging is a union by award: a newer revision wins, a taken-out one wins
@@ -1523,11 +1620,11 @@ Since 0.31.0 the guild hands out loot with Gargul and plans raids on Discord; Da
   gone. Gargul's export window fires the take-back with no award: ignored. An officer can take a wrong one out.
 - **What Gargul held before**: a minute and a half after login, the loot master's own Gargul history of the last
   ninety days (at most 400) is taken in, for raids the log does not already hold.
-- **The page**: By raid (an evening: awards in the same raid within six hours of each other) with the items, the
-  winners in class colours, off spec, soft reserved, disenchanted; or By raider or item with a search. The
-  wishlist's "given out in our raids lately" reads it too.
+- **The page** (Guild Loot since 0.37.0): By run (a place, each within two hours of the one before) with the items,
+  the winners in class colours, off spec, soft reserved, disenchanted; or By member or item with a search. The
+  wishlist's "Found by the guild lately" reads it too, with the guild's finds.
 
-Not built: anything that hands out loot or reads rolls (Gargul does); reserves and raid sign-ups (Discord);
+Not built: anything that hands out loot (Gargul does); reserves and raid sign-ups (Discord);
 points. Gargul's own award history on the user's computer was empty when this was built, so its real shapes
 are known from its code only.
 
@@ -1546,12 +1643,15 @@ are known from its code only.
   guild's saved data ; reset when the rank changes, forgotten three months after they leave), or from an earlier
   day an officer recognised, whichever is earlier. Each computer has its own first sight: an officer's word makes
   it the same everywhere. Since 0.34.0 also KinFolk's join (imported, `PK` below) and a join in the guild news,
-  the earliest of all.
+  since 0.36.0 the first join in the guild's history (below), the earliest of all.
 - **KinFolk's records** (0.34.0): sheets `kin1`..`kin8` (`PK`, scope `D`), written by an officer's import, one
   stamp `t` for all parts, `n` parts; each member `name:joined:how:rank:rankAt:welcomedAt:welcomedBy:ticks`
   (dates base 36; how `g` game's log, `t` typed, `s` KinFolk saw them come, `f` already there; ticks a capital and
   a date each: `T` trial, `E` first event, `V` two events, `R` first raid, `N` three raid nights, `G` raid regular,
   `P` profession 300, `B` three bank gifts, `C` a needed craft, `O` My goals). Readers take the newest stamp only.
+  Since 0.36.0 a field `x` of its own: per member `name:inviter:changes`, each change `at` (base 36), `+` up or `-`
+  down, the rank given and the officer, joined by `*` (the latest 3 that name an officer, `Paths.KIN_CHANGES`).
+  Older versions read `m` as before and skip `x`.
 - **The officers' word** is a sheet per member (`PF`, scope `F`), merged fact by fact, the newest winning:
   `H`/`R` 1 yes or 0 not yet, `I` 1 confirmed by hand, `F` a date. Written only by officers, taken only from one.
   It travels on the guild channel: every member's Dawnwatch can read it (said on the Promotions page).
@@ -1565,6 +1665,32 @@ are known from its code only.
   after 20 s without it the attempt is "unconfirmed" and the button stays off while the roster is watched two
   more minutes. A step of two ranks (Crimson Guard to Dawn Rider) is two clicks through the rank between, allowed
   because the step was met when it began.
+
+## Guild history
+
+0.36.0, `Features\History.lua`, for the officers' Promotions record and Guild History page. Kept per guild on each
+computer (`Store.GuildPart("history")`), by whole name; nothing of it is sent to the guild.
+
+- **From the game's guild log** (`Compat.GuildLog`): joins, invitations (who invited), rank changes (the rank given,
+  up or down, who made it) and departures (left, or removed and by whom). The log gives the time elapsed to the hour,
+  in years, months, days and hours: the time kept is now less that, less half an hour; the same event read again
+  within 2 days (`History.SAME`) plus 3 days a month and 6 a year of the log's own vagueness is one. Read at login, on
+  `GUILD_EVENT_LOG_UPDATE`, and when Read the Guild Log is clicked.
+- **From KinFolk** on this computer (`Bridges.KinFolkHistory`, read only): every member record, former members too,
+  read once after the first roster. Its invitation is taken as a minute before the join. A change nobody is named for
+  among `History.RESHUFFLE` (8) or more within ten minutes (counted with the ten minutes either side) is the ranks
+  reordered and left out. The same event from the log and KinFolk is one; the second only fills in who made it.
+- **From an officer's import** (`Paths.KinOf`): the inviter and the latest rank changes, added when a record is read,
+  not kept here.
+- **What members did** (`d`): calls made (`call`) and ridden to (`ride`), crafts made for others (`craft`, once the
+  asker marks the request done), events put up (`host`) and signed up for (`event`), board posts (`post`); each
+  thing once by its id, at most 60 per member, kept 120 days. Seen only while this computer is online.
+- **Limits**: per member 4 joins, 4 invitations, 12 rank changes, 4 departures. After the first roster read: things
+  done older than 120 days go, a former member 400 days after the last thing known of them, and at most 2000 members.
+- **Asked of it**: `History.Of(name)` (joined, first joined, invited by and when, ranks newest first, left, came back,
+  where known from), `FirstJoined`, `Events()` (all, newest first, built once per change), `Invited(name)`,
+  `Recruiters(since)`, `Together(name, change)` (others given the same by the same officer within ten minutes),
+  `Deeds(name, days)` and `DeedWords(name, days)`. `HISTORY_CHANGED` when anything is added.
 
 ## Guild Info
 
@@ -1612,9 +1738,10 @@ end of a kind is read by older clients as before. A kind a client does not know 
 | `BS` | whoever read the bank | tab 1..8, revision, part, total, tab name, `item:count` pairs in base 36 |
 | `BQ` | anyone, once after login, when looking at the Bank pages, and on hearing a guildmate hold newer tabs (0.24.1) | the revision held for each of the 8 tabs |
 | `GA` | the loot master's (or a raider's) Dawnwatch | the loot history, a sheet book (0.31.0): `b=` base time, `z=` raid names, `a=` awards `key:item:to:at:flags:revision:raid` (base 36) |
+| `GD` | the finder's (or a witness's) Dawnwatch | the guild's finds in dungeons and raids, a sheet book (0.37.0): `b=` base time, `z=` places, `y=` bosses, `a=` finds `key:item:to:at:how:roll:place:boss:flags:revision` (base 36) |
 | `PR` | an officer | the guild's paths, a sheet book (0.32.0), the sheet `rules`: `m=` meanings `rank:words`, `s=` steps `from:to:letters` |
 | `PF` | an officer | the officers' word on one member (0.32.0): `w=` the member, `f=` facts `letter:value:by:at` (base 36) |
-| `PK` | an officer | KinFolk's records imported (0.34.0), a sheet `kin1`..`kin8`: `t=` the import's stamp, `n=` its parts, `m=` members (see Paths and promotions) |
+| `PK` | an officer | KinFolk's records imported (0.34.0), a sheet `kin1`..`kin8`: `t=` the import's stamp, `n=` its parts, `m=` members, `x=` inviters and rank changes (0.36.0; see Paths and promotions) |
 | `PN` / `PD` | a member / an officer | promotion request (…, status `O`/`D`/`X`, rank asked from, a word) ; verdict `P` promoted / `N` not this time, a word |
 
 An id is `owner:time36:count36`, for example `Song Sky:t2k9xa:3`.
@@ -1703,8 +1830,8 @@ money and log; the Discord relay (out of scope by the brief).
 ## Tests
 
 ```powershell
-tools\.venv\Scripts\python.exe -I tests\dawnwatch\run.py --quiet     # 181 scenarios, 3570 checks
-tools\.venv\Scripts\python.exe -I tests\dawnwatch\breaks.py          # 882 deliberate breaks; each must be caught
+tools\.venv\Scripts\python.exe -I tests\dawnwatch\run.py --quiet     # 190 scenarios, 3807 checks
+tools\.venv\Scripts\python.exe -I tests\dawnwatch\breaks.py          # 969 deliberate breaks; each must be caught
 .\wf.ps1 check Dawnwatch                                              # TOC, files, Lua 5.1 syntax
 tools\.venv\Scripts\python.exe -I tests\dawnwatch\preview.py         # pictures of every page: docs\dawnwatch-preview\*.png
 ```
@@ -1926,6 +2053,19 @@ Run `/reload` first on both. Errors are in `/bugsack`.
 | 230 | Out of a fight: drag its bottom-right corner taller and wider; turn the mouse wheel over it with more near than fit | More names fit and it stays that size after `/reload`; the wheel moves the list a name at a time, a thin mark at the right shows where. |
 | 231 | Settings, Watch Window: text Large, background Faint, the time column on, order By name, Shrink to the names off, Lock | Each takes effect at once; locked, no corner and no drag. First Size and Place puts it back. **Say which looks wrong.** |
 | 232 | Does "Opens the Watch page", `/reload`, then in a fight close and open it with `/dw scan` | It opens and closes at once, as before 0.35.0; a click opens the Watch page. |
+| 233 | 0.36.0, restart the game (new files), as an officer with KinFolk still enabled: `/dw promotions` | The list says "invited by ..." under members; a gold line over the record "KinFolk's record on this computer is read here ..." and Import from KinFolk top right. **Say if no member says who invited them.** |
+| 234 | Pick a member who has been in the guild a while; scroll the record with the wheel | IN THE GUILD (since when, invited by, whom they brought in), RANKS (each change and who made it; a batch says "with N others at once"), LAST 30 DAYS, ABOUT THEM. **Say if a date or an inviter looks wrong** (KinFolk's Members page has its own). |
+| 235 | Click Import from KinFolk | "Imported N members: X join dates, Y inviters, ..."; the button then says Import KinFolk Again and the gold line goes. **Say the numbers.** |
+| 236 | Officers › Guild History (`/dw guildhistory`) | Joins, invitations, rank changes, departures, newest first; right: the last 30 days, who brings members in. Type a name in the search; choose Rank changes. **Say if the newest line is older than what the game's own guild log shows** (then the log is not read). |
+| 237 | Pick a line, Their Record | Promotions opens on that member's record. |
+| 238 | Promote or invite someone with the game's own guild window, then `/reload` and look at Guild History | The new line is there, with your name. |
+| 239 | A week later: pick an active member on Promotions | LAST 30 DAYS lists rides to calls, crafts made, event sign-ups, posts your Dawnwatch saw. |
+| 240 | 0.37.0, restart the game (new file). In a dungeon with a group, a boss's loot rolled for (Need or Greed) | Raids & Events › My Loot: the run, the item, "rolled Need 41; won by ..." or "won on Need 93", the boss, everyone's rolls. **Say if nothing shows** (then `/dw diag`, line "Loot and rolls": are lines heard? read?). |
+| 241 | The same, with the game's option that hides each roll (only "won" lines) | The winner's roll still shown; yours when you won. |
+| 242 | Loot a green or better yourself in the dungeon (no roll) | My Loot: "looted"; a grey or white: nothing. |
+| 243 | A guildmate with Dawnwatch, not in the group: Raids & Events › Guild Loot, a minute after a blue drops to someone in the group | The item, who, "Need 88" (or "looted"), the dungeon and the boss. **Say if the boss is missing** (then `ENCOUNTER_END` does not fire for that boss here). |
+| 244 | A raid with Gargul, an item awarded | Guild Loot shows it once, "Gargul" with the raid and the boss. |
+| 245 | Settings › Automatic › Loot: Share my finds off; get a blue | My Loot has it; Guild Loot (yours and others') does not. |
 | 151 | 0.23.0, `/reload`: right-click a chat tab, Create New Window, name it Dawnwatch; then `/dw chatbox` | A Chat Box page between Look and Automatic: six kinds, each "Show in" General (the main tab), every tab you have but the combat log, Nowhere. The row of pages fits the window. |
 | 152 | Send Calls for help to Dawnwatch; `/dw test` | The call's line in the Dawnwatch tab, and "That was a test call" in the tab you are reading. **Say if a line lands in the wrong tab.** |
 | 153 | Set Guild news to Nowhere; a guildmate posts an event | No line anywhere; the event is on Events with its badge. Close the Dawnwatch tab: its kinds come back to General. |
@@ -1950,6 +2090,27 @@ Run `/reload` first on both. Errors are in `/bugsack`.
 | 74 | On the Plan page: click into "add a material", shift-click an item in your bags | Its name lands in the box; Add Material puts it on the list. **If nothing lands, note it**: the hook on the game's link insertion is unverified. |
 
 After the tests, `/reload` once more: the self-check and saved data are then on disk for reading back.
+
+## Release checklist, 0.37.0
+
+| Case | Mock client | WoW Forever |
+|---|---|---|
+| The game's loot lines read in a dungeon and a raid: received, Need/Greed/Disenchant/Pass, rolls, won, everyone passed | passed with the English wordings of GlobalStrings and a stand-in printing them in the game's order | **to do** (step 240): the wordings this client prints, and whether the lines reach an addon inside an instance |
+| The "won" line with the roll in it, without a line per roll | passed | **to do** (step 241) |
+| The boss from `ENCOUNTER_END` or the game's loot history | passed with stand-ins | **unknown** whether either fires for this game's bosses (step 243) |
+| My Loot: by run, every roll, everything; quality; search; counts | passed | **to do** (steps 240-242) |
+| Guild Loot: each member's own sent, a witness's for one without Dawnwatch, once; Gargul's award and the find one; raids/dungeons; taken out; sharing off | passed | **to do** (steps 243-245) |
+
+## Release checklist, 0.36.0
+
+| Case | Mock client | WoW Forever |
+|---|---|---|
+| The game's guild log kept: joins, invitations with who invited, rank changes with who made them, departures; kept after the log moves on | passed (`sim.logEvent` writes the stand-in's log as `GetGuildEventInfo` gives it) | **to do** (steps 236, 238): whether this client's log names who invited |
+| KinFolk's record read directly, former members too; the ranks' reordering left out; a batch said | passed with a stand-in in KinFolk 0.18.36's layout; the filter run on the user's own data (counts above) | **to do** (steps 233, 234) |
+| The member's record on Promotions; Whisper; Import from KinFolk on the page | passed | **to do** (steps 234, 235) |
+| Inviters and rank changes in the import's field `x`, for officers without KinFolk; old versions unaffected | passed | **to do** (step 235, then another officer's Promotions) |
+| Officers › Guild History: search, kinds, counts, who brings members in, Their Record | passed | **to do** (steps 236, 237) |
+| What members did, counted once each, in the record | passed | **to do** (step 239) |
 
 ## Release checklist, 0.35.0
 

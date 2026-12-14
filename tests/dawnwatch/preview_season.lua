@@ -24,6 +24,27 @@ for index, id in ipairs(core) do
 	sim.advance(4)
 end
 sim.advance(40)
+-- 0.37.0 : a dungeon run without Gargul, from the game's loot lines (A's My Loot, everyone's Guild Loot)
+local five = { folk[1], folk[2], folk[3], folk[4], folk[5] }
+for _, who in ipairs(five) do who.raidZone, who.dungeon = nil, "Scholomance" end
+local function Rolls(list)
+	local out = {}
+	for index, pair in ipairs(list) do out[index] = { five[pair[1]].name, pair[2], pair[3] } end
+	return out
+end
+sim.bossDies(five, "Rattlegore")
+sim.lootRoll(five, { 18686, "Bone Golem Shoulders", 3 }, Rolls({ { 1, "n", 41 }, { 2, "n", 88 }, { 3, "g", 12 }, { 4, "p" }, { 5, "g", 70 } }), five[2].name)
+sim.advance(2)
+sim.lootRoll(five, { 18682, "Ghoul Skin Leggings", 3 }, Rolls({ { 1, "n", 93 }, { 2, "p" }, { 3, "g", 54 }, { 4, "p" }, { 5, "p" } }), five[1].name)
+sim.advance(300)
+sim.bossDies(five, "Darkmaster Gandling")
+sim.lootRoll(five, { 13937, "Headmaster's Charge", 4 }, Rolls({ { 1, "g", 23 }, { 2, "n", 17 }, { 3, "n", 96 }, { 4, "g", 80 }, { 5, "p" } }), five[3].name)
+sim.advance(2)
+sim.lootRoll(five, { 14548, "Royal Cap Spaulders", 3 }, Rolls({ { 1, "p" }, { 2, "p" }, { 3, "p" }, { 4, "p" }, { 5, "p" } }), nil)
+sim.lootGot(five, five[1].name, { 12940, "Dal'Rend's Sacred Charge", 2 })
+sim.lootGot(five, five[4].name, { 13951, "Vigorsteel Vambraces", 3 })
+sim.advance(120)
+for _, who in ipairs(five) do who.dungeon = nil end
 D.ns.Wishlist.Add(16800)
 D.ns.Wishlist.Add(19137)
 sim.advance(10)
@@ -31,9 +52,14 @@ D:slash("/dw wishlist")
 shot("wishlist", D, "DawnwatchHub")
 D:slash("/dw loothistory")
 shot("loothistory", D, "DawnwatchHub")
-D:click("By raid  v")
-D:click("By raider or item")
+D:click("By run  v")
+D:click("By member or item")
 shot("loothistory-raider", D, "DawnwatchHub")
+A:slash("/dw myloot")
+shot("myloot", A, "DawnwatchHub")
+A:click("By run  v")
+A:click("Every roll")
+shot("myloot-rolls", A, "DawnwatchHub")
 A:slash("/dw events")
 shot("events", A, "DawnwatchHub")
 

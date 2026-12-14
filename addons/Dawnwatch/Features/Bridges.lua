@@ -498,7 +498,7 @@ function Bridges.KinFolkMembers()
 	for key, record in pairs(records) do
 		local member = type(key) == "string" and type(record) == "table" and roster[U.Fold(type(record.name) == "string" and record.name or key)]
 		if member then
-			local item = { name = member.name, ticks = {} }
+			local item = { name = member.name, ticks = {}, changes = {} }
 			local steps = type(auto[key]) == "table" and auto[key] or {}
 			local fromLog = type(steps.join) == "table" and When(steps.join.at) or nil
 			local joined = When(record.joined)
@@ -518,7 +518,18 @@ function Bridges.KinFolkMembers()
 					if at and type(change.to) == "string" and U.Fold(change.to) == U.Fold(member.rank or "") and (not best or at > best) then best = at end
 				end
 				if best then item.rank, item.rankAt = member.rank, best end
+				-- 0.36.0 : the latest changes an officer is named for, newest first, to share
+				local named = {}
+				for _, change in ipairs(record.ranks) do
+					local at = type(change) == "table" and When(change.at)
+					if at and type(change.to) == "string" and Name(change.by) and #named < 60 then
+						named[#named + 1] = { at = at, up = change.kind ~= "demote", to = U.Clean(change.to, 32), by = Name(change.by) }
+					end
+				end
+				table.sort(named, function(a, b) return a.at > b.at end)
+				for index = 1, math.min(3, #named) do item.changes[index] = named[index] end
 			end
+			item.invitedBy = Name(record.invitedBy)
 			local contacted = type(record.contacted) == "table" and When(record.contacted.at)
 			local hello = hellos[U.Fold(key)]
 			if contacted and (not hello or contacted <= hello.at) then
@@ -536,10 +547,56 @@ function Bridges.KinFolkMembers()
 				end
 				if tick then item.ticks[letter] = tick end
 			end
-			if item.joined or item.welcomedAt or item.rankAt or next(item.ticks) then out[#out + 1] = item end
+			if item.joined or item.welcomedAt or item.rankAt or next(item.ticks) or item.invitedBy or #item.changes > 0 then out[#out + 1] = item end
 		end
 	end
 	table.sort(out, function(a, b) return U.Fold(a.name) < U.Fold(b.name) end)
+	return out
+end
+
+-- Everything KinFolk recorded of who came and went (0.36.0, for the guild's history : Features\History.lua), former
+-- members too, read as KinFolk 0.18.36 keeps it in an officer's copy :
+--   { { name, joined, joinHow ("g" the game's log, "s" KinFolk saw them come, "t" an officer typed it), invitedBy,
+--       ranks = { { at, to, up, by }, ... }, left = { at, how = "q" | "r", by } }, ... }, or nil when there is none.
+-- KinFolk does not keep when an invitation was made, only who made it.
+function Bridges.KinFolkHistory()
+	if Store.Setting("useKinFolk") == false or type(Global("KinFolkDB")) ~= "table" then return nil end
+	local officers = KinTable("guilds")
+	local records = type(officers) == "table" and type(officers.members) == "table" and officers.members or nil
+	if not records then return nil end
+	local now = ns.Now()
+	local function When(value)
+		value = tonumber(Plain(value))
+		if value and value > 1000000000 and value <= now + 86400 then return math.floor(value) end
+		return nil
+	end
+	local function Name(text)
+		if type(text) ~= "string" then return nil end
+		local name = U.Name(U.Clean(text, 48))
+		return name ~= "" and name or nil
+	end
+	local out = {}
+	for key, record in pairs(records) do
+		local name = type(record) == "table" and Name(type(record.name) == "string" and record.name or (type(key) == "string" and key or nil))
+		if name and #out < 3000 then
+			local item = { name = name, ranks = {} }
+			local joined = When(record.joined)
+			if joined then item.joined, item.joinHow = joined, KIN_HOW[record.joinSource] or "g" end
+			item.invitedBy = Name(record.invitedBy)
+			if type(record.ranks) == "table" then
+				for _, change in ipairs(record.ranks) do
+					local at = type(change) == "table" and When(change.at)
+					local to = at and type(change.to) == "string" and U.Clean(change.to, 32) or ""
+					if at and to ~= "" and #item.ranks < 40 then
+						item.ranks[#item.ranks + 1] = { at = at, to = to, up = change.kind ~= "demote", by = Name(change.by) }
+					end
+				end
+			end
+			local left = When(record.left)
+			if left then item.left = { at = left, how = record.leftHow == "removed" and "r" or "q", by = Name(record.leftBy) } end
+			out[#out + 1] = item
+		end
+	end
 	return out
 end
 

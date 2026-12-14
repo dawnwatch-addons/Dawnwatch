@@ -41,7 +41,7 @@ scenario("tips: the sidebar and the tabs say what each section and page holds", 
 	check(Has(lines, "Gear Guide:") and Has(lines, "Gear:") and Has(lines, "Attunements:") and Has(lines, "Achievements:") and Has(lines, "Masters of each profession (300)"),
 		"Character names the Gear Guide, Gear, Attunements and Achievements", lines and table.concat(lines, " | "))
 	lines = A:hover(Side(A, "Raids & Events"))
-	check(Has(lines, "Events:") and Has(lines, "Loot History:") and not Has(lines, "Reserves:") and not Has(lines, "Gear:"), "Raids & Events names the events and the loot history, and no gear")
+	check(Has(lines, "Events:") and Has(lines, "My Loot:") and Has(lines, "Guild Loot:") and not Has(lines, "Reserves:") and not Has(lines, "Gear:"), "Raids & Events names the events, My Loot and Guild Loot, and no gear")
 	-- a section of one page : what it is, and its word
 	lines = A:hover(Side(A, "Chat"))
 	check(Has(lines, "Guild chat inside the window.") and Has(lines, "/dw chat") and not Has(lines, "Guild Chat:"), "a section of one page: what it is, and its word")
@@ -53,6 +53,9 @@ scenario("tips: the sidebar and the tabs say what each section and page holds", 
 	A:slash("/dw watch")
 	lines = A:hover("Calls")
 	check(lines and Has(lines, "Every open call for backup") and Has(lines, "Called Muster before Dawnwatch 0.28.0.") and Has(lines, "/dw muster"), "a renamed tab says its old name too")
+	A:slash("/dw myloot")
+	lines = A:hover("Guild Loot")
+	check(lines and Has(lines, "Called Loot History before Dawnwatch 0.37.0."), "and the version that renamed it", lines and table.concat(lines, " | "))
 	-- a group's name says what it holds
 	lines = A:hover(A:button("Leading"))
 	check(lines and lines[1] == "Leading" and Has(lines, "For those who lead") and Has(lines, "fold its sections away"), "the Leading group says what it holds, and an officer may fold it",

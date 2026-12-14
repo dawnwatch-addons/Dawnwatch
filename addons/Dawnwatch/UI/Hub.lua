@@ -89,7 +89,8 @@ local ABOUT = {
 	attunements = "Who in the guild is attuned to each raid and key, and how far along everyone is.",
 	gear = "What guildmates wear, with enchants and a 3D model, their average item level, and who wears an item.",
 	wishlist = "The items you want most from raids.",
-	loothistory = "Who got what in the guild's raids, as Gargul handed it out: by raid, or by raider and item.",
+	myloot = "What you looted and won in dungeons and raids, and every roll you made, with who won and everyone's rolls.",
+	loothistory = "What guildmates got in dungeons and raids (rare and better) and Gargul's raid awards: by run, or by member and item.",
 	activity = "When guildmates are online, by day and hour.",
 	makeup = "The guild's classes, levels and roles.",
 	needs = "Who would like help with what, who can help, and the guild's gaps.",
@@ -211,7 +212,7 @@ end
 -- A tab's tooltip : what the page holds, its name before 0.28.0 when it had another (`was` in Hub.AddTab), and its word.
 local function PageTip(def)
 	local lines = { Hub.About(def.key) }
-	if def.was then lines[#lines + 1] = { "Called " .. def.was .. " before Dawnwatch 0.28.0.", "dim" } end
+	if def.was then lines[#lines + 1] = { "Called " .. def.was .. " before Dawnwatch " .. (def.wasIn or "0.28.0") .. ".", "dim" } end
 	lines[#lines + 1] = ""
 	lines[#lines + 1] = { "/dw " .. def.key .. "   Right-click: the other pages here.", "dim" }
 	return lines

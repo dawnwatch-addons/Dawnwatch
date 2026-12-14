@@ -359,6 +359,7 @@ end
 
 Paths.KIN_MOST_SHEETS = 8
 Paths.KIN_SHEET_TEXT = 3600     -- letters of members in one sheet at most (a sheet travels in 24 parts at most)
+Paths.KIN_CHANGES = 3           -- rank changes shared for each member (0.36.0), the latest an officer was named for
 Paths.KIN_STEPS = {             -- KinFolk's path steps, in the order they are told (Bridges.KIN_STEPS)
 	{ "T", "trial passed" }, { "E", "first guild event" }, { "V", "two guild events" }, { "R", "first raid" },
 	{ "N", "three raid nights" }, { "G", "raid regular" }, { "P", "a profession at 300" }, { "B", "gave 3 items to the guild bank" },
@@ -383,10 +384,27 @@ local function KinLine(item)
 		B36(item.welcomedAt), item.welcomedAt and item.welcomedBy and P.Esc(item.welcomedBy) or "", table.concat(ticks) }, ":")
 end
 
+-- 0.36.0 : who invited the member and the latest rank changes an officer was named for, in a field of their own
+-- ("x", which 0.34 and 0.35 pass over) : name:inviter:changes, a change being at+up+rank+by, changes joined by "*".
+local function KinExtra(item)
+	local changes = {}
+	for index, change in ipairs(item.changes or {}) do
+		if index > Paths.KIN_CHANGES then break end
+		changes[#changes + 1] = table.concat({ B36(change.at), change.up and "1" or "0", P.Esc(change.to or ""), P.Esc(change.by or "") }, "+")
+	end
+	if not item.invitedBy and #changes == 0 then return nil end
+	return table.concat({ P.Esc(item.name), P.Esc(item.invitedBy or ""), table.concat(changes, "*") }, ":")
+end
+
 local function EncodeKin(fields)
-	local lines = {}
-	for _, item in ipairs(fields.members or {}) do lines[#lines + 1] = KinLine(item) end
-	return Sheets.Pack({ { "t", U.Base36(fields.t) }, { "n", fields.n }, { "m", table.concat(lines, ","), true } })
+	local lines, extras = {}, {}
+	for _, item in ipairs(fields.members or {}) do
+		lines[#lines + 1] = KinLine(item)
+		extras[#extras + 1] = KinExtra(item)
+	end
+	local packed = { { "t", U.Base36(fields.t) }, { "n", fields.n }, { "m", table.concat(lines, ","), true } }
+	if #extras > 0 then packed[#packed + 1] = { "x", table.concat(extras, ","), true } end
+	return Sheets.Pack(packed)
 end
 
 local function DecodeKin(text)
@@ -408,6 +426,27 @@ local function DecodeKin(text)
 				if KIN_LETTERS:find(letter, 1, true) then item.ticks[letter] = From36(value) end
 			end
 			fields.members[#fields.members + 1] = item
+		end
+	end
+	-- 0.36.0 : the inviters and rank changes
+	local byName = {}
+	for _, item in ipairs(fields.members) do byName[item.name] = item end
+	for _, line in ipairs(U.Split(raw.x or "", ",")) do
+		local part = U.Split(line, ":")
+		local item = #part == 3 and byName[U.Clean(P.Unesc(part[1]), 48)]
+		if item then
+			local inviter = U.Clean(P.Unesc(part[2]), 48)
+			item.invitedBy = inviter ~= "" and inviter or nil
+			item.changes = {}
+			for _, text in ipairs(U.Split(part[3], "*")) do
+				local bits = U.Split(text, "+")
+				local at = #bits == 4 and From36(bits[1]) or nil
+				local to = at and U.Clean(P.Unesc(bits[3]), 32) or ""
+				if at and to ~= "" and #item.changes < Paths.KIN_CHANGES then
+					local by = U.Clean(P.Unesc(bits[4]), 48)
+					item.changes[#item.changes + 1] = { at = at, up = bits[2] == "1", to = to, by = by ~= "" and by or nil }
+				end
+			end
 		end
 	end
 	return fields
@@ -466,7 +505,7 @@ function Paths.ImportKinFolk()
 	local stamp = ns.Now()
 	local sheets, current, size = {}, {}, 0
 	for _, item in ipairs(list) do
-		local length = #KinLine(item) + 1
+		local length = #KinLine(item) + #(KinExtra(item) or "") + 2
 		if size + length > Paths.KIN_SHEET_TEXT and #current > 0 then
 			sheets[#sheets + 1] = current
 			current, size = {}, 0
@@ -484,14 +523,23 @@ function Paths.ImportKinFolk()
 		if kinBook:Get("kin" .. index) then kinBook:Delete("kin" .. index) end
 	end
 	kinRead = nil
-	local summary = { members = #list, joined = 0, welcomed = 0, ticks = 0, sheets = #sheets }
+	local summary = { members = #list, joined = 0, invited = 0, welcomed = 0, ticks = 0, sheets = #sheets }
 	for _, item in ipairs(list) do
 		if item.joined then summary.joined = summary.joined + 1 end
+		if item.invitedBy then summary.invited = summary.invited + 1 end
 		if item.welcomedAt then summary.welcomed = summary.welcomed + 1 end
 		for _ in pairs(item.ticks) do summary.ticks = summary.ticks + 1 end
 	end
 	ns.Fire("PATHS_CHANGED", "kin")
+	-- this computer's own history takes KinFolk's record again (an officer imports when there is more of it)
+	if ns.History then ns.History.FromKinFolk() end
 	return summary
+end
+
+-- What an import sent, in words.
+function Paths.ImportWords(summary)
+	return "Imported " .. summary.members .. " members: " .. summary.joined .. " join dates, " .. (summary.invited or 0) .. " inviters, "
+		.. summary.welcomed .. " welcomes, " .. summary.ticks .. " path steps; sent to the guild in " .. summary.sheets .. (summary.sheets == 1 and " part." or " parts.")
 end
 
 ------------------------------------------------------------------------------------------------------------
@@ -539,6 +587,11 @@ function Paths.JoinedAt(name)
 	local said = Paths.FactsOf(name).F
 	if said then Earlier(said.value, "officer") end
 	Earlier(ns.News and ns.News.Joined(name), "news")
+	-- 0.36.0 : the guild's history kept on this computer (the game's guild log, KinFolk here)
+	if ns.History then
+		local first, from = ns.History.FirstJoined(name)
+		Earlier(first, from)
+	end
 	return at, how
 end
 
@@ -569,6 +622,8 @@ function Paths.SinceWords(name, at, how)
 		return "in the guild by " .. Paths.Day(at) .. " (KinFolk's record)"
 	elseif how == "news" then
 		return "joined " .. Paths.Day(at) .. " (guild news)"
+	elseif how == "log" then
+		return "joined " .. Paths.Day(at) .. " (the guild log)"
 	end
 	return "seen since " .. Paths.Day(at)
 end

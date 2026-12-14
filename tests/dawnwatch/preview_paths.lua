@@ -50,9 +50,28 @@ shot("paths", C, "DawnwatchHub")
 C.ns.Hub.Close()
 B.ns.Hub.Close()
 
+-- 0.36.0 : the guild's history, as the game's log told it, and what this computer saw members do
+sim.logEvent(A.guild, "invite", "Song Sky", "Brann Oakheart", nil, 33 * DAY + 600)
+sim.logEvent(A.guild, "join", "Brann Oakheart", nil, nil, 33 * DAY)
+sim.logEvent(A.guild, "promote", "Tolen Ash", "Mira Vale", "Guardsman", 12 * DAY)
+sim.logEvent(A.guild, "invite", "Brann Oakheart", "Joss Fen", nil, 16 * DAY + 900)
+sim.logEvent(A.guild, "join", "Joss Fen", nil, nil, 16 * DAY)
+sim.logEvent(A.guild, "invite", "Brann Oakheart", "Wren Hollow", nil, 9 * DAY + 900)
+sim.logEvent(A.guild, "join", "Wren Hollow", nil, nil, 9 * DAY)
+sim.logEvent(A.guild, "quit", "Wren Hollow", nil, nil, 3 * DAY)
+sim.logEvent(A.guild, "remove", "Song Sky", "Grim Shade", nil, 5 * DAY)
+A.ns.History.ReadLog()
+A.ns.Store.GuildPart("history")["Brann Oakheart"].d = { { a = now - 6 * DAY, k = "ride", i = "c1" }, { a = now - 3 * DAY, k = "ride", i = "c2" },
+	{ a = now - 2 * DAY, k = "craft", i = "r1" }, { a = now - DAY, k = "event", i = "o1" } }
+
 A:slash("/dw promotions")
 sim.advance(1)
 shot("promotions", A, "DawnwatchHub")
+for _, widget in ipairs(A.widgets) do
+	local items = rawget(widget, "items")
+	if type(items) == "table" and items[1] and items[1].still and sim.visible(widget) then A:wheel(widget, -12) end
+end
+shot("promotions-record", A, "DawnwatchHub")
 A:click("Promote to Guardsman")
 sim.advance(1)
 shot("promote-window", A, "DawnwatchGameAction")
@@ -61,6 +80,10 @@ A.ns.GameButton.Close()
 A:slash("/dw pathrules")
 sim.advance(1)
 shot("pathrules", A, "DawnwatchHub")
+
+A:slash("/dw guildhistory")
+sim.advance(1)
+shot("guildhistory", A, "DawnwatchHub")
 
 A:slash("/dw roster")
 sim.advance(1)

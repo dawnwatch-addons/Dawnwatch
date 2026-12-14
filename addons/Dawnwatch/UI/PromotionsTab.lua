@@ -1,7 +1,9 @@
 -- Dawnwatch: the officers' side of the guild's paths (0.32.0), Officers section.
 --   * Promotions : members' requests first, then those who meet a step, then everyone else on a path ; for the one
---     picked, their path with what is met, the officers' word (helpful, raid ready, Dawnwatch confirmed, an earlier
---     start), Promote (the game's /gpromote, in the window with the game's button : UI\GameButton.lua) and Say No.
+--     picked, their record (0.36.0 : their path with what is met, when they joined and who invited them, their ranks
+--     and who gave them, what this computer saw them do in thirty days, notes, alts : Features\History.lua), the
+--     officers' word (helpful, raid ready, Dawnwatch confirmed, an earlier start), Promote (the game's /gpromote, in
+--     the window with the game's button : UI\GameButton.lua) and Say No.
 --   * Paths Setup : what each rank means and which rank leads to which, typed as lines (Features\Paths.lua) ; and
 --     (0.34.0) the import of what KinFolk recorded : join dates, the officers' hellos, rank changes, its path steps.
 local ADDON, ns = ...
@@ -14,28 +16,46 @@ local DAY = 86400
 ------------------------------------------------------------------------------------------------------------
 -- Promotions
 
-local page, list, search, right, title, meta, asked, kinLine, word, status
+local page, list, search, right, title, meta, asked, record, word, status, whisper, kinImport
 local judge = {}               -- the officers' word buttons, by name
-local promote, promoteIcon, deny, denyIcon, whisper
-local heads, marks = {}, {}
-local MOST_HEADS, MOST_MARKS = 2, 8
+local promote, promoteIcon, deny, denyIcon
 
+local LIST_WIDTH = 280
 local KIND = { asked = { "asked", "gold" }, ready = { "ready", "good" }, path = { "", "dim" } }
 local SINCE_HOW = { officer = " (an officer's word)", seen = " (first seen at this rank)", kinfolk = " (KinFolk's record)",
-	["kinfolk-by"] = " (KinFolk's record)", news = " (guild news)" }
+	["kinfolk-by"] = " (KinFolk's record)", news = " (guild news)", log = " (the guild log)" }
 
 local function Picked()
 	local chosen = list and list:Selected()
 	return chosen and ns.Roster.Get(chosen.key) and chosen.key or nil
 end
 
+local function Days(at) return math.max(0, math.floor((ns.Now() - at) / DAY)) end
+
+local function DaysText(at)
+	local days = Days(at)
+	return days == 0 and "today" or (days == 1 and "1 day ago" or (days .. " days ago"))
+end
+
+-- "Ash Vale, Brann Oakheart and 3 more"
+local function Names(list, most)
+	local out = {}
+	for index, item in ipairs(list) do
+		if index > most then break end
+		out[#out + 1] = item.name
+	end
+	local text = table.concat(out, ", ")
+	if #list > most then text = text .. " and " .. (#list - most) .. " more" end
+	return text
+end
+
 local function Row(row)
 	row.name = Kit.Text(row, 12, "text")
 	row.name:SetPoint("TOPLEFT", row, "TOPLEFT", 6, -4)
-	row.name:SetWidth(180)
+	row.name:SetWidth(LIST_WIDTH - 126)
 	row.state = Kit.Text(row, 10, "gold", "RIGHT")
 	row.state:SetPoint("TOPRIGHT", row, "TOPRIGHT", -6, -5)
-	row.state:SetWidth(120)
+	row.state:SetWidth(104)
 	row.rank = Kit.Text(row, 10, "dim")
 	row.rank:SetPoint("TOPLEFT", row, "TOPLEFT", 6, -21)
 	row.rank:SetPoint("RIGHT", row, "RIGHT", -6, 0)
@@ -59,7 +79,200 @@ local function Fill(row, item)
 	Kit.Colour(row.state, KIND[item.kind][2])
 	row.mark:SetShown(item.ready ~= nil)
 	if item.ready then Kit.Mark(row.mark, "yes") end
-	row.rank:SetText((member and member.rank or "") .. (item.ready and ("  >  " .. item.ready) or ""))
+	-- 0.36.0 : how long in the guild, and who brought them in
+	local parts = { (member and member.rank or "") .. (item.ready and ("  >  " .. item.ready) or "") }
+	local since, how = ns.Paths.Since(item.name)
+	if since and how ~= "seen" then
+		parts[#parts + 1] = Days(since) .. (Days(since) == 1 and " day" or " days")
+	elseif since and Days(since) >= 1 then
+		parts[#parts + 1] = "seen " .. Days(since) .. (Days(since) == 1 and " day" or " days")
+	end
+	local inviter = ns.History and ns.History.Of(item.name).invitedBy
+	if inviter then parts[#parts + 1] = "invited by " .. U.FirstName(inviter) end
+	row.rank:SetText(table.concat(parts, ", "))
+end
+
+------------------------------------------------------------------------------------------------------------
+-- The record (0.36.0) : everything known of the member that helps the officers decide, as lines in a list that scrolls
+
+local function RecordRow(row)
+	row.icon = row:CreateTexture(nil, "ARTWORK")
+	row.icon:SetSize(13, 13)
+	row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
+	row.text = Kit.Text(row, 11, "text")
+	row.text:SetPoint("LEFT", row, "LEFT", 4, 0)
+	row.text:SetPoint("RIGHT", row, "RIGHT", -16, 0)
+	row.text:SetWordWrap(false)
+end
+
+local function RecordFill(row, item)
+	row.text:ClearAllPoints()
+	row.icon:SetShown(item.mark ~= nil)
+	if item.mark then Kit.Mark(row.icon, item.mark) end
+	row.text:SetPoint("LEFT", row, "LEFT", item.mark and 22 or (item.pad or 4), 0)
+	row.text:SetPoint("RIGHT", row, "RIGHT", -16, 0)
+	row.text:SetText(item.text)
+	Kit.Colour(row.text, item.colour or "text")
+end
+
+-- A long line in pieces that fit the record's width (about six pixels a letter at this size).
+local function Wrap(text, letters)
+	local lines, line = {}, ""
+	for piece in text:gmatch("%S+") do
+		if line ~= "" and #line + 1 + #piece > letters then
+			lines[#lines + 1] = line
+			line = piece
+		else
+			line = line == "" and piece or (line .. " " .. piece)
+		end
+	end
+	if line ~= "" then lines[#lines + 1] = line end
+	return lines
+end
+
+local function RecordItems(name, member)
+	local items = {}
+	local wide = record and Kit.Size(record) or 0
+	local letters = math.max(40, math.floor(((wide > 0 and wide or 470) - 30) / 6))
+	local function Head(text, colour)
+		items[#items + 1] = { text = text, colour = colour or "gold", still = true }
+	end
+	local function Line(text, colour, mark)
+		for index, piece in ipairs(Wrap(text, letters - (mark and 3 or 0))) do
+			items[#items + 1] = { text = piece, colour = colour, mark = index == 1 and mark or nil, pad = index > 1 and (mark and 22 or 14) or nil, still = true }
+		end
+	end
+	local now = ns.Now()
+
+	-- the path : what the next rank asks, and what is met
+	local progress = ns.Paths.Progress(name)
+	for _, step in ipairs(progress and progress.steps or {}) do
+		Head(string.upper("To " .. step.to) .. (step.ready and "   - everything met" or (step.needs == "" and "   - the officers' choice" or "")), step.ready and "good" or "gold")
+		for _, check in ipairs(step.checks) do
+			Line(ns.Paths.CRITERIA[check.letter].name .. ": " .. check.text, "text", check.state)
+		end
+	end
+
+	-- (0.36.0's Features\History.lua is a new file : after an update taken in with /reload it is not loaded)
+	if not ns.History then
+		Line("The rest of their record comes with a part of Dawnwatch that is not loaded yet: close the game and start it again.", "bad")
+		return items
+	end
+
+	-- in the guild : since when, who brought them, comings and goings, what KinFolk recorded
+	local history = ns.History.Of(name)
+	Head("IN THE GUILD")
+	local since, how = ns.Paths.Since(name)
+	if since then
+		Line("In the guild since " .. ns.Paths.Day(since) .. ", " .. DaysText(since) .. (SINCE_HOW[how] or "") .. ".")
+	else
+		Line("Not seen online at this rank yet, and no join is known.", "dim")
+	end
+	if history.invitedBy then
+		Line("Invited by " .. history.invitedBy .. (history.invitedAt and (", " .. ns.Paths.Day(history.invitedAt)) or "") .. ".")
+	else
+		Line("Who invited them is not known: the game's guild log holds only its latest events.", "dim")
+	end
+	for _, gone in ipairs(history.left) do
+		Line((gone.how == "r" and "Removed from the guild " or "Left the guild ") .. ns.Paths.Day(gone.at) .. (gone.by and (" by " .. gone.by) or "") .. ".", "bad")
+	end
+	if history.back then Line("Came back " .. ns.Paths.Day(history.joined) .. ".") end
+	local invited = ns.History.Invited(name)
+	if #invited > 0 then
+		local here = 0
+		for _, one in ipairs(invited) do
+			if one.here then here = here + 1 end
+		end
+		Line("Brought in " .. #invited .. (#invited == 1 and " member" or " members") .. ", " .. here .. " still here: " .. Names(invited, 4) .. ".", "good")
+	end
+	local kin = ns.Paths.KinWords(name)
+	for index, words in ipairs(kin) do
+		Line((index == 1 and "From KinFolk: " or "") .. words .. (index < #kin and ";" or "."), "dim")
+	end
+
+	-- the ranks they held
+	Head("RANKS")
+	local current
+	for _, change in ipairs(history.ranks) do
+		if U.Fold(change.to or "") == U.Fold(member.rank or "") then
+			current = change.at
+			break
+		end
+	end
+	Line(member.rank .. (current and (" since " .. ns.Paths.Day(current) .. ", " .. DaysText(current)) or "") .. ".")
+	for index, change in ipairs(history.ranks) do
+		if index > 6 then
+			Line("and " .. (#history.ranks - 6) .. " changes before.", "dim")
+			break
+		end
+		local others = ns.History.Together(name, change)
+		local batch = others + 1 >= ns.History.BATCH
+		Line(ns.Paths.Day(change.at) .. ": " .. (change.up and "promoted to " or "demoted to ") .. change.to
+			.. (change.by and (" by " .. change.by) or " (who did it is not known)")
+			.. (batch and (", with " .. others .. " others at once") or "") .. ".", (change.up or batch) and "text" or "bad")
+	end
+	if #history.ranks == 0 then Line("No change of rank recorded.", "dim") end
+
+	-- the last thirty days, as this computer saw them
+	Head("LAST 30 DAYS")
+	local said = 0
+	for _, words in ipairs(ns.History.DeedWords(name, 30)) do
+		Line(words:sub(1, 1):upper() .. words:sub(2) .. ".", "good")
+		said = said + 1
+	end
+	local from = now - 30 * DAY
+	local raids, won = 0, 0
+	for _, raid in ipairs(ns.LootLog.Raids(from)) do
+		if raid.names[name] then raids = raids + 1 end
+	end
+	for _, award in ipairs(ns.LootLog.Of(name)) do
+		if award.at >= from and not award.de and not award.gone then won = won + 1 end
+	end
+	if won > 0 then
+		Line("Won " .. won .. (won == 1 and " item" or " items") .. " in " .. raids .. (raids == 1 and " raid" or " raids") .. " (Gargul's loot history).")
+		said = said + 1
+	end
+	local low, high
+	for _, entry in ipairs(ns.News.List("level")) do
+		if entry.who == name and entry.at >= from and not entry.down and type(entry.level) == "number" then
+			low = math.min(low or entry.level, entry.level)
+			high = math.max(high or entry.level, entry.level)
+		end
+	end
+	if high then
+		Line(low < high and ("Went from level " .. (low - 1) .. " to " .. high .. ".") or ("Reached level " .. high .. "."))
+		said = said + 1
+	end
+	if said == 0 then
+		Line("Nothing seen yet. Since 0.36.0 Dawnwatch notes the calls a member rides to, the crafts they make for others, "
+			.. "their event sign-ups and posts, while this computer is online.", "dim")
+	end
+
+	-- about them
+	Head("ABOUT THEM")
+	if member.online then
+		Line("Online now.", "good")
+	elseif type(member.away) == "number" then
+		Line("Last online " .. U.Ago(member.away * 3600) .. " ago.")
+	end
+	local main, alts = ns.Roster.MainOf(name), ns.Roster.AltsOf(name)
+	if main then Line("An alt of " .. main .. ".") end
+	if #alts > 0 then Line("Alts: " .. table.concat(alts, ", ") .. ".") end
+	local profile = ns.Roster.Profile(name)
+	local likes = profile and ns.Roster.ProfileText(profile) or ""
+	if likes ~= "" then Line("Their profile: " .. likes .. ".") end
+	if type(member.note) == "string" and member.note ~= "" then Line("Note: " .. member.note) end
+	if type(member.officerNote) == "string" and member.officerNote ~= "" then Line("Officer note: " .. member.officerNote) end
+	local own = ns.Roster.Note(name)
+	if own ~= "" then Line("Your own note: " .. own) end
+	local sheet = ns.Recruits and ns.Recruits.Find(name)
+	if sheet then
+		local fields = sheet.fields
+		local notes = type(fields.notes) == "table" and #fields.notes or 0
+		Line("Recruit sheet: " .. (ns.Recruits.STATUS[fields.status] or "?") .. ((fields.recruiter or "") ~= "" and (", recruited by " .. fields.recruiter) or "")
+			.. (notes > 0 and (", " .. notes .. (notes == 1 and " note" or " notes")) or "") .. " (Recruiting > Recruits).")
+	end
+	return items
 end
 
 local function Draw()
@@ -75,70 +288,48 @@ local function Draw()
 		or "Nobody is on a path: the guild's ranks do not match the paths yet (Paths Setup).")
 	if not Picked() and items[1] then list:Select(items[1].key) end
 
-	for _, head in ipairs(heads) do head:Hide() end
-	for _, mark in ipairs(marks) do mark:Hide() end
+	-- KinFolk on this computer : its record can be shared from here
+	local here = ns.Bridges.HasKinFolk()
+	kinImport:SetShown(here and true or false)
+	kinImport:SetLabel(ns.Paths.KinImport() and "Import KinFolk Again" or "Import from KinFolk")
+
 	local name = Picked()
 	local shown = name ~= nil
 	for _, widget in pairs(judge) do widget:SetShown(shown) end
-	for _, widget in ipairs({ meta, asked, word, promote, promoteIcon, deny, denyIcon, whisper }) do widget:SetShown(shown) end
-	kinLine:Hide()
+	for _, widget in ipairs({ meta, asked, record, word, promote, promoteIcon, deny, denyIcon, whisper }) do widget:SetShown(shown) end
 	if not name then
 		title:SetText("Pick a member")
 		status:SetText("Requests come first, then members who meet everything a step asks, then everyone else on a path.")
 		return
 	end
 	local member = ns.Roster.Get(name)
-	local progress = ns.Paths.Progress(name)
 	title:SetText(name)
-	local since, how = ns.Paths.Since(name)
 	meta:SetText(member.rank .. ", level " .. (member.level or "?") .. (U.ClassName(member.class) and (" " .. U.ClassName(member.class)) or "") .. ". "
-		.. (since and ((how == "kinfolk-by" and "In the guild by " or "In the guild since ") .. ns.Paths.Day(since) .. (SINCE_HOW[how] or "")) or "Not seen online at this rank yet")
-		.. ". " .. (ns.Roster.HasDawnwatch(name) and "Runs Dawnwatch." or "Not heard from Dawnwatch lately."))
-	local record = ns.Paths.RequestOf(name)
-	if record then
-		asked:SetText("Asked for a review " .. U.Ago(ns.Now() - record.created) .. " ago, as " .. record.rank
-			.. (record.note ~= "" and (": \"" .. record.note .. "\"") or "."))
+		.. (member.online and "Online now. " or "") .. (ns.Roster.HasDawnwatch(name) and "Runs Dawnwatch." or "Not heard from Dawnwatch lately."))
+	local request = ns.Paths.RequestOf(name)
+	if request then
+		asked:SetText("Asked for a review " .. U.Ago(ns.Now() - request.created) .. " ago, as " .. request.rank
+			.. (request.note ~= "" and (": \"" .. request.note .. "\"") or "."))
 		Kit.Colour(asked, "gold")
 	else
 		asked:SetText("Has not asked.")
 		Kit.Colour(asked, "dim")
 	end
+	local lines = RecordItems(name, member)
+	if here and not ns.Paths.KinImport() then
+		table.insert(lines, 1, { text = "KinFolk's record on this computer is read here. Import from KinFolk (top right) shares it with every officer.", colour = "gold", still = true })
+	end
+	if record.dwFor ~= name then record.offset, record.dwFor = 0, name end
+	record:SetItems(lines, "")
 
-	-- what KinFolk recorded (0.34.0), when it was imported
-	local kin = ns.Paths.KinWords(name)
-	kinLine:SetText(#kin > 0 and ("From KinFolk: " .. table.concat(kin, "; ") .. ".") or "")
-	kinLine:SetShown(#kin > 0)
-
-	local y, used, usedMarks = #kin > 0 and -116 or -86, 0, 0
+	local progress = ns.Paths.Progress(name)
 	local ready
 	for _, step in ipairs(progress and progress.steps or {}) do
-		if used >= MOST_HEADS then break end
-		used = used + 1
-		local head = heads[used]
-		head:SetText(string.upper("To " .. step.to) .. (step.ready and "   - everything met" or (step.needs == "" and "   - the officers' choice" or "")))
-		Kit.Colour(head, step.ready and "good" or "gold")
-		head:ClearAllPoints()
-		head:SetPoint("TOPLEFT", right, "TOPLEFT", 10, y)
-		head:Show()
-		y = y - 17
-		for _, check in ipairs(step.checks) do
-			if usedMarks >= MOST_MARKS then break end
-			usedMarks = usedMarks + 1
-			local mark = marks[usedMarks]
-			Kit.Mark(mark.icon, check.state)
-			mark.text:SetText(ns.Paths.CRITERIA[check.letter].name .. ": " .. check.text)
-			mark:ClearAllPoints()
-			mark:SetPoint("TOPLEFT", right, "TOPLEFT", 10, y)
-			mark:Show()
-			y = y - 16
-		end
-		y = y - 4
 		if not ready and (step.ready or step.needs == "") then ready = step end
 	end
-
-	local said = ns.Paths.FactsOf(name)
+	local facts = ns.Paths.FactsOf(name)
 	local function Said(letter, yes)
-		local fact = said[letter]
+		local fact = facts[letter]
 		return fact and fact.value == (yes and 1 or 0)
 	end
 	judge.helpfulYes:SetOn(not Said("H", true))
@@ -159,12 +350,13 @@ local function Draw()
 		promote:SetOn(false)
 		promote.dwWhy = "Nothing on their path is met yet."
 	end
-	deny:SetOn(record ~= nil)
-	word:SetShown(record ~= nil)
+	deny:SetOn(request ~= nil)
+	word:SetShown(request ~= nil)
 	whisper:SetOn(member.online and true or false)
 	local words = going and ({ waiting = "Promote clicked: waiting for the roster to show it.", unconfirmed = "The roster has not shown the promotion in 20 seconds; Dawnwatch keeps watching two minutes. Look in the game's guild window.",
 		moved = "One rank done: click Promote again for the next.", promoted = name .. " is " .. member.rank .. " now." })[going.state]
-	status:SetText(words or promote.dwWhy or "")
+	status:SetText(kinImport.dwSaid or words or promote.dwWhy or "")
+	kinImport.dwSaid = nil
 end
 
 local function Judge(letter, value)
@@ -218,23 +410,24 @@ end
 local function BuildPromotions(frame)
 	page = frame
 	local width, height = ns.Hub.PAGE_WIDTH, ns.Hub.PAGE_HEIGHT
-	search = Kit.Edit(page, 330, 22, "promotions-search", "find a member", 40)
+	search = Kit.Edit(page, LIST_WIDTH, 22, "promotions-search", "find a member", 40)
 	search:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
 	search.dwOnChange = Draw
-	list = Kit.List(page, 330, height - 28, 38, Row, Fill)
+	list = Kit.List(page, LIST_WIDTH, height - 28, 38, Row, Fill)
 	list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -28)
 	list.onSelect = Draw
 
+	local x = LIST_WIDTH + 8
 	right = Kit.Panel(page, C.panel)
-	right:SetSize(width - 338, height)
-	right:SetPoint("TOPLEFT", page, "TOPLEFT", 338, 0)
-	ns.Hub.Grow(list, page, 0, 28, 330, height - 28, false, true)
-	ns.Hub.Grow(right, page, 338, 0, width - 338, height, true, true)
-	local inner = width - 338 - 20
+	right:SetSize(width - x, height)
+	right:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
+	ns.Hub.Grow(list, page, 0, 28, LIST_WIDTH, height - 28, false, true)
+	ns.Hub.Grow(right, page, x, 0, width - x, height, true, true)
+	local inner = width - x - 20
 	local function Line(size, colour, y, tall)
 		local text = Kit.Text(right, size, colour)
 		text:SetPoint("TOPLEFT", right, "TOPLEFT", 10, y)
-		text:SetWidth(inner)
+		text:SetPoint("RIGHT", right, "RIGHT", -10, 0)
 		if tall then
 			text:SetHeight(tall)
 			text:SetWordWrap(true)
@@ -243,55 +436,54 @@ local function BuildPromotions(frame)
 		return text
 	end
 	title = Line(16, "goldHi", -10)
-	meta = Line(11, "dim", -32, 28)
-	asked = Line(11, "gold", -62, 22)
-	kinLine = Line(11, "dim", -84, 26)
-	for index = 1, MOST_HEADS do
-		heads[index] = Kit.Text(right, 11, "gold")
-		heads[index]:SetWidth(inner)
-	end
-	for index = 1, MOST_MARKS do
-		local mark = CreateFrame("Frame", nil, right)
-		mark:SetSize(inner, 15)
-		mark.icon = mark:CreateTexture(nil, "ARTWORK")
-		mark.icon:SetSize(13, 13)
-		mark.icon:SetPoint("LEFT", mark, "LEFT", 4, 0)
-		mark.text = Kit.Text(mark, 11, "text")
-		mark.text:SetPoint("LEFT", mark, "LEFT", 22, 0)
-		mark.text:SetWidth(inner - 24)
-		mark.text:SetWordWrap(false)
-		mark:Hide()
-		marks[index] = mark
-	end
-	whisper = Kit.Button(right, "Whisper", 80, 22, "plain")
+	title:SetPoint("RIGHT", right, "RIGHT", -250, 0)
+	meta = Line(11, "dim", -34, 28)
+	asked = Line(11, "gold", -62, 20)
+
+	whisper = Kit.Button(right, "Whisper", 76, 22, "plain")
 	whisper:SetPoint("TOPRIGHT", right, "TOPRIGHT", -10, -8)
 	whisper:SetScript("OnClick", function()
 		local name = Picked()
 		if name then ns.Roster.Whisper(name, "About your promotion: ") end
 	end)
+	kinImport = Kit.Button(right, "Import from KinFolk", 150, 22, "plain")
+	kinImport:SetPoint("RIGHT", whisper, "LEFT", -6, 0)
+	kinImport:SetScript("OnClick", function()
+		local summary, why = ns.Paths.ImportKinFolk()
+		kinImport.dwSaid = summary and ns.Paths.ImportWords(summary) or why
+		ns.Print(kinImport.dwSaid)
+		Draw()
+	end)
+	Kit.Tip(kinImport, "Import from KinFolk", "This computer reads your KinFolk already: when each member joined, who invited them, their rank changes and who made them, "
+		.. "who left. Importing shares it with every officer's and member's Dawnwatch, with KinFolk's welcomes and path steps, so it stays after KinFolk is removed. "
+		.. "Importing again replaces it. Officers only.")
+
+	-- the record, between the top lines and the officers' word
+	record = Kit.List(right, inner, height - 84 - 152, 16, RecordRow, RecordFill)
+	Kit.Stretch(record, right, 8, 84, 8, 152)
 
 	-- the officers' word, from the bottom up
 	local head = Kit.Heading(right, "Your word")
-	head:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 168)
-	local function Pair(label, y, letter, yesKey, noKey, tipYes, tipNo)
+	head:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 132)
+	local function Pair(label, x, letter, yesKey, noKey, tipYes, tipNo)
 		local text = Kit.Text(right, 12, "text")
-		text:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, y + 5)
+		text:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", x, 109)
 		text:SetText(label)
 		judge[yesKey .. "Label"] = text
-		local yes = Kit.Button(right, "Yes", 60, 22, "plain")
-		yes:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 120, y)
+		local yes = Kit.Button(right, "Yes", 50, 22, "plain")
+		yes:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", x + (label == "Helpful" and 54 or 72), 104)
 		yes:SetScript("OnClick", function() Judge(letter, 1) end)
 		Kit.Tip(yes, label .. ": yes", tipYes)
-		local no = Kit.Button(right, "Not Yet", 70, 22, "plain")
+		local no = Kit.Button(right, "Not Yet", 64, 22, "plain")
 		no:SetPoint("LEFT", yes, "RIGHT", 4, 0)
 		no:SetScript("OnClick", function() Judge(letter, 0) end)
 		Kit.Tip(no, label .. ": not yet", tipNo)
 		judge[yesKey], judge[noKey] = yes, no
 	end
-	Pair("Helpful", 140, "H", "helpfulYes", "helpfulNo", "Your word, shared with the officers' other words: they have helped the guild.", "Your word: not yet. They see it on their path.")
-	Pair("Raid ready", 114, "R", "raidYes", "raidNo", "Your word after a readiness review: gear, attunements, knowing the fights.", "Your word: not yet.")
+	Pair("Helpful", 10, "H", "helpfulYes", "helpfulNo", "Your word, shared with the officers' other words: they have helped the guild.", "Your word: not yet. They see it on their path.")
+	Pair("Raid ready", 206, "R", "raidYes", "raidNo", "Your word after a readiness review: gear, attunements, knowing the fights.", "Your word: not yet.")
 	judge.confirm = Kit.Button(right, "Dawnwatch: Confirm", 140, 22, "plain")
-	judge.confirm:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 88)
+	judge.confirm:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 78)
 	judge.confirm:SetScript("OnClick", function() Judge("I", 1) end)
 	Kit.Tip(judge.confirm, "Confirm Dawnwatch", "For a member Dawnwatch has not heard from in two weeks: you have seen them run it.")
 	judge.days = Kit.Edit(right, 44, 22, "promotions-days", "days", 4)
@@ -306,42 +498,58 @@ local function BuildPromotions(frame)
 	end)
 	Kit.Tip(judge.since, "An earlier start", "They were in the guild before this computer saw them: type how many days ago they joined. It counts for Two weeks in the guild, and for their guild anniversaries, where it is earlier than KinFolk's record or the guild news.")
 
-	promoteIcon = Kit.Icon(right, 26)
-	promoteIcon:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 52)
+	promoteIcon = Kit.Icon(right, 24)
+	promoteIcon:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 48)
 	promoteIcon:SetIcon(Kit.GAME_ICON.promote)
-	promote = Kit.Button(right, "Promote", 190, 26, "gold")
+	promote = Kit.Button(right, "Promote", 180, 24, "gold")
 	promote:SetPoint("LEFT", promoteIcon, "RIGHT", 6, 0)
 	promote:SetScript("OnClick", OpenPromote)
 	Kit.Tip(promote, "Promote", function() return (promote.dwWhy and (promote.dwWhy .. " ") or "") .. "Opens a window with the game's own button: your click runs /gpromote, one rank a click. Dawnwatch says promoted only when the roster shows it." end)
-	denyIcon = Kit.Icon(right, 26)
+	denyIcon = Kit.Icon(right, 24)
 	denyIcon:SetPoint("LEFT", promote, "RIGHT", 12, 0)
 	denyIcon:SetIcon(Kit.GAME_ICON.deny)
-	deny = Kit.Button(right, "Say No", 80, 26, "plain")
+	deny = Kit.Button(right, "Say No", 80, 24, "plain")
 	deny:SetPoint("LEFT", denyIcon, "RIGHT", 6, 0)
 	deny:SetScript("OnClick", function()
 		local name = Picked()
-		local record = name and ns.Paths.RequestOf(name)
-		if not record then return ns.Print("They have no open request.") end
-		local ok, why = ns.Paths.Deny(record.id, word:GetText())
+		local request = name and ns.Paths.RequestOf(name)
+		if not request then return ns.Print("They have no open request.") end
+		local ok, why = ns.Paths.Deny(request.id, word:GetText())
 		if not ok then return ns.Print(why) end
 		word:SetText("")
 	end)
 	Kit.Tip(deny, "Say no", "Answers their request: not this time, with your word. It changes no rank; they may ask again later.")
 	word = Kit.Edit(right, inner, 22, "promotions-word", "a word with your no (optional)", 60)
-	word:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 26)
+	word:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 22)
 	status = Kit.Text(right, 11, "dim")
-	status:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 6)
-	status:SetWidth(inner)
+	status:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 5)
+	status:SetPoint("RIGHT", right, "RIGHT", -10, 0)
 	status:SetWordWrap(false)
 end
 
 ns.Hub.AddTab({ key = "promotions", title = "Promotions", section = "officers", order = 3, build = BuildPromotions, refresh = Draw,
-	about = "Members' requests for a review, who meets a step on the guild's paths, your word on them, Promote and Say No.",
+	about = "Members' requests for a review, who meets a step on the guild's paths, each member's record (joined, invited by, ranks, what they did lately), your word, Promote and Say No.",
 	visible = function() return ns.Officers.Am() end,
 	badge = function()
 		local waiting = ns.Paths.Waiting()
 		return waiting > 0 and waiting or nil
 	end })
+
+-- Open a member's record on Promotions (from Guild History) ; false when they are on no path.
+function ns.Hub.OpenRecord(name)
+	ns.Hub.Open("promotions")
+	if not list then return false end
+	if search then search:SetText("") end
+	Draw()
+	for _, item in ipairs(list.items or {}) do
+		if item.key == name then
+			list:Select(name)
+			Draw()
+			return true
+		end
+	end
+	return false
+end
 
 ------------------------------------------------------------------------------------------------------------
 -- Paths Setup
@@ -453,14 +661,13 @@ local function BuildSetup(frame)
 		if not summary then
 			kinStatus.dwSaid, kinStatus.dwColour = why, "bad"
 		else
-			kinStatus.dwSaid, kinStatus.dwColour = "Imported " .. summary.members .. " members: " .. summary.joined .. " join dates, " .. summary.welcomed .. " welcomes, "
-				.. summary.ticks .. " path steps; sent to the guild in " .. summary.sheets .. (summary.sheets == 1 and " part." or " parts."), "good"
+			kinStatus.dwSaid, kinStatus.dwColour = ns.Paths.ImportWords(summary), "good"
 			ns.Print(kinStatus.dwSaid)
 		end
 		DrawSetup()
 	end)
-	Kit.Tip(kinButton, "Import from KinFolk", "Reads what your KinFolk recorded of everyone in the roster now: the day each joined, the officers' hellos (KinFolk's follow-ups), "
-		.. "the last change to their rank, and KinFolk's path steps (trial passed, first raid, gifts to the bank ...). It goes to the whole guild, so it stays after KinFolk is removed. "
+	Kit.Tip(kinButton, "Import from KinFolk", "Reads what your KinFolk recorded of everyone in the roster now: the day each joined, who invited them, the officers' hellos (KinFolk's follow-ups), "
+		.. "their latest rank changes and who made them, and KinFolk's path steps (trial passed, first raid, gifts to the bank ...). It goes to the whole guild, so it stays after KinFolk is removed. "
 		.. "Two weeks in the guild then counts from the real join, Promotions shows the rest, and guild anniversaries come up on News. Importing again replaces it. Officers only.")
 	kinStatus = Kit.Text(setup, 11, "dim")
 	kinStatus:SetPoint("LEFT", kinButton, "RIGHT", 10, 0)
@@ -479,6 +686,6 @@ ns.Listen("PATHS_CHANGED", function(what)
 	if what == "rules" and meanings and not meanings.dwBox:HasFocus() and not steps.dwBox:HasFocus() then Load() end
 	ns.Hub.Refresh("pathrules")
 end)
-for _, signal in ipairs({ "ROSTER_CHANGED", "OFFICERS_CHANGED", "PROFILE_HEARD" }) do
+for _, signal in ipairs({ "ROSTER_CHANGED", "OFFICERS_CHANGED", "PROFILE_HEARD", "HISTORY_CHANGED" }) do
 	ns.Listen(signal, function() ns.Hub.Refresh("promotions") end)
 end

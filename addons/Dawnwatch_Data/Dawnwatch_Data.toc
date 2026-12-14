@@ -2,7 +2,7 @@
 ## Title: Dawnwatch Data
 ## Notes: Dawnwatch's big tables (every recipe, the Gear Guide). Loaded by Dawnwatch only when one of its pages needs them; keep it turned on.
 ## Author: Song
-## Version: 0.35.0
+## Version: 0.37.0
 ## LoadOnDemand: 1
 ## Dependencies: Dawnwatch
 ## Category: Guild

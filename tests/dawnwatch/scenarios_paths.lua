@@ -336,8 +336,8 @@ local function KinFolkOf(sim)
 	return {
 		community = true,
 		members = {
-			["brann oakheart"] = { name = "Brann Oakheart", joined = monthAgo, joinSource = "game", firstSeen = monthAgo },
-			["mira vale"] = { name = "Mira Vale", joined = now - 40 * DAY, joinSource = "game", firstSeen = now - 40 * DAY,
+			["brann oakheart"] = { name = "Brann Oakheart", joined = monthAgo, joinSource = "game", firstSeen = monthAgo, invitedBy = "Song Sky" },
+			["mira vale"] = { name = "Mira Vale", joined = now - 40 * DAY, joinSource = "game", firstSeen = now - 40 * DAY, invitedBy = "Tolen Ash",
 				ranks = { { from = "Initiate", to = "Guardsman", at = now - 30 * DAY, kind = "promote" }, { from = "Guardsman", to = "Initiate", at = now - 25 * DAY, kind = "demote" },
 					{ from = "Initiate", to = "Guardsman", at = now - 20 * DAY, kind = "promote" } }, contacted = { by = "Song Sky", at = now - 39 * DAY } },
 			["tolen ash"] = { name = "Tolen Ash", firstSeen = now - 35 * DAY, present = true },
@@ -390,7 +390,7 @@ scenario("paths, KinFolk: an officer imports KinFolk's join dates, welcomes, ran
 	A:slash("/dw kinfolk")
 	check(A.ns.Hub.Current() == "pathrules" and A:sees("KinFolk is installed: import its join dates"), "/dw kinfolk opens Paths Setup, which offers the import")
 	A:click("Import from KinFolk")
-	check(A:sees("Imported 3 members: 3 join dates, 2 welcomes, 2 path steps; sent to the guild in 1 part."), "one click : what went, said on the page")
+	check(A:sees("Imported 3 members: 3 join dates, 2 inviters, 2 welcomes, 2 path steps; sent to the guild in 1 part."), "one click : what went, said on the page")
 	check(A:said("Imported 3 members"), "and in chat")
 	sim.advance(10)
 
@@ -506,4 +506,238 @@ scenario("news, anniversaries: a member's guild anniversary of today (1, 3, 6 mo
 	check(Paths.MonthsOn(At(2026, 1, 15), At(2027, 1, 15)) == 12 and Paths.MonthsText(12) == "1 year" and Paths.MonthsText(24) == "2 years"
 		and Paths.MonthsText(3) == "3 months", "years told as years")
 	check(#A.errors + #B.errors + #C.errors == 0, "no errors")
+end)
+
+------------------------------------------------------------------------------------------------------------
+-- 0.36.0 : the guild's history of its members (the game's guild log kept, KinFolk's record), each member's record on
+-- Promotions, and the officers' Guild History page
+
+-- Song Sky's KinFolk with more of what it records : who invited whom, who made a rank change, a removal, and the
+-- guild's ranks reordered (eight members moved at once, nobody named), which is no promotion.
+local function KinFolkMore(sim)
+	local kin, monthAgo = KinFolkOf(sim)
+	local now = sim.server
+	kin.members["mira vale"].ranks[3].by = "Song Sky"
+	kin.members["old friend"].leftHow, kin.members["old friend"].leftBy = "removed", "Song Sky"
+	kin.members["old friend"].invitedBy = "Tolen Ash"
+	for index = 1, 8 do
+		local name = "Moved Member" .. string.char(96 + index)
+		kin.members[string.lower(name)] = { name = name, joined = now - 60 * DAY, joinSource = "game",
+			ranks = { { from = "Guardsman", to = "Initiate", at = now - 12 * DAY + index * 30, kind = "demote" } } }
+	end
+	return kin, monthAgo
+end
+
+-- The whole of the member's record on Promotions, scrolled or not (its lines joined), on that client's screen.
+local function RecordText(sim, client)
+	for _, widget in ipairs(client.widgets) do
+		local items = rawget(widget, "items")
+		if type(items) == "table" and items[1] and items[1].still and sim.visible(widget) then
+			local parts = {}
+			for _, item in ipairs(items) do parts[#parts + 1] = item.text end
+			return table.concat(parts, " ")
+		end
+	end
+	return ""
+end
+
+scenario("history: the guild log's joins, invitations, rank changes and departures are kept, KinFolk's record fills in, reordered ranks are no promotion", function(sim, check)
+	sim.rankNames = CRIMSON
+	local kin = KinFolkMore(sim)
+	sim.addons["Song Sky"] = { kinfolk = kin }
+	sim.logEvent(GUILD, "invite", "Song Sky", "Ash Newcomer", nil, 5 * 3600)
+	sim.logEvent(GUILD, "join", "Ash Newcomer", nil, nil, 5 * 3600 - 120)
+	sim.logEvent(GUILD, "promote", "Tolen Ash", "Brann Oakheart", "Guardsman", 3 * DAY)
+	sim.logEvent(GUILD, "promote", "Song Sky", "Mira Vale", "Guardsman", 20 * DAY - 3600)
+	sim.logEvent(GUILD, "quit", "Gone Quietly", nil, nil, 2 * DAY)
+	sim.logEvent(GUILD, "remove", "Song Sky", "Grim Shade", nil, DAY)
+	local A, B, C, D = Guild(sim, 4)
+	Ranks(sim, { [A] = 0, [B] = 8, [C] = 8, [D] = 9 })
+	sim.advance(400)
+	local H = A.ns.History
+
+	local ash = H.Of("Ash Newcomer")
+	check(ash.invitedBy == "Song Sky" and ash.joined and math.abs(ash.joined - (sim.server - 5 * 3600)) < 7200, "from the game's log : who invited Ash, and when Ash joined", tostring(ash.invitedBy))
+	local brann = H.Of("Brann Oakheart")
+	check(brann.ranks[1] and brann.ranks[1].to == "Guardsman" and brann.ranks[1].up and brann.ranks[1].by == "Tolen Ash", "Brann's promotion, and who gave it")
+	check(brann.invitedBy == "Song Sky", "who invited Brann, from KinFolk")
+	local mira = H.Of("Mira Vale")
+	local promotions = 0
+	for _, change in ipairs(mira.ranks) do
+		if change.to == "Guardsman" and change.up and math.abs(change.at - (sim.server - 20 * DAY)) < 2 * DAY then promotions = promotions + 1 end
+	end
+	check(promotions == 1 and mira.ranks[1].by == "Song Sky", "the promotion both the log and KinFolk tell is one, with who gave it", #mira.ranks)
+	check(#mira.ranks == 3 and mira.invitedBy == "Tolen Ash", "Mira's three rank changes from KinFolk, and her inviter")
+	local old = H.Of("Old Friend")
+	check(old.left[1] and old.left[1].how == "r" and old.left[1].by == "Song Sky", "a former member removed, by whom (KinFolk)")
+	check(H.Of("Grim Shade").left[1].how == "r" and H.Of("Gone Quietly").left[1].how == "q", "removed and left, from the game's log")
+	local moved = 0
+	for index = 1, 8 do moved = moved + #H.Of("Moved Member" .. string.char(96 + index)).ranks end
+	check(moved == 0, "eight members moved at once with nobody named : the ranks reordered, not demotions", moved)
+
+	-- the log names who made a change KinFolk saw without a name
+	sim.logEvent(GUILD, "demote", "Tolen Ash", "Mira Vale", "Initiate", 25 * DAY)
+	A.ns.History.ReadLog()
+	local filled
+	for _, change in ipairs(H.Of("Mira Vale").ranks) do
+		if change.to == "Initiate" then filled = change end
+	end
+	check(filled and filled.by == "Tolen Ash" and #H.Of("Mira Vale").ranks == 3, "the log fills in who demoted Mira, still one change", filled and tostring(filled.by))
+
+	-- the game's log moves on ; what it said is kept
+	sim.guildLog[GUILD] = {}
+	A.ns.Compat.RequestGuildLog()
+	sim.advance(2)
+	A:reload()
+	sim.advance(40)
+	check(A.ns.History.Of("Ash Newcomer").invitedBy == "Song Sky" and #A.ns.History.Of("Mira Vale").ranks == 3, "after the log moved on and a reload, all of it is still known")
+	local kinds = {}
+	for _, event in ipairs(A.ns.History.Events()) do kinds[event.kind] = (kinds[event.kind] or 0) + 1 end
+	check(kinds.invite and kinds.join and kinds.promote and kinds.demote and kinds.remove and kinds.quit, "every kind of event is listed")
+	check(A.ns.History.Events()[1].at >= A.ns.History.Events()[#A.ns.History.Events()].at, "newest first")
+	local recruiters = A.ns.History.Recruiters(0)
+	check(recruiters[1].name == "Song Sky" and recruiters[1].invited == 2 and recruiters[1].here == 1, "Song Sky brought in two (Brann and Ash), one still in the roster",
+		recruiters[1] and (recruiters[1].name .. " " .. recruiters[1].invited .. " " .. recruiters[1].here))
+
+	-- a member without KinFolk keeps what the log says too ; the join counts for the paths
+	check(B.ns.History.Of("Brann Oakheart").ranks[1].by == "Tolen Ash" and B.ns.History.Of("Mira Vale").invitedBy == nil, "Brann's Dawnwatch keeps the log, and has no KinFolk to read")
+	sim.logEvent(GUILD, "join", "Tolen Ash", nil, nil, 45 * DAY)
+	B.ns.History.ReadLog()
+	local joined, from = B.ns.History.FirstJoined("Tolen Ash")
+	check(from == "log" and math.abs(joined - (sim.server - 45 * DAY)) < 3 * DAY, "a join from the log", tostring(from))
+	check(select(1, B.ns.Paths.JoinedAt("Tolen Ash")) <= joined, "and Paths count it")
+
+	-- an officer giving many the same change at once : a batch, said so on the record
+	for _, who in ipairs({ "Brann Oakheart", "Pell One", "Pell Two", "Pell Three", "Pell Four" }) do sim.logEvent(GUILD, "demote", "Song Sky", who, "Initiate", DAY) end
+	sim.logEvent(GUILD, "demote", "Song Sky", "Tolen Ash", "Initiate", 4 * DAY)
+	sim.logEvent(GUILD, "demote", "Tolen Ash", "Pell Five", "Initiate", DAY)
+	A.ns.History.ReadLog()
+	check(A.ns.History.Together("Brann Oakheart", A.ns.History.Of("Brann Oakheart").ranks[1]) == 4
+		and A.ns.History.Together("Tolen Ash", A.ns.History.Of("Tolen Ash").ranks[1]) == 0, "five demoted together by Song Sky (not the one by Tolen Ash), one alone")
+	A:slash("/dw promotions")
+	Pick(sim, A, "Brann Oakheart")
+	check(RecordText(sim, A):find("demoted to Initiate by Song Sky, with 4 others at once.", 1, true), "the record says the demotion was one of five", RecordText(sim, A))
+	Pick(sim, A, "Tolen Ash")
+	check(RecordText(sim, A):find("demoted to Initiate by Song Sky.", 1, true), "and a demotion alone as it was")
+	check(#A.errors + #B.errors + #C.errors + #D.errors == 0, "no errors", table.concat(A.errors, " / "))
+end)
+
+scenario("promotions, record: when they joined and who invited them, their ranks and who gave them, who they brought in, what they did lately; Import from KinFolk on the page; Guild History lists it all", function(sim, check)
+	sim.rankNames = CRIMSON
+	local kin = KinFolkMore(sim)
+	sim.addons["Song Sky"] = { kinfolk = kin }
+	sim.logEvent(GUILD, "invite", "Song Sky", "Ash Newcomer", nil, 5 * 3600)
+	sim.logEvent(GUILD, "join", "Ash Newcomer", nil, nil, 5 * 3600 - 120)
+	local A, B, C, D = Guild(sim, 4)
+	Ranks(sim, { [A] = 0, [B] = 9, [C] = 8, [D] = 9 })
+	sim.advance(60)
+
+	A:slash("/dw promotions")
+	check(A:sees("invited by Song"), "the list says who brought a member in")
+	check(A:button("Import from KinFolk") ~= nil and A:sees("KinFolk's record on this computer is read here."), "KinFolk here and not imported : the page offers it")
+	Pick(sim, A, "Mira Vale")
+	local text = RecordText(sim, A)
+	check(text:find("IN THE GUILD", 1, true) and text:find("Invited by Tolen Ash, ", 1, true) and text:find("RANKS", 1, true), "Mira's record : who invited her", text)
+	check(text:find("promoted to Guardsman by Song Sky.", 1, true) and text:find("demoted to Initiate (who did it is not known).", 1, true), "her rank changes, and who gave them")
+	check(text:find("LAST 30 DAYS", 1, true) and text:find("Nothing seen yet.", 1, true) and text:find("ABOUT THEM", 1, true), "the last thirty days, nothing seen yet, and more about her")
+	check(A:sees("IN THE GUILD"), "the record's first lines are on screen")
+
+	-- what members do, as Song Sky's computer sees it
+	local call = B.ns.Rally.Call(Draft(B))
+	sim.advance(3)
+	check(C.ns.Rally.Respond(call, true), "Mira rides to Brann's call")
+	local wish = B.ns.Requests.Ask({ item = "Mithril Spurs", target = "Mira Vale" })
+	sim.advance(3)
+	C.ns.Requests.Take(wish, true)
+	sim.advance(3)
+	check(A.ns.History.Deeds("Mira Vale", 30).craft == nil, "a craft taken on is not counted before the asker says it is done")
+	B.ns.Requests.Done(wish)
+	local outing = B.ns.Outings.Post({ type = "E", when = sim.server + 7200, title = "Deadmines" })
+	sim.advance(3)
+	C.ns.Outings.SignUp(outing, "Y", "H")
+	C.ns.Board.Post("N", "Selling Mithril Spurs", "")
+	sim.advance(5)
+	local deeds, total = A.ns.History.Deeds("Mira Vale", 30)
+	check(deeds.ride == 1 and deeds.craft == 1 and deeds.event == 1 and deeds.post == 1 and total == 4, "a ride, a craft made, a sign-up and a post, each once", total)
+	check(A.ns.History.Deeds("Brann Oakheart", 30).call == 1 and A.ns.History.Deeds("Brann Oakheart", 30).host == 1, "Brann called, and put up an event")
+	local again = A.ns.History.Deeds("Mira Vale", 30)
+	A.ns.History.ReadLog()
+	sim.advance(30)
+	check(A.ns.History.Deeds("Mira Vale", 30).ride == again.ride, "seen again, counted once")
+	A:slash("/dw promotions")
+	Pick(sim, A, "Mira Vale")
+	local seen = A.ns.History.DeedWords("Mira Vale", 30)
+	check(#seen == 4 and seen[1] == "rode to a call for backup", "in words, in order", table.concat(seen, "; "))
+	text = RecordText(sim, A)
+	check(text:find("Rode to a call for backup. Made a craft someone asked for. Signed up for a guild event. Posted on the board.", 1, true)
+		and not text:find("Nothing seen yet.", 1, true), "the record has what she did", text)
+
+	-- who a member brought in
+	Pick(sim, A, "Tolen Ash")
+	check(RecordText(sim, A):find("Brought in 2 members, 1 still here: Mira Vale, Old Friend.", 1, true), "Tolen brought in Mira, still here, and Old Friend, gone", RecordText(sim, A))
+
+	-- the import, from the page
+	A:click("Import from KinFolk")
+	check(A:said("Imported 3 members: 3 join dates, 2 inviters"), "imported from Promotions")
+	check(A:button("Import KinFolk Again") ~= nil and not A:sees("KinFolk's record on this computer is read here."), "then it offers to import again, and says no more")
+
+	-- Guild History
+	A:slash("/dw guildhistory")
+	check(A.ns.Hub.Current() == "guildhistory", "/dw guildhistory opens the page")
+	check(A:sees("Song Sky invited Ash Newcomer.") and A:sees("Ash Newcomer joined the guild."), "joins and invitations, in words")
+	A:type("history-search", "Old Friend")
+	check(A:sees("Song Sky removed Old Friend from the guild.") and not A:sees("Ash Newcomer joined"), "found by name, with who removed him")
+	A:type("history-search", "")
+	check(A:sees("Song Sky: 2 invited, 1 still here") and A:sees("Tolen Ash: 2 invited, 1 still here"), "who brings members in, and how many stay")
+	local row = RowOf(sim, A, function(item) return item.event and item.event.who == "Mira Vale" end)
+	if row and row._scripts and row._scripts.OnClick then row._scripts.OnClick(row, "LeftButton") end
+	A:click("Their Record")
+	check(A.ns.Hub.Current() == "promotions" and RecordText(sim, A):find("Invited by Tolen Ash, ", 1, true), "Their Record opens Mira's record on Promotions")
+	A:slash("/dw joins")
+	check(A.ns.Hub.Current() == "guildhistory", "/dw joins too")
+	B:slash("/dw guildhistory")
+	check(B.ns.Hub.Current() ~= "guildhistory", "members have no Guild History page")
+	-- updated with /reload : the new file is not loaded ; the page still opens and says to start the game again
+	A.ns.History = nil
+	A:slash("/dw promotions")
+	Pick(sim, A, "Mira Vale")
+	check(RecordText(sim, A):find("close the game and start it again", 1, true) and A:sees("Mira Vale"), "without History.lua the record says to restart")
+	local missing = table.concat(A.ns.Commands.Missing(), " ")
+	check(missing:find("History", 1, true) ~= nil, "and History is among the parts missing", missing)
+	check(#A.errors + #B.errors + #C.errors + #D.errors == 0, "no errors", table.concat(A.errors, " / "))
+end)
+
+scenario("paths, KinFolk import 0.36.0: who invited each member and who gave their latest ranks go to the guild; an officer without KinFolk sees them; a member's forged one changes nothing", function(sim, check)
+	sim.rankNames = CRIMSON
+	local kin = KinFolkMore(sim)
+	sim.addons["Song Sky"] = { kinfolk = kin }
+	local A, B, C, D = Guild(sim, 4)
+	Ranks(sim, { [A] = 0, [B] = 9, [C] = 8, [D] = 1 })
+	sim.advance(60)
+	local list = A.ns.Bridges.KinFolkMembers()
+	local mira
+	for _, item in ipairs(list) do
+		if item.name == "Mira Vale" then mira = item end
+	end
+	check(mira.invitedBy == "Tolen Ash" and #mira.changes == 1 and mira.changes[1].by == "Song Sky", "read : her inviter, and the one change an officer is named for")
+	local summary = A.ns.Paths.ImportKinFolk()
+	sim.advance(10)
+	check(summary and summary.invited == 2, "two inviters sent", summary and summary.invited)
+	local shared = D.ns.Paths.KinOf("Mira Vale")
+	check(shared.invitedBy == "Tolen Ash" and shared.changes[1].to == "Guardsman" and shared.changes[1].up and shared.changes[1].by == "Song Sky", "an officer without KinFolk has them")
+	local seen = D.ns.History.Of("Mira Vale")
+	check(seen.invitedBy == "Tolen Ash" and seen.ranks[1] and seen.ranks[1].by == "Song Sky", "and his record of her shows them")
+	check(D.ns.Paths.KinOf("Brann Oakheart").invitedBy == "Song Sky" and D.ns.Paths.KinOf("Tolen Ash").invitedBy == nil, "each member's own")
+	-- what 0.34 and 0.35 read of it is unchanged : the eight parts of each member's line
+	local held = D.ns.Paths.kin:Get("kin1")
+	check(held and #held.fields.members == 3, "the members' lines as before")
+	-- a member's forged import is not taken
+	local P = B.ns.Protocol
+	C:hear("Brann Oakheart", P.Encode("PK", { id = "kin1", rev = held.rev + 50, status = "O", part = 1, total = 1,
+		body = "t=" .. B.ns.Util.Base36(sim.server) .. ";n=1;m=Mira Vale:::::::;x=Mira Vale:Brann Oakheart:" }))
+	sim.advance(3)
+	check(C.ns.Paths.KinOf("Mira Vale").invitedBy == "Tolen Ash", "a member cannot say who invited whom")
+	D:slash("/dw promotions")
+	check(D.ns.Hub.Current() == "promotions" and D:button("Import from KinFolk") == nil and D:button("Import KinFolk Again") == nil, "an officer without KinFolk has no import button")
+	check(#A.errors + #B.errors + #C.errors + #D.errors == 0, "no errors", table.concat(A.errors, " / "))
 end)
