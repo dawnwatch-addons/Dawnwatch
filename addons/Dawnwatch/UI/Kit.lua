@@ -1804,3 +1804,49 @@ function Kit.Marks(parent, count, size)
 	end
 	return holder
 end
+
+function Kit.ReadText(parent, x, y, right, bottom, size, colour)
+	local frame = CreateFrame("Frame", nil, parent)
+	Kit.Stretch(frame, parent, x, y, right, bottom)
+	local scroll = CreateFrame("ScrollFrame", nil, frame)
+	Kit.Stretch(scroll, frame, 0, 0, 40, 0)
+	scroll:SetClipsChildren(true)
+	scroll:EnableMouseWheel(true)
+	local child = CreateFrame("Frame", nil, scroll)
+	scroll:SetScrollChild(child)
+	local label = Kit.Text(child, size, colour)
+	label:SetPoint("TOPLEFT", child, "TOPLEFT")
+	label:SetWordWrap(true); label:SetJustifyV("TOP")
+	local up = Kit.Button(frame, "Up", 34, 22, "plain")
+	up:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+	local down = Kit.Button(frame, "Down", 34, 22, "plain")
+	down:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+	local function Layout(reset)
+		local width, height = Kit.Size(scroll)
+		if width <= 0 or height <= 0 then return end
+		child:SetWidth(width); label:SetWidth(width)
+		local textHeight = label:GetStringHeight() or 0
+		child:SetHeight(math.max(height, textHeight + 4))
+		local limit = math.max(0, child:GetHeight() - height)
+		scroll:SetVerticalScroll(reset and 0 or math.min(scroll:GetVerticalScroll(), limit))
+		up:SetShown(limit > 0); down:SetShown(limit > 0)
+		up:SetOn(scroll:GetVerticalScroll() > 0)
+		down:SetOn(scroll:GetVerticalScroll() < limit)
+	end
+	local function Move(step)
+		local _, height = Kit.Size(scroll)
+		local limit = math.max(0, child:GetHeight() - height)
+		scroll:SetVerticalScroll(math.max(0, math.min(limit, scroll:GetVerticalScroll() + step)))
+		Layout(false)
+	end
+	up:SetScript("OnClick", function() Move(-90) end)
+	down:SetScript("OnClick", function() Move(90) end)
+	scroll:SetScript("OnMouseWheel", function(_, delta) Move(-delta * 36) end)
+	scroll:SetScript("OnSizeChanged", function() Layout(false) end)
+	function frame:SetText(value)
+		local changed = label:GetText() ~= (value or "")
+		label:SetText(value or "")
+		Layout(changed)
+	end
+	return frame
+end

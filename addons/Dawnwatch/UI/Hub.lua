@@ -70,6 +70,7 @@ local SECTIONS = {
 -- may say it itself (`about` in Hub.AddTab) ; a page with neither is caught by the tests.
 local ABOUT = {
 	home = "The guild at a glance, and a box to find who makes something.",
+	patrols = "Crimson Path PvE and gold patrols, Dawn Path Overlord objectives, and completion reports.",
 	muster = "Every open call for backup, who is riding to it, and how long ago.",
 	watch = "Hostile players you targeted, pointed at or saw, and your kill-on-sight list.",
 	roster = "Every guildmate in columns to sort and filter, with a card for the one you pick.",

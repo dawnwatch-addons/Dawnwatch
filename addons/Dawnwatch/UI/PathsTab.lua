@@ -89,7 +89,11 @@ local function Draw()
 	else
 		title:SetText("Your path")
 		rank:SetText("You are " .. progress.rank .. ".")
-		meaning:SetText(ns.Paths.Meaning(progress.rank) or "")
+		local words = ns.Paths.Meaning(progress.rank) or ""
+		if (progress.starterPatrols or 0) > 0 then
+			words = words .. "\nApproved starter patrols: " .. progress.starterPatrols
+		end
+		meaning:SetText(words)
 		local y, used, usedMarks = -84, 0, 0
 		for _, step in ipairs(progress.steps) do
 			if used >= MOST_HEADS then break end
@@ -236,6 +240,7 @@ ns.Hub.AddTab({ key = "paths", title = "Paths & Promotions", section = "guild", 
 	about = "The guild's ranks, what each means and asks, how far along you are, and asking the officers for a review.",
 	tick = function() if list and (ns.Uptime() % 30) < 1 then Draw() end end })
 ns.Listen("PATHS_CHANGED", function() ns.Hub.Refresh("paths") end)
+ns.Listen("PATROLS_CHANGED", function() ns.Hub.Refresh("paths"); ns.Hub.Refresh("promotions") end)
 for _, signal in ipairs({ "OFFICERS_CHANGED", "PROFILE_HEARD", "PROFILE_CHANGED" }) do
 	ns.Listen(signal, function() ns.Hub.Refresh("paths") end)
 end

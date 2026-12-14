@@ -472,4 +472,185 @@ scenario("names: the realm's spelling of the player's own name is learned, and a
 	check(A.ns.Me() == "Song Sky", "the spelling is remembered across a reload")
 end)
 
+
+scenario("field paths: guild review and shared points", function(sim, check)
+	local A, B, C = Guild(sim)
+	for _, client in ipairs({ A, B, C }) do
+		local officers = client.ns.Officers
+		officers.IsOfficer = function(name) return name == A.ns.Me() end
+		officers.Am = function() return officers.IsOfficer(client.ns.Me()) end
+	end
+	local officer, member = A.ns.Patrols, B.ns.Patrols
+	local site = A.ns.Geo.Here()
+	local orders = { title = "Crimson farming", kind = "gold", map = site.map, x = site.x, y = site.y,
+		target = 12, standing = 20, note = "Farm vendorable loot on the southern route." }
+	check(not member.Create(orders), "members cannot publish field assignments")
+	local id, reason = officer.Create(orders)
+	check(id ~= nil, "an officer can publish a gold patrol", reason)
+	sim.advance(65)
+	local received = member.Get(id)
+	check(received and received.kind == "gold" and received.target == 12, "the goal and kind reach a guildmate")
+	check(member.Accept(id), "the guildmate accepts the assignment")
+	check(not member.Submit(""), "gold reports require a completion note")
+	check(member.Submit("Earned 12 gold from loot on the southern route."), "the guildmate reports their gold farm")
+	check(#member.Leaderboard() == 0, "pending reports earn no points")
+	sim.advance(65)
+	local claim = officer.Claims(true)[1]
+	check(claim and not claim.verified, "reported gold is explicitly unverified")
+	if claim then
+		check(officer.Decide(claim.id, true, "Reviewed"), "an officer approves the report")
+		check(not officer.Decide(claim.id, true, "Duplicate"), "approval can only award once")
+	end
+	sim.advance(65)
+	local winner = C.ns.Patrols.Leaderboard()[1]
+	check(winner and winner.name == B.ns.Me() and winner.points == 5 and winner.crimson == 5 and winner.dawn == 0 and winner.rank == 1, "a low-level gold assignment awards five points even if an override was supplied")
+	for _, tab in ipairs({ "patrols", "leaderboard", "fieldreviews" }) do
+		check(A.ns.Hub.Open(tab) ~= false, "opens " .. tab)
+	end
+
+end)
+
+
+scenario("patrol presets: independent PvE routes and Overlord reports", function(sim, check)
+	local A, B, C = Guild(sim)
+	for _, client in ipairs({ A, B, C }) do
+		local officers = client.ns.Officers
+		officers.IsOfficer = function(name) return name == A.ns.Me() end
+		officers.Am = function() return officers.IsOfficer(client.ns.Me()) end
+	end
+	local routes, patrol, member = A.ns.PatrolPresets, A.ns.Patrols, B.ns.Patrols
+	local starterCount = 0
+	for _, route in ipairs(routes.list) do
+		if route.starter then starterCount = starterCount + 1 end
+		check(#route.stops == 3 and route.instructions ~= nil, route.title .. " has three stops and orders")
+	end
+	check(#routes.list == 15 and starterCount == 5, "five starter and ten Kalimdor PvE presets")
+	check(A.env.Overlord == nil, "the publishing client has no Overlord addon")
+	local function Publish(key, confirmed)
+		local route = routes.byId[key]
+		local rally = route.stops[1]
+		return patrol.Create({ preset = key, confirmed = confirmed, map = rally.map, x = rally.x, y = rally.y })
+	end
+	check(not Publish("solarsal", false), "unconfirmed draft cannot be published")
+	for _, tier in ipairs({ {1,5}, {19,5}, {20,10}, {29,10}, {30,15}, {39,15}, {40,20}, {49,20},
+		{50,25}, {54,25}, {55,30}, {60,30} }) do
+		check(patrol.PointsForLevel(tier[1]) == tier[2], "correct reward tier at level " .. tier[1])
+	end
+	local rally = routes.byId.candles.stops[1]
+	local high = patrol.Create({ kind = "gold", title = "High level farm", note = "Farm the ridge.",
+		map = rally.map, x = rally.x, y = rally.y, minLevel = 55, standing = 1 })
+	check(high and patrol.Get(high).standing == 30, "a high-level custom farm earns thirty points")
+	local pvp = patrol.Create({ kind = "pvp", title = "Campaign", map = rally.map, x = rally.x, y = rally.y, standing = 22 })
+	check(pvp and patrol.Get(pvp).standing == 22, "PvP campaign points remain officer-configured")
+	local crimson, dawn = patrol.PointSplit(patrol.Get(pvp))
+	check(crimson == 0 and dawn == 22, "honorable-kill-only campaigns award Dawn Points")
+	crimson, dawn = patrol.PointSplit({ kind = "overlord", standing = 25 })
+	check(crimson == 0 and dawn == 25, "Overlord-only patrols award Dawn Points")
+	check(not patrol.Create({ kind = "pvp", mixed = true, title = "Missing PvE orders", map = rally.map,
+		x = rally.x, y = rally.y }), "a custom mixed patrol requires PvE orders")
+	local mixed = patrol.Create({ kind = "pvp", mixed = true, title = "Mixed campaign", map = rally.map,
+		x = rally.x, y = rally.y, standing = 25, note = "Clear two creature groups before the PvP leg." })
+	check(mixed ~= nil, "officers can publish a custom mixed patrol")
+	check(not Publish("wyrmbog", false), "other route drafts also need confirmation")
+	A:slash("/dw patrols")
+	A:click("Publish Patrol")
+	check(A:button("Starter Patrols  v") ~= nil and A:button("Kalimdor PvE Patrols  v") ~= nil, "Publish Patrol separates Starter Patrols from Kalimdor PvE Patrols")
+	A:click("Starter Patrols  v")
+	A:click("Candles Out")
+	check(A:box("patrol-title"):GetText() == "Candles Out", "choosing a route fills the form")
+	local function Run(key)
+		local id, why = Publish(key, true)
+		check(id ~= nil, "publish " .. key, why)
+		if not id then return end
+		sim.advance(75)
+		local campaign = member.Get(id)
+		check(campaign and campaign.preset == key and member.Accept(id), "guildmate receives and joins " .. key)
+		local stops = member.Stops(campaign)
+		check(#stops == 3 and campaign.kind == "pve" and campaign.objectiveId == "", "the route has three PvE stops and no Overlord objective")
+		local expectedPoints = ({ candles = 5, solarsal = 20, jaedenar = 20 })[key]
+		check(campaign.standing == expectedPoints, key .. " uses the preset tier even with a level one entry floor")
+		B.openMapByGame(stops[1].map)
+		local first = B.ns.Pins.shown["patrol:" .. id .. ":1"]
+		check(first and first.label:sub(1, 1) == "1", "the joined route shows a numbered rally pin")
+		if key == "candles" then check(first and first.label == "1/3", "the overlapping rally and regroup stops share a pin") end
+		check(not member.Submit(""), "an incomplete route needs a manual report")
+		for index in ipairs(stops) do
+			check(member.SaveStop(index, "Completed stop " .. index .. ", group together."), "records stop " .. index)
+		end
+		check(member.Submit("Tour complete"), "member submits the route")
+		sim.advance(75)
+		local claim = patrol.Claims(true)[1]
+		check(claim and claim.stopReports[2] == "Completed stop 2, group together.", "creature report reaches the officer")
+		if claim then check(patrol.Decide(claim.id, true, "Verified the route."), "officer approves the complete route") end
+		sim.advance(75)
+	end
+	Run("candles")
+	local qualifying, starter = C.ns.Patrols.PromotionCredit(B.ns.Me())
+	check(qualifying == 0 and starter == 1, "starter is participation but never Dawn Rider credit")
+	Run("solarsal")
+	Run("solarsal")
+	check(C.ns.Patrols.PromotionCredit(B.ns.Me()) == 0, "Kalimdor PvE presets give no Overlord promotion credit")
+	Run("jaedenar")
+	local leader = C.ns.Patrols.Leaderboard()[1]
+	check(leader and leader.points == 65 and leader.crimson == 65 and leader.dawn == 0,
+		"all presets award Crimson Points")
+	check(member.Get(mixed).mixed and member.Accept(mixed), "custom mixed orders travel to guildmates")
+	check(not member.Submit(""), "mixed patrol reports must describe both legs")
+	check(member.Submit("Cleared both creature packs and helped scout the PvP objective."), "member submits both legs for review")
+	sim.advance(75)
+	local mixedClaim = patrol.Claims(true)[1]
+	check(mixedClaim and patrol.Decide(mixedClaim.id, true, "Verified both legs"), "officer approves the mixed task")
+	sim.advance(75)
+	local standings = C.ns.Patrols
+	local personal = standings.Standing(B.ns.Me())
+	check(personal.points == 90 and personal.crimson == 77 and personal.dawn == 13,
+		"the odd mixed reward awards 12 Crimson and 13 Dawn")
+	check(standings.Leaderboard("crimson")[1].crimson == 77 and standings.Leaderboard("dawn")[1].dawn == 13,
+		"both leaderboard rankings expose their own totals")
+	local saved = standings.decisions:Get(mixedClaim.id).fields
+	check(saved.crimson == 12 and saved.dawn == 13, "the split is persisted with the approval")
+	local encoded = standings.decisions.def.encode(saved)
+	local restored = standings.decisions.def.decode(encoded)
+	check(restored and restored.crimson == 12 and restored.dawn == 13, "the approval split survives the wire format")
+	local incomplete = C.ns.Util.Copy(saved)
+	incomplete.crimson, incomplete.dawn = nil, nil
+	check(not standings.decisions.def.decode(standings.decisions.def.encode(incomplete)), "an approval without both point balances is rejected")
+	B:slash("/dw leaderboard")
+	B:click("Total points  v")
+	B:click("Dawn Points")
+	check(B:button("Dawn Points  v") ~= nil, "members can switch the leaderboard to Dawn Points")
+	B:slash("/dw overlordreport")
+	check(B:button("Submit Overlord Report") ~= nil, "the standalone report opens from its command")
+	check(not member.ReportOverlord("Arathi Highlands", "", "Captured with the guild."), "blank objective is refused")
+	check(member.ReportOverlord("Arathi Highlands", "Stone Circle", "Helped capture and hold it with the guild."),
+		"a member can report completed Overlord participation without the addon installed")
+	check(not member.ReportOverlord("arathi  highlands", "The Stone-Circle", "Captured with the guild."),
+		"article, spacing, case and punctuation variants cannot create a duplicate pending claim")
+	check(member.ReportOverlord("Arathi Highlands", "Farm", "Helped secure the farm after the fight."),
+		"another objective can be reported on the same day")
+	sim.advance(75)
+	check(standings.Standing(B.ns.Me()).dawn == 13, "pending reports do not award points")
+	local reports = patrol.Claims(true)
+	check(#reports == 2 and reports[1].standalone and reports[2].standalone, "officers receive both standalone reports")
+	for _, report in ipairs(reports) do
+		check(patrol.Decide(report.id, true, "Verified with the group."), "officer approves the Overlord report")
+	end
+	sim.advance(75)
+	check(not member.ReportOverlord("Arathi Highlands", "Stone Circle", "Captured with the guild."),
+		"an approved objective cannot pay twice on the same day")
+	personal = standings.Standing(B.ns.Me())
+	check(personal.crimson == 77 and personal.dawn == 63, "both approved objectives award 25 Dawn Points apiece")
+	local state, message = C.ns.Paths.Check("O", B.ns.Me())
+	check(state == "yes" and message == "2 of 2 Overlord objectives approved", "Paths counts distinct approved Overlord objectives")
+	sim.jump(86400 - B.ns.Now() % 86400)
+	check(member.ReportOverlord("Arathi Highlands", "The Stone Circle", "Helped capture again during the next UTC day."),
+		"the same objective may be reported again after UTC midnight")
+	sim.advance(75)
+	local nextDay = patrol.Claims(true)[1]
+	check(nextDay and patrol.Decide(nextDay.id, true, "Confirmed again."), "an officer can approve a new UTC day")
+	sim.advance(75)
+	check(standings.Standing(B.ns.Me()).dawn == 88, "the repeated objective earns points on the next UTC day")
+	check(standings.PromotionCredit(B.ns.Me()) == 2, "the same normalized objective is only one distinct objective across UTC days")
+end)
+
 return scenarios

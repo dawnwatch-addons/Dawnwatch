@@ -124,7 +124,7 @@ local SCRIPTS_BY_KIND = {
 	Rotation = { OnPlay = 1, OnFinished = 1, OnStop = 1, OnPause = 1 },
 	Scale = { OnPlay = 1, OnFinished = 1, OnStop = 1, OnPause = 1 },
 }
-local CREATABLE = { Frame = 1, Button = 1, EditBox = 1, ModelScene = 1, DressUpModel = 1 }
+local CREATABLE = { Frame = 1, ScrollFrame = 1, Button = 1, EditBox = 1, ModelScene = 1, DressUpModel = 1 }
 
 local Methods = {}
 local function Nothing() end
@@ -508,6 +508,10 @@ function Methods:ClearFocus()
 end
 function Methods:HasFocus() return self._client.focus == self end
 function Methods:GetStringWidth() return #(self._text or "") * 6 end
+function Methods:SetScrollChild(child) self._scrollChild = child end
+function Methods:SetVerticalScroll(value) self._verticalScroll = value end
+function Methods:GetVerticalScroll() return self._verticalScroll or 0 end
+function Methods:SetClipsChildren(value) self._clipsChildren = value end
 function Methods:GetStringHeight() return self._font and self._font[2] or 12 end
 function Methods:AddLine(text, r, g, b, wrap)
 	Need(rawtype(text) == "string", "AddLine: text expected, got " .. Type(text))
