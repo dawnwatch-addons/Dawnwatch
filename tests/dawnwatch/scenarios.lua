@@ -473,7 +473,7 @@ scenario("names: the realm's spelling of the player's own name is learned, and a
 end)
 
 
-scenario("field paths: guild review, shared points, uniforms and class theme", function(sim, check)
+scenario("field paths: guild review and shared points", function(sim, check)
 	local A, B, C = Guild(sim)
 	for _, client in ipairs({ A, B, C }) do
 		local officers = client.ns.Officers
@@ -504,13 +504,10 @@ scenario("field paths: guild review, shared points, uniforms and class theme", f
 	sim.advance(65)
 	local winner = C.ns.Patrols.Leaderboard()[1]
 	check(winner and winner.name == B.ns.Me() and winner.points == 5 and winner.crimson == 5 and winner.dawn == 0 and winner.rank == 1, "a low-level gold assignment awards five points even if an override was supplied")
-	for _, tab in ipairs({ "patrols", "leaderboard", "fieldreviews", "uniforms" }) do
+	for _, tab in ipairs({ "patrols", "leaderboard", "fieldreviews" }) do
 		check(A.ns.Hub.Open(tab) ~= false, "opens " .. tab)
 	end
-	check(A.ns.UniformData.items[5976] ~= nil, "the uniform catalogue includes the guild tabard")
-	B.ns.Store.Set("look", "class")
-	B:reload()
-	check(B.ns.Kit.classTheme == "WARRIOR", "class style persists and uses the character's class")
+
 end)
 
 
@@ -615,10 +612,9 @@ scenario("patrol presets: independent PvE routes and Overlord reports", function
 	local encoded = standings.decisions.def.encode(saved)
 	local restored = standings.decisions.def.decode(encoded)
 	check(restored and restored.crimson == 12 and restored.dawn == 13, "the approval split survives the wire format")
-	local older = standings.decisions:Get(mixedClaim.id).fields
-	older.crimson, older.dawn = nil, nil
-	check(standings.Standing(B.ns.Me()).dawn == 13, "older approvals derive their split from the assignment")
-	older.crimson, older.dawn = 12, 13
+	local incomplete = C.ns.Util.Copy(saved)
+	incomplete.crimson, incomplete.dawn = nil, nil
+	check(not standings.decisions.def.decode(standings.decisions.def.encode(incomplete)), "an approval without both point balances is rejected")
 	B:slash("/dw leaderboard")
 	B:click("Total points  v")
 	B:click("Dawn Points")
@@ -628,8 +624,8 @@ scenario("patrol presets: independent PvE routes and Overlord reports", function
 	check(not member.ReportOverlord("Arathi Highlands", "", "Captured with the guild."), "blank objective is refused")
 	check(member.ReportOverlord("Arathi Highlands", "Stone Circle", "Helped capture and hold it with the guild."),
 		"a member can report completed Overlord participation without the addon installed")
-	check(not member.ReportOverlord("arathi highlands", "stone circle", "Captured with the guild."),
-		"case variations cannot create a duplicate pending claim")
+	check(not member.ReportOverlord("arathi  highlands", "The Stone-Circle", "Captured with the guild."),
+		"article, spacing, case and punctuation variants cannot create a duplicate pending claim")
 	check(member.ReportOverlord("Arathi Highlands", "Farm", "Helped secure the farm after the fight."),
 		"another objective can be reported on the same day")
 	sim.advance(75)
@@ -646,13 +642,15 @@ scenario("patrol presets: independent PvE routes and Overlord reports", function
 	check(personal.crimson == 77 and personal.dawn == 63, "both approved objectives award 25 Dawn Points apiece")
 	local state, message = C.ns.Paths.Check("O", B.ns.Me())
 	check(state == "yes" and message == "2 of 2 Overlord objectives approved", "Paths counts distinct approved Overlord objectives")
-	local route = routes.byId["hive-relay"]
-	local legacy = patrol.Get(high)
-	legacy.kind, legacy.preset, legacy.objectiveId, legacy.objectiveName = "overlord", route.id, "old-objective", "Old Objective"
-	legacy.rallyMap, legacy.rallyX, legacy.rallyY = route.map, route.stops[1].x, route.stops[1].y
-	legacy.created, legacy.expires = A.ns.Now(), A.ns.Now() + 3600
-	local oldId = patrol.campaigns:Write(nil, legacy)
-	check(oldId and patrol.Get(oldId).retired and not patrol.Get(oldId).active, "previously published Overlord presets are archived")
+	sim.jump(86400 - B.ns.Now() % 86400)
+	check(member.ReportOverlord("Arathi Highlands", "The Stone Circle", "Helped capture again during the next UTC day."),
+		"the same objective may be reported again after UTC midnight")
+	sim.advance(75)
+	local nextDay = patrol.Claims(true)[1]
+	check(nextDay and patrol.Decide(nextDay.id, true, "Confirmed again."), "an officer can approve a new UTC day")
+	sim.advance(75)
+	check(standings.Standing(B.ns.Me()).dawn == 88, "the repeated objective earns points on the next UTC day")
+	check(standings.PromotionCredit(B.ns.Me()) == 2, "the same normalized objective is only one distinct objective across UTC days")
 end)
 
 return scenarios

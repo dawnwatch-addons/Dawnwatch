@@ -179,10 +179,7 @@ scenario("paths: a step of two ranks is two clicks through the rank between; a s
 	sim.advance(40)
 	check(C.ns.Store.Char().profile.pvp and C.ns.Store.Char().profile.pvpmain, "PvP as the main interest ticks PvP too")
 	check(A.ns.Roster.Profile("Mira Vale").pvpmain == true, "and travels with the profile")
-	check(A.ns.Paths.Eligible("Mira Vale") ~= "Dawn Rider", "level and PvP preference alone do not qualify")
-	-- This scenario exercises the protected two-click UI. Real patrol approval is covered by the route scenario.
-	A.ns.Patrols.PromotionCredit = function(name) return name == "Mira Vale" and 2 or 0, 0 end
-	check(A.ns.Paths.Eligible("Mira Vale") == "Dawn Rider", "two approved patrols unlock the existing promotion workflow")
+	check(A.ns.Paths.Eligible("Mira Vale") == "Dawn Rider", "a level 60 Crimson Guard with PvP first meets Dawn Rider's step", tostring(A.ns.Paths.Eligible("Mira Vale")))
 	A:slash("/dw promotions")
 	RowOf(sim, A, function(item) return item.name == "Mira Vale" end):Click()
 	check(A:button("Promote to Dawn Rider") ~= nil, "Promote names the step's rank")

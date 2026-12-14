@@ -10,7 +10,7 @@ local HELP = {
 	"/dw rally - call the guild for backup (a draft; nothing is sent until you confirm)",
 	"/dw find <words> - find a page by its name, its old name or what it holds",
 	"/dw muster (or calls) - the board of calls and who rides",
-	"/dw patrols, overlordreport, leaderboard, uniforms - field assignments, guild points and cosmetic sets",
+	"/dw patrols, overlordreport, leaderboard - field assignments and guild points",
 	"/dw secure - mark your own call secured",
 	"/dw home; character: guide, gear, attunements, wishlist, achievements, profile - open that page",
 	"/dw chat; guild (Members): roster, news, nearby, activity, makeup, invites; board, polls, needs",
@@ -32,7 +32,7 @@ local HELP = {
 }
 
 -- other words for a page ; every page and section also answers to its own key (/dw roster, /dw crafting)
-local ALIAS = { standing = "leaderboard", campaigns = "patrols", uniform = "uniforms", crafts = "artisans", options = "settings", calls = "muster", vault = "bank", stock = "bankstock", items = "bankstock", raid = "raids",
+local ALIAS = { standing = "leaderboard", campaigns = "patrols", crafts = "artisans", options = "settings", calls = "muster", vault = "bank", stock = "bankstock", items = "bankstock", raid = "raids",
 	auto = "automatic", planner = "plan", mats = "plan", crafters = "artisans", craft = "artisans",
 	wish = "wishlist", loot = "loothistory", gargul = "loothistory", awards = "loothistory",
 	history = "loothistory", recruit = "recruits", version = "versions", dev = "versions", classes = "makeup", online = "activity", goals = "needs", window = "look",

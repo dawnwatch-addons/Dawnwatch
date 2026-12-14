@@ -124,7 +124,7 @@ local SCRIPTS_BY_KIND = {
 	Rotation = { OnPlay = 1, OnFinished = 1, OnStop = 1, OnPause = 1 },
 	Scale = { OnPlay = 1, OnFinished = 1, OnStop = 1, OnPause = 1 },
 }
-local CREATABLE = { Frame = 1, Button = 1, EditBox = 1, ModelScene = 1, DressUpModel = 1 }
+local CREATABLE = { Frame = 1, ScrollFrame = 1, Button = 1, EditBox = 1, ModelScene = 1, DressUpModel = 1 }
 
 local Methods = {}
 local function Nothing() end
@@ -900,7 +900,7 @@ local function BuildEnv(client)
 
 	env.CreateFrame = function(kind, name, parent, template)
 		-- a tick box is a button that keeps a tick : clicking it turns the tick before OnClick runs
-		local made = kind == "CheckButton" and "Button" or (kind == "ScrollFrame" and "Frame" or kind)
+		local made = kind == "CheckButton" and "Button" or kind
 		assert(CREATABLE[made], "CreateFrame: the mock does not make a " .. tostring(kind))
 		assert(parent == nil or IsWidget(parent), "CreateFrame: the parent is not a widget")
 		local applies = {}

@@ -250,11 +250,7 @@ function Paths.StepsFrom(rank, ranks)
 	for _, step in ipairs((Paths.Rules()).steps or {}) do
 		local to = Paths.PositionOf(step[2], ranks)
 		if U.Fold(step[1]) == U.Fold(rank) and to and to < from then
-			local needs = step[3]
-			if U.Fold(rank) == "crimson guard" and U.Fold(ranks[to]) == "dawn rider" then
-				needs = needs:gsub("[LPO]", "") .. "LPO"
-			end
-			out[#out + 1] = { to = ranks[to], position = to, needs = needs }
+			out[#out + 1] = { to = ranks[to], position = to, needs = step[3] }
 		end
 	end
 	return out

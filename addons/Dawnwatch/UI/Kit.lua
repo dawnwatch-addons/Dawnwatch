@@ -25,7 +25,8 @@
 -- And icons : the game's own, by file, by item, by spell, by class ; a question mark where the game has none.
 local ADDON, ns = ...
 
-local Kit = ns.Part("Kit")
+local Kit = {}
+ns.Kit = Kit
 
 Kit.MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\Media\\"
 Kit.FONT = STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF"
@@ -78,33 +79,7 @@ local STONE = { 0.86, 0.50, 0.48 }
 local MARBLE = { 0.70, 0.46, 0.46 }
 local PLATE = { 0.110, 0.036, 0.042, 0.94 }
 
-local function Tint(colour, rgb, factor, floor)
-	for channel = 1, 3 do colour[channel] = floor + rgb[channel] * factor end
-end
-
-function Kit.Init()
-	local look = ns.Store.Setting("look")
-	local style = look
-	if look == "class" then style = (ns.MyClass() or ""):lower() end
-	local theme = ns.Config.CLASS_THEME_BY_STYLE[style]
-	if not theme then return end
-	local accent = theme[3]
-	Kit.classTheme = style:upper()
-	Tint(C.bg, accent, .075, .014)
-	Tint(C.panel, accent, .135, .021)
-	Tint(C.inset, accent, .055, .014)
-	Tint(C.row, accent, .21, .025)
-	Tint(C.selected, accent, .36, .035)
-	Tint(C.crimson, accent, .45, .035)
-	Tint(C.crimsonHi, accent, .63, .05)
-	Tint(C.gold, accent, .74, .23)
-	Tint(C.goldHi, accent, .54, .44)
-	Tint(C.goldDim, accent, .48, .11)
-	Tint(STONE, accent, .44, .23)
-	Tint(MARBLE, accent, .35, .20)
-	Tint(PLATE, accent, .10, .021)
-end
-
+-- The game's images used by name. Each is named by this build's own interface files (docs\FINDINGS.md).
 local ART = {
 	hover = "Interface\\QuestFrame\\UI-QuestTitleHighlight",
 	knob = "Interface\\Buttons\\UI-ScrollBar-Knob",
@@ -632,7 +607,7 @@ end
 -- A button : the game's red one. Its own methods : SetLabel(text), GetLabel(), SetOn(bool), SetStyle(name).
 -- Styles : plain ; gold (the one thing a window is for) ; crimson (the one that is on, of several) ; danger.
 function Kit.Button(parent, label, width, height, style)
-	local button, native = Make("Button", nil, parent, not Kit.classTheme and "UIPanelButtonTemplate" or nil)
+	local button, native = Make("Button", nil, parent, "UIPanelButtonTemplate")
 	button:SetSize(width or 120, height or 24)
 	button.dwNative, button.dwLook, button.dwGround = native, "button", "dark"
 	button.dwStyle = STYLES[style or "plain"] and (style or "plain") or "plain"
@@ -681,7 +656,7 @@ function Kit.Nav(parent, label, width, height, icon)
 	Paint(row.dwMark, C.goldHi)
 	row.dwGlow = row:CreateTexture(nil, "ARTWORK")
 	row.dwGlow:SetAllPoints(row)
-	if not Kit.classTheme and Kit.Image(row.dwGlow, ART.hover) then
+	if Kit.Image(row.dwGlow, ART.hover) then
 		row.dwGlow:SetBlendMode("ADD")
 		row.dwGlow:SetVertexColor(1, 0.72, 0.60, 0.9)
 	else
@@ -1043,7 +1018,7 @@ function Kit.List(parent, width, height, rowHeight, build, fill)
 		row.dwGlow:SetAllPoints(row)
 		if paper then
 			Paint(row.dwGlow, HOVER)
-		elseif not Kit.classTheme and Kit.Image(row.dwGlow, ART.hover) then
+		elseif Kit.Image(row.dwGlow, ART.hover) then
 			row.dwGlow:SetBlendMode("ADD")
 			row.dwGlow:SetVertexColor(1, 0.72, 0.60, 0.8)
 		else
@@ -1831,47 +1806,47 @@ function Kit.Marks(parent, count, size)
 end
 
 function Kit.ReadText(parent, x, y, right, bottom, size, colour)
-    local frame = CreateFrame("Frame", nil, parent)
-    Kit.Stretch(frame, parent, x, y, right, bottom)
-    local scroll = CreateFrame("ScrollFrame", nil, frame)
-    Kit.Stretch(scroll, frame, 0, 0, 40, 0)
-    scroll:SetClipsChildren(true)
-    scroll:EnableMouseWheel(true)
-    local child = CreateFrame("Frame", nil, scroll)
-    scroll:SetScrollChild(child)
-    local label = Kit.Text(child, size, colour)
-    label:SetPoint("TOPLEFT", child, "TOPLEFT")
-    label:SetWordWrap(true); label:SetJustifyV("TOP")
-    local up = Kit.Button(frame, "Up", 34, 22, "plain")
-    up:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
-    local down = Kit.Button(frame, "Down", 34, 22, "plain")
-    down:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
-    local function Layout(reset)
-        local width, height = Kit.Size(scroll)
-        if width <= 0 or height <= 0 then return end
-        child:SetWidth(width); label:SetWidth(width)
-        local textHeight = label:GetStringHeight() or 0
-        child:SetHeight(math.max(height, textHeight + 4))
-        local limit = math.max(0, child:GetHeight() - height)
-        scroll:SetVerticalScroll(reset and 0 or math.min(scroll:GetVerticalScroll(), limit))
-        up:SetShown(limit > 0); down:SetShown(limit > 0)
-        up:SetOn(scroll:GetVerticalScroll() > 0)
-        down:SetOn(scroll:GetVerticalScroll() < limit)
-    end
-    local function Move(step)
-        local _, height = Kit.Size(scroll)
-        local limit = math.max(0, child:GetHeight() - height)
-        scroll:SetVerticalScroll(math.max(0, math.min(limit, scroll:GetVerticalScroll() + step)))
-        Layout(false)
-    end
-    up:SetScript("OnClick", function() Move(-90) end)
-    down:SetScript("OnClick", function() Move(90) end)
-    scroll:SetScript("OnMouseWheel", function(_, delta) Move(-delta * 36) end)
-    scroll:SetScript("OnSizeChanged", function() Layout(false) end)
-    function frame:SetText(value)
-        local changed = label:GetText() ~= (value or "")
-        label:SetText(value or "")
-        Layout(changed)
-    end
-    return frame
+	local frame = CreateFrame("Frame", nil, parent)
+	Kit.Stretch(frame, parent, x, y, right, bottom)
+	local scroll = CreateFrame("ScrollFrame", nil, frame)
+	Kit.Stretch(scroll, frame, 0, 0, 40, 0)
+	scroll:SetClipsChildren(true)
+	scroll:EnableMouseWheel(true)
+	local child = CreateFrame("Frame", nil, scroll)
+	scroll:SetScrollChild(child)
+	local label = Kit.Text(child, size, colour)
+	label:SetPoint("TOPLEFT", child, "TOPLEFT")
+	label:SetWordWrap(true); label:SetJustifyV("TOP")
+	local up = Kit.Button(frame, "Up", 34, 22, "plain")
+	up:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+	local down = Kit.Button(frame, "Down", 34, 22, "plain")
+	down:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", 0, 0)
+	local function Layout(reset)
+		local width, height = Kit.Size(scroll)
+		if width <= 0 or height <= 0 then return end
+		child:SetWidth(width); label:SetWidth(width)
+		local textHeight = label:GetStringHeight() or 0
+		child:SetHeight(math.max(height, textHeight + 4))
+		local limit = math.max(0, child:GetHeight() - height)
+		scroll:SetVerticalScroll(reset and 0 or math.min(scroll:GetVerticalScroll(), limit))
+		up:SetShown(limit > 0); down:SetShown(limit > 0)
+		up:SetOn(scroll:GetVerticalScroll() > 0)
+		down:SetOn(scroll:GetVerticalScroll() < limit)
+	end
+	local function Move(step)
+		local _, height = Kit.Size(scroll)
+		local limit = math.max(0, child:GetHeight() - height)
+		scroll:SetVerticalScroll(math.max(0, math.min(limit, scroll:GetVerticalScroll() + step)))
+		Layout(false)
+	end
+	up:SetScript("OnClick", function() Move(-90) end)
+	down:SetScript("OnClick", function() Move(90) end)
+	scroll:SetScript("OnMouseWheel", function(_, delta) Move(-delta * 36) end)
+	scroll:SetScript("OnSizeChanged", function() Layout(false) end)
+	function frame:SetText(value)
+		local changed = label:GetText() ~= (value or "")
+		label:SetText(value or "")
+		Layout(changed)
+	end
+	return frame
 end

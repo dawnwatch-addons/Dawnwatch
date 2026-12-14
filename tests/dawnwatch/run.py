@@ -154,6 +154,7 @@ def known_methods():
         "Texture": region | doc("SimpleTextureBaseAPI") | doc("SimpleTextureAPI"),
         "FontString": region | doc("SimpleFontStringAPI"),
         "Frame": frame,
+        "ScrollFrame": frame | doc("SimpleScrollFrameAPI"),
         "Button": frame | doc("SimpleButtonAPI"),
         "EditBox": frame | doc("SimpleEditBoxAPI"),
         "GameTooltip": frame | doc("FrameAPITooltip") | tooltip,
