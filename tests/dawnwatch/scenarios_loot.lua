@@ -53,9 +53,9 @@ scenario("loot history: the loot master's Gargul awards, the guild sees who got 
 	-- the page
 	D:slash("/dw loothistory")
 	sim.advance(1)
-	check(D:sees("Molten Core") and D:sees("3 items   2 raiders") and D:sees("Striker's Mark") and D:sees("(disenchanted)"), "the page lists the raid and its items")
-	D:click("By raid  v")
-	D:click("By raider or item")
+	check(D:sees("Molten Core") and D:sees("3 items   2 members") and D:sees("Striker's Mark") and D:sees("(disenchanted)"), "the page lists the raid and its items")
+	D:click("By run  v")
+	D:click("By member or item")
 	D:type("history-search", "Mira")
 	sim.advance(1)
 	check(D:sees("Arcanist Boots") and not D:sees("Striker's Mark"), "by raider : Mira's items only")
@@ -187,7 +187,7 @@ scenario("loot history: from Gargul's own saved history ; Gargul switched off ; 
 	sim.advance(200)
 	C:slash("/dw loothistory")
 	sim.advance(1)
-	check(#C.ns.LootLog.List() == 1 and C:sees("Gargul is not installed here"), "without Gargul : the guild's history, and a word on why nothing is recorded here")
+	check(#C.ns.LootLog.List() == 1 and C:sees("rare and better items guildmates got in dungeons and raids"), "without Gargul : the guild's history, and where it comes from")
 	C:slash("/dw diag")
 	check(C:said("Gargul not installed"), "/dw diag says it too")
 	sim.noGargul = nil

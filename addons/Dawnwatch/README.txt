@@ -1,4 +1,4 @@
-DAWNWATCH 0.35.0 (beta)
+DAWNWATCH 0.37.0 (beta)
 A guild hub for World of Warcraft: Forever (interface 16001)
 Made by Song, for Crimson Dawn and for any guild that wants it
 
@@ -6,7 +6,7 @@ Made by Song, for Crimson Dawn and for any guild that wants it
 INSTALL
 
 1. Close the game first. A version with new files needs the game started again: /reload is not
-   enough. (0.35.0 has no new file: coming from 0.32.0 or later, a /reload after unzipping is enough.)
+   enough. (0.37.0 has a new file: start the game again after unzipping.)
 2. Unzip so that these two folders are:
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch_Data
@@ -159,12 +159,14 @@ counted beside the name).
              With KinFolk, its bank requests show here too (answered in KinFolk).
   Raids & Events
              Events: guild events with sign-up: Going, Maybe, Not Going, and your role.
-             Loot History: who got what in the guild's raids, as Gargul handed it out: by raid, or
-             by raider and item (see LOOT HISTORY below).
+             My Loot: what you looted and won in dungeons and raids, and every roll you made.
+             Guild Loot (was Loot History): what guildmates got there, and Gargul's raid awards
+             (see LOOT WITHOUT GARGUL and LOOT HISTORY below).
  LEADING     (officers only: a member does not see it)
   Officers   (officers only) who counts as an officer, the guild's profile, notices to the guild;
-             Versions (developer mode). Promotions: members' requests and who meets a step, your
-             word on them, Promote and Say No. Paths Setup: what each rank means and leads to.
+             Versions (developer mode). Promotions: members' requests and who meets a step, each
+             member's record, your word on them, Promote and Say No. Guild History: who joined,
+             who invited them, rank changes and departures. Paths Setup: what each rank means.
              Guild Info (also for any rank the game lets set the message of the day): the message
              of the day, the guild information, the game's guild news.
   Recruiting (officers only) Post: the guild's ads, posted in a channel with a click. Prospects:
@@ -203,6 +205,21 @@ THE PLAN AND THE FARM LIST
   /dw farm shows or hides the farm list. The plan is your character's own and is sent to nobody.
 
 
+LOOT WITHOUT GARGUL: MY LOOT AND GUILD LOOT (0.37.0)
+
+  1. Nothing to set up: Dawnwatch reads the game's own loot lines in a dungeon or a raid (who got
+     what, every Need, Greed, Disenchant and Pass with its roll, who won, everyone passed) and the
+     boss that died just before. Gargul is not needed.
+  2. Raids & Events, My Loot (/dw myloot): what this character looted or won there, and every roll
+     you made, won or lost, with who won and everyone's rolls. By run, every roll, or everything;
+     uncommon and better, rare and better, or epics; a search. Kept on this character for a year.
+  3. Raids & Events, Guild Loot (/dw loot): the rare and better items guildmates got in dungeons
+     and raids, how (Need 97, looted, from the loot master), where and from which boss, with what
+     Gargul awarded. By run, or by member and item; raids, dungeons or both. Each member's
+     Dawnwatch sends their own; one who saw a guildmate without Dawnwatch get something sends it.
+  4. Settings, Automatic, Loot: "Share my finds with the guild" off sends nothing of yours.
+
+
 LOOT HISTORY (0.31.0, with Gargul)
 
   1. The loot master hands out loot with Gargul, as usual. Each item Gargul awards in a raid led by a
@@ -214,15 +231,34 @@ LOOT HISTORY (0.31.0, with Gargul)
      the awards down instead (the first of them, after a short wait).
   4. An award Gargul edits (another winner, off spec) or takes back changes here too. An officer
      can take a wrong one out: right-click it, Take Out of the Record.
-  5. Raids & Events, Loot History: by raid (each raid's items and how many got something), or by
-     raider and item, with a search. Ninety days are kept. Right-click an item to put it on your
+  5. Raids & Events, Guild Loot: by run (each run's items and how many got something), or by
+     member and item, with a search. Ninety days are kept. Right-click an item to put it on your
      wishlist. Awards Gargul made before Dawnwatch listened (in Gargul's own saved history) are
      taken in a minute after logging in.
 
   Gargul is only listened to, through the events it opens to other addons; nothing of Gargul's is
-  changed. Settings, Automatic, Raid loot: switch it off and your Dawnwatch writes nothing down
+  changed. Settings, Automatic, Loot: switch it off and your Dawnwatch writes nothing down
   (you still see what guildmates recorded). A raid led by someone from another guild is not written
   down.
+
+
+A MEMBER'S RECORD, AND GUILD HISTORY (0.36.0)
+
+  1. Officers, Promotions: pick a member and the panel on the right is their record, to help you
+     decide: the step they are on and what is met; when they joined and who invited them; whom they
+     brought in themselves and how many stayed; every rank change and who made it; what they did in
+     the last 30 days (calls they rode to, crafts made for others, event sign-ups, board posts, raid
+     loot, levels); when they were last online, their alts, profile and notes. Scroll it with the
+     mouse wheel. The list says who invited each member.
+  2. Where it comes from: the game's guild log (who invited whom, joins, promotions and demotions
+     with who did them, who left or was removed). The game keeps only its latest events; Dawnwatch
+     now keeps them for good. With KinFolk enabled, its record of the weeks before is read too.
+     What members did is what your own Dawnwatch saw while you were online, from 0.36.0 on.
+  3. With KinFolk: click Import from KinFolk (top right of Promotions) once, so officers without
+     KinFolk see the same join days, inviters and rank changes.
+  4. Officers > Guild History (/dw guildhistory): every join, invitation, rank change and departure,
+     newest first; search by name, filter by kind; who brings members in and how many stay. Pick a
+     line and Their Record opens that member on Promotions.
 
 
 THE WATCH WINDOW: CLICK TO TARGET (0.35.0)
@@ -388,6 +424,9 @@ WHAT YOU SHARE
   lie in.
   What Gargul awards in a guild raid is told to the guild (item, winner, time, raid, off spec) by
   the loot master's Dawnwatch, or a raider's when the loot master has none (Settings, Automatic).
+  The rare and better items you get in a dungeon or a raid are told to the guild (item, how, the
+  roll, where, the boss), unless Share my finds is off (Settings, Automatic). Your own rolls and
+  everything else on My Loot stay on your computer.
   Guild chat typed in Dawnwatch is ordinary guild chat, and so is a line said with one of the
   "Say in Guild Chat" buttons.
 
@@ -405,7 +444,7 @@ COMMANDS
   /dw home | character | guide | gear | attunements | wishlist | achievements | profile
   /dw chat | roster | news | nearby | activity | makeup | invites | board | polls | needs
   /dw watch | camps | enemies | places | artisans | plan | requests | coverage
-  /dw bank (the vault) | stock | bankrequests | events | loothistory (loot, gargul)
+  /dw bank (the vault) | stock | bankrequests | events | myloot (rolls) | loothistory (loot, gargul, guildloot)
   /dw officers | versions (officers, developer mode) | settings | look | chatbox | notices | automatic | sounds
   /dw paths (ranks)    the guild's ranks and your path; /dw promotions, /dw pathrules (officers)
   /dw guildinfo | motd the message of the day, the guild information and news (officers)

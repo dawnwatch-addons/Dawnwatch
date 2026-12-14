@@ -3,7 +3,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "0.35.0"
+ns.VERSION = "0.37.0"
 
 ns.Config = {
 	GUILD_NAME = "Crimson Dawn",
@@ -281,6 +281,7 @@ ns.DefaultSettings = {
 	pollNotice = true,            -- a chat line when a guildmate starts a poll
 	bankNotice = true,            -- for officers : a chat line when a guildmate asks the bank for something
 	useGargul = true,             -- (0.31.0) write down what Gargul hands out in the guild's raids, for the loot history
+	shareLoot = true,             -- (0.37.0) send the rare and better items found in dungeons and raids to the guild's loot history
 	-- where each kind of line nobody asked for goes (0.23.0, Settings, Chat Box) : "main" (the main chat tab), "off", or
 	-- the name of a chat tab ; one whose tab is not open goes to the main tab (Core.lua, ns.Chatbox)
 	chatCalls = "main", chatEnemies = "main", chatAsks = "main", chatNews = "main", chatOwn = "main", chatUpdates = "main",

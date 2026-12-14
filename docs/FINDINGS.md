@@ -1251,3 +1251,13 @@ Leads only. The installed client and its matching UI source decide.
 | Whether `C_Container.UseContainerItem` puts an item into an open trade from an addon here | **unverified in this game** | Dawnwatch checklist step 186 |
 | Whether the tooltip's trade-time line reads here, and in what words | **unverified in this game** | Dawnwatch checklist step 184 |
 | Whether `GiveMasterLoot` gives from the loot window here | **unverified in this game**, only if Master Looter is offered | Dawnwatch checklist step 190 |
+
+### Dawnwatch 0.37.0 (2026-12-13): loot and rolls without Gargul
+
+| Finding | How known | Where |
+|---|---|---|
+| `CHAT_MSG_LOOT` carries no `SecretInChatMessagingLockdown`; `CHAT_MSG_GUILD` and `CHAT_MSG_SYSTEM` (the /roll results) do | client documentation | `ChatInfoDocumentation.lua:1623, 1816, 2454` |
+| `ENCOUNTER_END` (encounterID, encounterName, difficultyID, groupSize, success, encounterUnitStatus) has no secret flag | client documentation | `EncounterInfoDocumentation.lua:40-49` |
+| `C_LootHistory`: `GetAllEncounterInfos`, `GetInfoForEncounter` (encounterName), `GetSortedDropsForEncounter`, `GetSortedInfoForDrop` (winner, rollInfos with state and roll, allPassed); `LOOT_HISTORY_UPDATE_DROP` | client documentation | `LootHistoryDocumentation.lua` |
+| The `LOOT_*` wordings (`LOOT_ITEM`, `LOOT_ROLL_WON_NO_SPAM_NEED` ...) are in no Lua file of the client's interface: they are GlobalStrings, read from `_G` at run time | searched `refs\wow-ui-source` | Dawnwatch's English copies are the fallback |
+| Which wordings this client prints, whether the loot lines reach an addon inside an instance, whether `ENCOUNTER_END` and the loot history fire for this game's bosses | **unverified in this game** | `/dw diag`, "Loot and rolls"; Dawnwatch checklist steps 240-245 |

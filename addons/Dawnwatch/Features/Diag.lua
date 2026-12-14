@@ -125,6 +125,7 @@ function Diag.Lines()
 	if ns.Welcome then Add("Welcome", (Store.Setting("welcomeOffer") and "a Welcome link when someone joins" or "off") .. "; the line: " .. ns.Welcome.Line("Newcomer")) end
 	if ns.Keys then Add("Keys", ns.Keys.Describe()) end
 	Add("Loot history", ns.LootLog and ns.LootLog.Describe() or "NOT LOADED: the game must be restarted after the update")
+	Add("Loot and rolls", ns.Drops and ns.Drops.Describe() or "NOT LOADED: the game must be restarted after the update")
 	local read = ns.Bank.lastRead
 	Add("Guild bank", string.format("functions %s; %s", YesNo(Has("GetGuildBankItemLink") and Has("QueryGuildBankTab") and Has("GetNumGuildBankTabs")),
 		read and (read.problem and ("nothing read: " .. read.problem) or (read.tabs .. " tabs read at the last visit, " .. read.changed .. " changed"))

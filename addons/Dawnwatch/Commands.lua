@@ -15,8 +15,8 @@ local HELP = {
 	"/dw chat; guild (Members): roster, news, nearby, activity, makeup, invites; board, polls, needs",
 	"/dw rally section: watch, camps, enemies, watchwindow, places - the enemy watch and field camps",
 	"/dw crafting: artisans, plan, requests, coverage; bank (the vault, slot by slot), stock (one list), bankrequests",
-	"/dw raids (Raids & Events): events, loothistory - guild events, and who got what from Gargul in the guild's raids",
-	"/dw officers; recruiting: post (the guild's ads), prospects (players without a guild), recruits, interview - for officers",
+	"/dw raids (Raids & Events): events, myloot (also rolls), loothistory (also loot, guildloot) - guild events, your loot and rolls in dungeons and raids, the guild's",
+	"/dw officers, promotions, guildhistory, pathrules; recruiting: post (the guild's ads), prospects (players without a guild), recruits, interview - for officers",
 	"/dw settings, look, chatbox, notices, automatic, sounds - the switches",
 	"/dw camp - report a field camp where you stand, or update yours (a campfire you light reports itself)",
 	"/dw farm - show or hide the farm list of your plan on screen",
@@ -34,7 +34,7 @@ local HELP = {
 local ALIAS = { crafts = "artisans", options = "settings", calls = "muster", vault = "bank", stock = "bankstock", items = "bankstock", raid = "raids",
 	auto = "automatic", planner = "plan", mats = "plan", crafters = "artisans", craft = "artisans",
 	wish = "wishlist", loot = "loothistory", gargul = "loothistory", awards = "loothistory",
-	history = "loothistory", recruit = "recruits", version = "versions", dev = "versions", classes = "makeup", online = "activity", goals = "needs", window = "look",
+	history = "loothistory", guildloot = "loothistory", rolls = "myloot", myrolls = "myloot", mydrops = "myloot", recruit = "recruits", version = "versions", dev = "versions", classes = "makeup", online = "activity", goals = "needs", window = "look",
 	post = "posting", ads = "posting", ad = "posting", prospect = "prospects", who = "prospects", recruitment = "recruiting",
 	bell = "notices", quiet = "notices", reminders = "notices",
 	-- 0.28.0 : the words of sections that went away, and of the new ones and new names
@@ -45,7 +45,7 @@ local ALIAS = { crafts = "artisans", options = "settings", calls = "muster", vau
 	ranks = "paths", rank = "paths", promotion = "paths", path = "paths", promote = "promotions", pathsetup = "pathrules",
 	rules = "pathrules", info = "guildinfo", ginfo = "guildinfo", guildnews = "guildinfo",
 	-- 0.34.0 : KinFolk's records imported (Paths Setup), and the guild anniversaries on News
-	kinfolk = "pathrules", import = "pathrules", anniversaries = "news", anniversary = "news" }
+	kinfolk = "pathrules", import = "pathrules", guildlog = "guildhistory", joins = "guildhistory", departures = "guildhistory", record = "promotions", anniversaries = "news", anniversary = "news" }
 Commands.ALIAS = ALIAS -- for the hub's Find
 
 -- More words, added by the parts that own them : Commands.Add("poll", function(rest) ... end, "help line")
@@ -140,7 +140,7 @@ end
 -- started, so after an update taken in with /reload they are missing until the game is started again.
 function Commands.Missing()
 	local missing = {}
-	for _, part in ipairs({ "Sounds", "Spy", "Scanner", "Plan", "Prices", "Achievements", "Attunements", "Gear", "Sheets", "Wishlist", "LootLog", "Recruits", "Activity", "Versions", "Posting", "Prospects", "Welcome", "Keys", "Invites", "InviteDialog", "Guide" }) do
+	for _, part in ipairs({ "Sounds", "Spy", "Scanner", "Plan", "Prices", "Achievements", "Attunements", "Gear", "Sheets", "Wishlist", "LootLog", "Recruits", "Activity", "Versions", "Posting", "Prospects", "Welcome", "Keys", "Invites", "InviteDialog", "Guide", "History", "Drops" }) do
 		if not ns[part] then missing[#missing + 1] = part end
 	end
 	return missing
