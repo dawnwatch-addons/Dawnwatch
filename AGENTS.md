@@ -40,7 +40,9 @@ Rules:
    person asked for exactly that and has the rights to do it.
 
 In Song's own checkout, `origin` is `dawnwatch-addons/Dawnwatch` itself, so branches are pushed there. Everything else
-above is the same. Releases move `main` up to `dev` (a fast-forward), only when Song asks for a release.
+above is the same. Releases move `main` up to `dev` (a fast-forward), only when Song asks for a release. The push to
+`main` starts `.github/workflows/release.yml`, which checks it, packs the zip and publishes the GitHub Release for the
+version in the TOC.
 
 ## Checks before every push
 

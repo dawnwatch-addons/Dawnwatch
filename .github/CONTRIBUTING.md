@@ -71,8 +71,9 @@ two people don't build the same thing and nobody builds something that won't be 
    git merge upstream/dev
    ```
 
-Song sets version numbers and makes the releases (`main` is moved up to `dev`, and that goes to CurseForge): leave
-`## Version` and `ns.VERSION` as they are.
+Song sets version numbers and makes the releases: `main` is moved up to `dev`, GitHub checks it, packs the zip and
+puts it on the repository's Releases page, and that goes to CurseForge. Leave `## Version` and `ns.VERSION` as they
+are.
 
 ## Ground rules
 
