@@ -1,6 +1,6 @@
 # Dawnwatch
 
-A guild hub for **WoW Forever** (interface 16001), made by Song for Crimson Dawn: backup calls with a pin on the
+A guild hub for **WoW Forever** (interface 16001), made by Song and Rig for Crimson Dawn: backup calls with a pin on the
 map, roster, guild chat and news, crafting with a recipe plan, the guild bank, events, a loot history from Gargul,
 paths and promotions, a gear guide, recruiting, and a watch for enemy players. It talks only to guildmates who also
 run it, over the guild's own addon channel.
