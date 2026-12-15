@@ -108,6 +108,10 @@ local function Members()
 	return out
 end
 
+local function OpenRoster(key, value)
+	ns.Fire("OPEN_FILTERED_ROSTER", key, value, who:Get())
+end
+
 local function DrawMakeup()
 	if not makePage then return end
 	local members = Members()
@@ -120,7 +124,8 @@ local function DrawMakeup()
 	for token, name in pairs(U.CLASSES) do
 		local value = byClass[token] or 0
 		rows[#rows + 1] = { label = name, value = value, colour = token, text = value .. (count > 0 and string.format("  (%d%%)", math.floor(100 * value / count + 0.5)) or ""),
-			tip = value .. " of " .. count .. " " .. name .. (value == 1 and "" or "s") }
+			tip = value .. " of " .. count .. " " .. name .. (value == 1 and "" or "s") .. ". Click to open these characters in Roster.",
+			onPick = function() OpenRoster("class", token) end }
 	end
 	table.sort(rows, function(a, b)
 		if a.value ~= b.value then return a.value > b.value end
@@ -145,11 +150,15 @@ local function DrawMakeup()
 		local role = ns.Roster.RoleOf(member.name) or "?"
 		roleCount[role] = (roleCount[role] or 0) + 1
 	end
+	local function RoleBar(label, token, colour)
+		return { label = label, value = roleCount[token], colour = colour,
+			tip = "Click to open these characters in Roster.", onPick = function() OpenRoster("role", token) end }
+	end
 	roles:SetData({
-		{ label = "Tanks", value = roleCount.T, colour = { 0.44, 0.66, 0.86 }, text = tostring(roleCount.T) },
-		{ label = "Healers", value = roleCount.H, colour = { 0.42, 0.66, 0.31 }, text = tostring(roleCount.H) },
-		{ label = "Damage", value = roleCount.D, colour = { 0.80, 0.25, 0.15 }, text = tostring(roleCount.D) },
-		{ label = "Role not known", value = roleCount["?"], colour = { 0.55, 0.50, 0.45 }, tip = "Members who have not shared their main role (My Profile)." },
+		RoleBar("Tanks", "T", { 0.44, 0.66, 0.86 }),
+		RoleBar("Healers", "H", { 0.42, 0.66, 0.31 }),
+		RoleBar("Damage", "D", { 0.80, 0.25, 0.15 }),
+		RoleBar("Role not known", "?", { 0.55, 0.50, 0.45 }),
 	})
 	makeNote:SetText(count .. " member" .. (count == 1 and "" or "s") .. " counted.  Roles: each member's main role, where they shared it.")
 end

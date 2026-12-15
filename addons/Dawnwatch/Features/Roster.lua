@@ -324,11 +324,34 @@ end
 --   sort = "name" | "level" | "class" | "rank" | "zone" | "seen", reverse = true }
 -- Without a sort : those online first, then the shortest absence, by name. With `group`, alts follow their
 -- main, and a second value says who stands under whom : { [alt] = main }.
+-- Unknown dates and any active linked character exclude a family from review.
+-- Characters that did not declare an alt relationship cannot be grouped.
+local function InactiveFamilies(days)
+	local out = {}
+	if not (ns.Officers and ns.Officers.Am()) then return out end
+	local map = Links()
+	for _, member in ipairs(sorted) do
+		local main = map.main[member.name] or member.name
+		if out[main] == nil then out[main] = true end
+		if member.online or type(member.away) ~= "number" or member.away < days * 24 then out[main] = false end
+	end
+	return out
+end
+
 function Roster.List(filter)
 	filter = filter or {}
+	local reviewing = tonumber(filter.inactiveDays)
+	local inactive = reviewing and InactiveFamilies(reviewing)
+	local families = (filter.mains or reviewing) and Links()
 	local out = {}
 	for _, member in ipairs(sorted) do
 		local keep = not filter.online or member.online
+		if keep and filter.role and filter.role ~= "" then keep = (Roster.RoleOf(member.name) or "?") == filter.role end
+		if keep and filter.rank ~= nil then keep = member.rankIndex == filter.rank end
+		if keep and filter.mains then keep = not families.main[member.name] end
+		if keep and reviewing then keep = inactive[families.main[member.name] or member.name] == true end
+		if keep and filter.scope == "max" then keep = member.level >= Config.MAX_LEVEL end
+		if keep and filter.scope == "active" then keep = ns.Activity and ns.Activity.ActiveWithin(member, 14) end
 		if keep and filter.class and filter.class ~= "" then keep = member.class == filter.class end
 		if keep and filter.dawnwatch then keep = Roster.HasDawnwatch(member.name) end
 		if keep and filter.text and filter.text ~= "" then keep = Matches(member, filter.text) end
@@ -337,6 +360,38 @@ function Roster.List(filter)
 	if (SORTS[filter.sort or ""] and filter.sort ~= "seen") or filter.reverse then table.sort(out, Order(filter.sort, filter.reverse)) end
 	if filter.group then return Grouped(out) end
 	return out
+end
+
+-- Explicit allowlist, in the caller's displayed order: never serialize private
+-- or officer notes, locations, last seen, or officer judgments.
+local function ExportCell(value)
+	return (tostring(value or ""):gsub("[%c]", " "))
+end
+
+local function CSV(value)
+	local cell = ExportCell(value)
+	if cell:match("^%s*[=+@-]") then cell = "'" .. cell end
+	return '"' .. cell:gsub('"', '""') .. '"'
+end
+
+function Roster.ExportShown(rows, format)
+	local csv = format == "csv"
+	local lines = { csv and "Name,Level,Class,Role,Rank,Status" or "Name | Level | Class | Role | Rank | Status" }
+	local fenceChar = string.char(96)
+	for _, member in ipairs(rows) do
+		local fields = {
+			member.name or "", member.level or "", U.ClassName(member.class) or "",
+			ROLES[Roster.RoleOf(member.name)] or "Unknown", member.rank or "",
+			member.online and "Online" or "Offline",
+		}
+		for index, value in ipairs(fields) do
+			fields[index] = csv and CSV(value) or ExportCell(value):gsub("[@|<>" .. fenceChar .. "]", " ")
+		end
+		lines[#lines + 1] = table.concat(fields, csv and "," or " | ")
+	end
+	if csv then return table.concat(lines, "\r\n") end
+	local fence = string.rep(fenceChar, 3)
+	return fence .. "\n" .. table.concat(lines, "\n") .. "\n" .. fence
 end
 
 function Roster.Counts()

@@ -69,11 +69,14 @@ local SECTIONS = {
 -- "its not clear as to which tab achievements are under until you explore the whole interface by hand"). A page
 -- may say it itself (`about` in Hub.AddTab) ; a page with neither is caught by the tests.
 local ABOUT = {
+	uniforms = "Five optional Crimson Dawn uniforms with item sources and copyable preview links.",
+	forming = "Guild groups forming now, including guild listings visible in the native Group Finder.",
+	bankledger = "Read-only vault balance and native transactions, when accessible.",
 	home = "The guild at a glance, and a box to find who makes something.",
 	patrols = "Crimson Path PvE and gold patrols, Dawn Path Overlord objectives, and completion reports.",
 	muster = "Every open call for backup, who is riding to it, and how long ago.",
 	watch = "Hostile players you targeted, pointed at or saw, and your kill-on-sight list.",
-	roster = "Every guildmate in columns to sort and filter, with a card for the one you pick.",
+	roster = "Filter by role, rank or main and export the shown roster, with a card for the one you pick.",
 	news = "Who joined, left, changed rank or gained a level.",
 	nearby = "Guildmates who share where they are, on your zone's map.",
 	profile = "Your role, what you enjoy, and which character is your main.",
@@ -93,7 +96,7 @@ local ABOUT = {
 	myloot = "What you looted and won in dungeons and raids, and every roll you made, with who won and everyone's rolls.",
 	loothistory = "What guildmates got in dungeons and raids (rare and better) and Gargul's raid awards: by run, or by member and item.",
 	activity = "When guildmates are online, by day and hour.",
-	makeup = "The guild's classes, levels and roles.",
+	makeup = "The guild's classes, levels and roles; click a class or role to open its roster.",
 	needs = "Who would like help with what, who can help, and the guild's gaps.",
 	board = "Short guild posts, with the officers' notices first.",
 	polls = "A question with up to four answers, one vote each.",
@@ -129,7 +132,8 @@ local window, current     -- current = the page key on screen
 -- that it grows when the window does (the grip in its corner). The window is never made smaller than this.
 Hub.PAGE_WIDTH = Config.HUB_WIDTH - 24
 Hub.PAGE_HEIGHT = Config.HUB_HEIGHT - HEADER - STRIP - FOOTER - 24
-local PAGE_LEFT, PAGE_TOP = SIDEBAR + 12, HEADER + STRIP + 8
+local PAGE_TOP = HEADER + STRIP + 8
+local RAIL, PAGE_LEFT = 0, SIDEBAR + 12
 local MIN_WIDTH, MIN_HEIGHT = Config.HUB_WIDTH + SIDEBAR, Config.HUB_HEIGHT
 local RIGHT_GAP = MIN_WIDTH - PAGE_LEFT - Hub.PAGE_WIDTH        -- from the page's right edge to the window's
 local BOTTOM_GAP = MIN_HEIGHT - PAGE_TOP - Hub.PAGE_HEIGHT      -- and from its bottom edge
@@ -646,7 +650,7 @@ local function Strip(section, key)
 		for _, def in ipairs(section.pages) do
 			if Seen(def) then letters = letters + #def.title end
 		end
-		local room = (Kit.Size(window) or 0) - PAGE_LEFT - 8
+		local room = (Kit.Size(window) or 0) - PAGE_LEFT - RIGHT_GAP
 		local over = several * (pad + gap) + 7.4 * letters - room
 		if room > 0 and over > 0 then
 			pad = math.max(14, pad - over / several)
@@ -721,6 +725,8 @@ Select = function(key, asSection)
 			if window.paper then
 				other.page.dwGround = "paper"
 				other.page:SetFrameLevel(window.paper:GetFrameLevel() + 2)
+			elseif window.dwHallBorder then
+				other.page:SetFrameLevel(window.dwHallBorder:GetFrameLevel() + 1)
 			end
 			other.page:SetSize(Hub.PAGE_WIDTH, Hub.PAGE_HEIGHT)
 			other.page:SetPoint("TOPLEFT", window, "TOPLEFT", PAGE_LEFT, -PAGE_TOP)
@@ -774,8 +780,13 @@ local function Found(text)
 end
 
 local function Build()
-	-- the game's own window, with the crest in its round portrait ; dragged by its frame
-	window = Kit.Window(WINDOW, Config.HUB_WIDTH + SIDEBAR, Config.HUB_HEIGHT, "Dawnwatch", true, SavePlace)
+	-- Give the banners their own gutters, not space already used by buttons or pages.
+	local hall = ns.Heraldry and Store.Setting("heraldry") == true
+	RAIL = hall and ns.Heraldry.RAIL or 0
+	PAGE_LEFT, MIN_WIDTH = RAIL + SIDEBAR + 12, Config.HUB_WIDTH + SIDEBAR + 2 * RAIL
+	RIGHT_GAP = MIN_WIDTH - PAGE_LEFT - Hub.PAGE_WIDTH
+	Hub.MIN_WIDTH = MIN_WIDTH
+	window = Kit.Window(WINDOW, MIN_WIDTH, MIN_HEIGHT, "Dawnwatch", true, SavePlace)
 	window:SetFrameStrata("HIGH")
 	window:SetFrameLevel(10)
 	window:SetToplevel(true)
@@ -793,11 +804,18 @@ local function Build()
 	-- the picture is the player's to choose (Settings, Look) : Dress() lays it over the band
 	local dawn = header:CreateTexture(nil, "BACKGROUND", nil, 1) -- under the frame's own corner piece, which is of this level
 	window.header, window.banner = header, dawn
-	window.bandWidth, window.bandHeight = Config.HUB_WIDTH + SIDEBAR - 2 * inset + 2, HEADER - top
-	local under = Kit.Title(Kit.Text(header, 19, "goldHi", "LEFT"), 19)
-	local left = window.dwNative and 66 or 12
+	window.bandWidth, window.bandHeight = MIN_WIDTH - 2 * inset + 2, HEADER - top
+	if hall then
+		ns.Heraldry.Header(header)
+		local portrait = window.dwNative and window.PortraitContainer
+		if portrait and portrait.Hide then portrait:Hide() end
+	end
+	local titleSize = hall and 17 or 19
+	local under = Kit.Title(Kit.Text(header, titleSize, "goldHi", "LEFT"), titleSize)
+	local left = hall and 116 or (window.dwNative and 66 or 12)
 	under:SetPoint("LEFT", header, "LEFT", left, window.dwNative and -6 or 0)
-	under:SetWidth(window.bandWidth - left - BAND_RIGHT) -- up to Go To, Find and Rally for Backup
+	window.bandRight = BAND_RIGHT + (hall and 32 or 0)
+	under:SetWidth(window.bandWidth - left - window.bandRight) -- up to Go To, Find and Rally for Backup
 	window.under, window.underLeft = under, left
 	Dress()
 	local line = header:CreateTexture(nil, "ARTWORK")
@@ -807,7 +825,7 @@ local function Build()
 	Kit.Paint(line, C.gold)
 
 	window.rally = Kit.Button(header, "Rally for Backup", 190, 32, "gold")
-	window.rally:SetPoint("RIGHT", header, "RIGHT", -12, 0)
+	window.rally:SetPoint("RIGHT", header, "RIGHT", hall and -44 or -12, 0)
 	window.rally:SetScript("OnClick", function() ns.RallyDraft.Open() end)
 	Kit.Tip(window.rally, "Rally for backup", "Call the guild to where you are, or to where you fell. Nothing is sent until you confirm.  /dw rally")
 
@@ -853,8 +871,8 @@ local function Build()
 	-- the sidebar : a well with one line per section that has a page
 	local side = Kit.Well(window)
 	if rawget(side, "Bg") then side.Bg:SetVertexColor(0.38, 0.24, 0.24, 1) end -- darker than other wells, as the page is light
-	side:SetPoint("TOPLEFT", window, "TOPLEFT", inset + 2, -(HEADER + 5))
-	side:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", inset + 2, inset + 2)
+	side:SetPoint("TOPLEFT", window, "TOPLEFT", RAIL + inset + 2, -(HEADER + 5))
+	side:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", RAIL + inset + 2, inset + 2)
 	side:SetWidth(SIDEBAR - inset - 6)
 	window.side = side
 	for _, section in ipairs(SECTIONS) do
@@ -878,6 +896,7 @@ local function Build()
 		local label = CreateFrame("Button", nil, side)
 		label:SetSize(SIDEBAR - inset - 14, GROUP_HEIGHT)
 		label.dwSays = group.title
+		if hall then ns.Heraldry.Section(label) end
 		local name = Kit.Text(label, 10, "dim", "LEFT")
 		name:SetPoint("LEFT", label, "LEFT", 8, 0)
 		name:SetText(string.upper(group.title))
@@ -912,6 +931,7 @@ local function Build()
 		window.paper = paper
 	end
 
+	if hall then ns.Heraldry.Frame(window, HEADER + 4, PAGE_LEFT, RIGHT_GAP, BOTTOM_GAP, window.paper ~= nil) end
 	window.heading = Kit.Title(Kit.Text(window, 15, "gold"), 15)
 	window.heading:SetPoint("TOPLEFT", window, "TOPLEFT", PAGE_LEFT + 2, -(HEADER + 11))
 	window.heading:SetPoint("TOPRIGHT", window, "TOPRIGHT", -RIGHT_GAP, -(HEADER + 11))
@@ -949,7 +969,7 @@ local function Build()
 		local wide = Kit.Size(window)
 		if wide <= 0 then return end
 		window.bandWidth = wide - 2 * inset + 2
-		window.under:SetWidth(math.max(60, window.bandWidth - window.underLeft - BAND_RIGHT))
+		window.under:SetWidth(math.max(60, window.bandWidth - window.underLeft - window.bandRight))
 		Dress()
 		-- the row of a section's pages fits the new width
 		local now, sectionKey = Hub.Current()

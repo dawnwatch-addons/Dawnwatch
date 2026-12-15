@@ -40,7 +40,7 @@ local function Fill(row, item)
 	local member = ns.Roster.Get(call.owner)
 	row.who:SetText(U.ClassText(member and member.class, call.owner) .. (call.test and " (test)" or ""))
 	row.age:SetText(U.Ago(now - call.created))
-	row.where:SetText(Geo.MapName(call.map))
+	row.where:SetText(Geo.MapName(call.map) .. (item.yards and (" · " .. string.format("~%.0f yd", item.yards)) or ""))
 	local riders = #ns.Rally.Riders(call)
 	row.riders:SetText(state == "open" and (riders == 0 and "nobody riding" or (riders .. " riding")) or "")
 end
@@ -60,7 +60,9 @@ local function DrawDetail()
 	local mine = ns.Rally.IsMine(call)
 	local member = ns.Roster.Get(call.owner)
 	detail.who:SetText(U.ClassText(member and member.class, call.owner) .. (call.dead and "  (fallen)" or ""))
-	detail.where:SetText(Geo.Describe(ns.Rally.Site(call), true))
+	local site, here = ns.Rally.Site(call), Geo.Here()
+	local yards = here and Geo.Yards(here, site)
+	detail.where:SetText(Geo.Describe(site, true) .. (yards and string.format(" · ~%.0f yd straight-line", yards) or ""))
 	local enemy = ns.Rally.EnemyText(call, true)
 	detail.enemy:SetText(enemy and ("Enemy: " .. enemy) or "Enemy: unknown")
 	detail.note:SetText(call.note ~= "" and ("\"" .. call.note .. "\"") or "")
@@ -117,7 +119,18 @@ end
 
 local function Draw()
 	local items = {}
-	for _, call in ipairs(ns.Rally.List()) do items[#items + 1] = { key = call.id, call = call } end
+	local here, now = Geo.Here(), ns.Now()
+	for order, call in ipairs(ns.Rally.List()) do
+		local open = ns.Rally.State(call, now) == "open"
+		local yards = here and open and Geo.Yards(here, ns.Rally.Site(call)) or nil
+		items[#items + 1] = { key = call.id, call = call, yards = yards, order = order, open = open }
+	end
+	table.sort(items, function(a,b)
+		if a.open ~= b.open then return a.open end
+		local x,y = a.yards or math.huge,b.yards or math.huge
+		if x ~= y then return x < y end
+		return a.order < b.order
+	end)
 	list:SetItems(items, ns.Guild() and "No calls.\n\nWhen a guildmate calls for backup it shows here, with a pin for the map."
 		or "You are not in a guild.")
 	if wanted and ns.Rally.Get(wanted) then

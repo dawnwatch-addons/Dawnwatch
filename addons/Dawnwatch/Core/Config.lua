@@ -321,6 +321,7 @@ ns.DefaultSettings = {
 	minimapButton = true,         -- the button on the minimap's rim
 	christmas = "snow",           -- the Christmas look round the hub, 1 December to 6 January (UI\Christmas.lua) : snow (falling
 	                              -- snow and Santa's sleigh), flakes (snow only), sleigh (sleigh only), still (neither) or off
+	heraldry = true,              -- Crimson Hall: top-wrapped ribbons and shared page trim
 	look = "stone",               -- the windows, made of the game's own frames and buttons : stone (Dark stone, the pages
 	                              -- on the game's dark stone) or game (Parchment, the pages on its parchment). The plain
 	                              -- style (flat colour) was taken out in 0.20.1 ; a saved "plain" reads as stone

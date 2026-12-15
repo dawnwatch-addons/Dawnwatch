@@ -11,12 +11,13 @@ local HELP = {
 	"/dw find <words> - find a page by its name, its old name or what it holds",
 	"/dw muster (or calls) - the board of calls and who rides",
 	"/dw patrols, overlordreport, leaderboard - field assignments and guild points",
+	"/dw uniforms - Crimson Dawn dress-up guide",
 	"/dw secure - mark your own call secured",
 	"/dw home; character: guide, gear, attunements, wishlist, achievements, profile - open that page",
 	"/dw chat; guild (Members): roster, news, nearby, activity, makeup, invites; board, polls, needs",
 	"/dw rally section: watch, camps, enemies, watchwindow, places - the enemy watch and field camps",
-	"/dw crafting: artisans, plan, requests, coverage; bank (the vault, slot by slot), stock (one list), bankrequests",
-	"/dw raids (Raids & Events): events, myloot (also rolls), loothistory (also loot, guildloot) - guild events, your loot and rolls in dungeons and raids, the guild's",
+	"/dw crafting: artisans, plan, requests, coverage; bank (the vault, slot by slot), stock (one list), bankrequests, bankledger (officers and bankers)",
+	"/dw raids (Raids & Events): events, forming, myloot (also rolls), loothistory (also loot, guildloot) - guild events, groups forming now, your loot and rolls in dungeons and raids, the guild's",
 	"/dw officers, promotions, guildhistory, pathrules; recruiting: post (the guild's ads), prospects (players without a guild), recruits, interview - for officers",
 	"/dw settings, look, chatbox, notices, automatic, sounds - the switches",
 	"/dw camp - report a field camp where you stand, or update yours (a campfire you light reports itself)",
@@ -32,7 +33,7 @@ local HELP = {
 }
 
 -- other words for a page ; every page and section also answers to its own key (/dw roster, /dw crafting)
-local ALIAS = { standing = "leaderboard", campaigns = "patrols", crafts = "artisans", options = "settings", calls = "muster", vault = "bank", stock = "bankstock", items = "bankstock", raid = "raids",
+local ALIAS = { standing = "leaderboard", campaigns = "patrols", crafts = "artisans", options = "settings", calls = "muster", groups = "forming", lfg = "forming", vault = "bank", ledger = "bankledger", stock = "bankstock", items = "bankstock", raid = "raids",
 	auto = "automatic", planner = "plan", mats = "plan", crafters = "artisans", craft = "artisans",
 	wish = "wishlist", loot = "loothistory", gargul = "loothistory", awards = "loothistory",
 	history = "loothistory", guildloot = "loothistory", rolls = "myloot", myrolls = "myloot", mydrops = "myloot", recruit = "recruits", version = "versions", dev = "versions", classes = "makeup", online = "activity", goals = "needs", window = "look",
@@ -141,7 +142,7 @@ end
 -- started, so after an update taken in with /reload they are missing until the game is started again.
 function Commands.Missing()
 	local missing = {}
-	for _, part in ipairs({ "Sounds", "Spy", "Scanner", "Plan", "Prices", "Achievements", "Attunements", "Gear", "Sheets", "Wishlist", "LootLog", "Recruits", "Activity", "Versions", "Posting", "Prospects", "Welcome", "Keys", "Invites", "InviteDialog", "Guide", "History", "Drops" }) do
+	for _, part in ipairs({ "Sounds", "Spy", "Scanner", "Plan", "Prices", "Achievements", "Attunements", "Gear", "Sheets", "Wishlist", "LootLog", "Recruits", "Activity", "Versions", "Posting", "Prospects", "Welcome", "Keys", "Invites", "InviteDialog", "Guide", "History", "Drops", "Patrols", "Overlord", "Heraldry", "Forming", "NativeGroups", "VaultLedger" }) do
 		if not ns[part] then missing[#missing + 1] = part end
 	end
 	return missing

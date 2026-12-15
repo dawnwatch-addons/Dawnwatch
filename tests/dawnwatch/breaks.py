@@ -17,6 +17,12 @@ ADDON = os.path.join(ROOT, "addons", "Dawnwatch")
 
 # (what is broken, file, text as it stands, text it is changed to, a word of the scenarios that should notice)
 BREAKS = [
+    ('0.37 field merge: drops the second leather choice', 'UI/UniformsTab.lua', '{1, 2, 3, 5, 4}', '{1, 2, 3, 4}', 'harbor merge'),
+    ('0.37 field merge: native listings admit outsiders', 'Features/NativeGroups.lua', 'local name = CurrentMember(row.owner)', 'local name = CurrentMember(row.owner) or U.Name(row.owner)', 'native group finder'),
+    ('0.37 field merge: role filter ignored', 'Features/Roster.lua', 'if keep and filter.role and filter.role ~= "" then keep = (Roster.RoleOf(member.name) or "?") == filter.role end', '', 'roster overhaul'),
+    ('0.37 field merge: admits the wrong role', 'Features/Forming.lua', 'if record.need ~= "A" and record.need ~= role then return false, "That group is looking for " .. Forming.ROLES[record.need] .. "." end', '', 'forming now'),
+    ('0.37 field merge: short ribbons return', 'UI/Heraldry.lua', 'Heraldry.RIBBON_HEIGHT = 445', 'Heraldry.RIBBON_HEIGHT = 230', 'crimson hall'),
+    ('0.37 field merge: Tanaris draft loses its points', 'UI/PatrolsTab.lua', '"Tanaris",5,20,', '"Tanaris",5,12,', 'harbor merge'),
     ("patrols count another player's kill", "Features/Patrols.lua",
      'if not work or type(destGUID)~="string" or not GroupSource(sourceGUID) then return end',
      'if not work or type(destGUID)~="string" then return end', "patrol start opens OpenMap"),

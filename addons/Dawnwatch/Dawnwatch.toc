@@ -43,10 +43,13 @@ Features\News.lua
 Features\Ledger.lua
 Features\Requests.lua
 Features\Outings.lua
+Features\Forming.lua
+Features\NativeGroups.lua
 Features\Polls.lua
 Features\Officers.lua
 Features\Coverage.lua
 Features\Bank.lua
+Features\VaultLedger.lua
 Features\Plan.lua
 Features\Sheets.lua
 Features\Wishlist.lua
@@ -77,6 +80,7 @@ Features\Notices.lua
 
 # What the player sees
 UI\Kit.lua
+UI\Heraldry.lua
 UI\Hub.lua
 UI\Christmas.lua
 UI\Sleigh.lua
@@ -102,7 +106,9 @@ UI\PlanTab.lua
 UI\RequestsTab.lua
 UI\CoverageTab.lua
 UI\BankTab.lua
+UI\VaultLedgerTab.lua
 UI\EventsTab.lua
+UI\FormingTab.lua
 UI\RaidUI.lua
 UI\LootHistoryTab.lua
 UI\AttunementsTab.lua
@@ -111,6 +117,7 @@ UI\GearTab.lua
 UI\PatrolsTab.lua
 UI\FieldPointsTab.lua
 UI\GuideTab.lua
+UI\UniformsTab.lua
 UI\FarmList.lua
 UI\SoundsTab.lua
 UI\BoardTab.lua

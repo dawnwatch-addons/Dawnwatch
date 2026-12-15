@@ -202,6 +202,8 @@ local function BuildLook(frame)
 		"The letters of every Dawnwatch window, at once. Larger letters need more room: make the window bigger with the grip in its corner.")
 	Choice("look", "Window style", { { "stone", "Dark stone" }, { "game", "Parchment" } },
 		"Dark stone: the game's window frame, with the pages on its dark stone. Parchment: the game's frame, with the pages on parchment in dark ink. It changes at the next /reload.")
+	Choice("heraldry", "Crimson Hall", { { true, "Ribbon" }, { false, "Compact" } },
+		"Ornate adds the crimson standards, larger guild crest and gold page frame. Compact uses the old window width. Changes at the next /reload.")
 	Choice("christmas", "Christmas look", { { "snow", "Snow and Santa's sleigh" }, { "flakes", "Falling snow only" },
 		{ "sleigh", "Santa's sleigh only" }, { "still", "Nothing falling or flying" }, { "off", "Off" } },
 		"From 1 December to 6 January: a garland with lights and bows across the top of the window, a Santa hat on the crest, gifts at its corners, snow falling round it, and Santa's sleigh flying by every 10 to 30 seconds (the game's own reindeer and Great-father Winter). On your screen only. The other choices keep the garland and leave out the snow, the sleigh or both.  /dw christmas, /dw christmas fly")

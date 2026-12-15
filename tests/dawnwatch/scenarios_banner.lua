@@ -9,7 +9,8 @@ scenario("look: the picture at the top and the names over it are the player's to
 	local hub = A.env.DawnwatchHub
 	local band = hub.banner
 	check(A.ns.Hub.Current() == "look" and hub.under._text == "Crimson Dawn  -  Theramore Garrison", "the Look page ; the guild Dawnwatch was made for shows its garrison", hub.under._text)
-	check(band._texture == "Interface\\AddOns\\Dawnwatch\\Media\\banner" and math.abs(band._coords[3] - 20 / 128) < 0.001 and math.abs(band._coords[4] - 108 / 128) < 0.001,
+	local crop = hub.bandHeight / math.max(hub.bandWidth, 1024) * 8
+	check(band._texture == "Interface\\AddOns\\Dawnwatch\\Media\\banner" and math.abs(band._coords[3] - (1-crop)/2) < 0.001 and math.abs(band._coords[4] - (1+crop)/2) < 0.001,
 		"Theramore at dawn by default, its middle rows shown as before", band._coords and table.concat(band._coords, " "))
 	X:slash("/dw look")
 	check(X.env.DawnwatchHub.under._text == "Lantern Watch", "another guild shows its own name and no garrison", X.env.DawnwatchHub.under._text)

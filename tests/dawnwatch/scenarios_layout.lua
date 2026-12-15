@@ -6,14 +6,14 @@
 -- Every page in its section, in the sidebar's order.
 local PLACES = {
 	{ "home", "home" },
-	{ "character", "guide", "gear", "attunements", "wishlist", "achievements", "profile" },
+	{ "character", "guide", "gear", "attunements", "wishlist", "achievements", "profile", "uniforms" },
 	{ "chat", "chat" },
 	{ "guild", "roster", "news", "nearby", "activity", "makeup", "invites", "paths" },
 	{ "board", "board", "polls", "needs" },
 	{ "rally", "muster", "watch", "patrols", "overlordreport", "leaderboard", "camps", "enemies", "watchwindow", "places" },
 	{ "crafting", "artisans", "plan", "requests", "coverage" },
-	{ "bank", "bank", "bankstock", "bankrequests" },
-	{ "raids", "events", "myloot", "loothistory" },
+	{ "bank", "bank", "bankstock", "bankrequests", "bankledger" },
+	{ "raids", "events", "forming", "myloot", "loothistory" },
 	{ "officers", "officers", "versions", "promotions", "guildhistory", "pathrules", "fieldreviews", "guildinfo" },
 	{ "recruiting", "posting", "prospects", "recruits", "interview" },
 	{ "settings", "settings", "look", "chatbox", "notices", "automatic", "sounds" },
@@ -55,7 +55,7 @@ scenario("layout: every page in its place, the sidebar in three groups, Leading 
 		for index = 2, #place do want[#want + 1] = place[1] .. ":" .. place[index] end
 	end
 	check(table.concat(keys, " ") == table.concat(want, " "), "every page in its section, in order", table.concat(keys, " "))
-	check(#keys == 54, "54 pages: 0.28.0's 51 and 0.29.0's Loot Master, less the ten raid pages 0.31.0 took out, 0.32.0's four (paths, promotions, their setup, Guild Info), 0.35.0's Watch Window, 0.36.0's Guild History and 0.37.0's My Loot, and the field pages: Patrols, Overlord Reports, Leaderboard, Field Reviews", #keys)
+	check(#keys == 57, "57 pages including the dev features and three test tabs", #keys)
 
 	-- an officer : the three groups, every section
 	A:slash("/dw home")

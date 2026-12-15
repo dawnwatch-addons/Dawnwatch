@@ -1333,6 +1333,9 @@ function Kit.Bars(parent, width, rowHeight, rows, labelWidth)
 		row.value:SetPoint("RIGHT", row, "RIGHT", -2, 0)
 		row.value:SetWidth(64)
 		row:EnableMouse(true)
+		row:SetScript("OnMouseUp", function(self, button)
+			if button == "LeftButton" and self.dwPick then ns.Safely(self.dwPick) end
+		end)
 		frame.dwRows[index] = row
 	end
 	function frame:SetData(data, most)
@@ -1344,6 +1347,7 @@ function Kit.Bars(parent, width, rowHeight, rows, labelWidth)
 		for _, entry in ipairs(data) do top = math.max(top, entry.value or 0) end
 		for index, row in ipairs(self.dwRows) do
 			local entry = data[index]
+			row.dwPick = entry and entry.onPick or nil
 			row:SetShown(entry ~= nil)
 			if entry then
 				row.label:SetText(entry.label or "")
