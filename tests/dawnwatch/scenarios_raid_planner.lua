@@ -49,16 +49,36 @@ scenario("raid planner: the level and online filters intersect without removing 
 	a:slash("/dw raidplanner")
 	local frame = a.env.DawnwatchRaidPlanner
 	check(frame and frame:IsShown(), "officer opens the workspace")
-	check(a:sees("Hesta Brass") and a:sees("Berrin Lake") and not a:sees("Kell Quill"), "the default shows online and offline level 60s")
+	-- Check the roster rows, not visible names in other Dawnwatch windows or notices.
+	local level = a:button("Level: 60")
+	local rosterPane = level and level:GetParent()
+	local function RosterRow(name)
+		for _, widget in ipairs(a.widgets) do
+			local member = rawget(widget, "member")
+			if member and widget:GetParent() == rosterPane and widget:IsVisible() and member.name == name then return widget end
+		end
+	end
+	local function Shown()
+		local names = {}
+		for _, name in ipairs({ "Hesta Brass", "Berrin Lake", "Kell Quill" }) do
+			if RosterRow(name) then names[#names + 1] = name end
+		end
+		return table.concat(names, ", ")
+	end
+	local offline = a.ns.Roster.Get("Berrin Lake")
+	check(offline and offline.online == false, "fixture supplies an offline level 60")
+	check(RosterRow("Hesta Brass") and RosterRow("Berrin Lake") and not RosterRow("Kell Quill"),
+		"the default shows online and offline level 60s", Shown())
 	a:click("Online: Off")
-	check(a:sees("Hesta Brass") and not a:sees("Berrin Lake") and not a:sees("Kell Quill"), "Online intersects with level 60")
+	check(RosterRow("Hesta Brass") and not RosterRow("Berrin Lake") and not RosterRow("Kell Quill"),
+		"Online intersects with level 60", Shown())
 	a:click("Level: 60")
-	check(a:sees("Kell Quill") and not a:sees("Berrin Lake"), "all levels still respect the Online filter")
+	check(RosterRow("Hesta Brass") and RosterRow("Kell Quill") and not RosterRow("Berrin Lake"),
+		"all levels still respect the Online filter", Shown())
 	local db = a.env.DawnwatchDB.raidPlannerLocal[GUILD]
 	local p = db.plans[1]
-	local row,slot
+	local row,slot = RosterRow("Kell Quill"),nil
 	for _,widget in ipairs(a.widgets) do
-		if widget.member and widget.member.name == "Kell Quill" and widget:IsVisible() then row = widget end
 		if widget.nameT and widget.nameT:GetText() == "Open slot 1" and widget:IsVisible() then slot = widget end
 	end
 	check(row and slot, "source row and a slot exist")
