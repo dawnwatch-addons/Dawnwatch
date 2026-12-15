@@ -1,6 +1,56 @@
 -- Scenarios for 0.17.0 : the Look page (the window, the picture in the band at the top, the names over it) and
 -- Auctionator's shopping list from the Plan page. Joined to scenarios.lua by run.py.
 
+scenario("look: choose any named class theme and keep My class", function(sim, check)
+	local A = Guild(sim, 1)
+	local labels = { "Druid", "Hunter", "Mage", "Paladin", "Priest", "Rogue", "Shaman", "Warlock", "Warrior" }
+	local current = "Dark stone"
+	for _, label in ipairs(labels) do
+		local style = label:lower()
+		A:slash("/dw look")
+		A:click(current .. "  v")
+		check(A:button(label) ~= nil, label .. " appears in the window style picker")
+		A:click(label)
+		A:reload()
+		A:slash("/dw look")
+		check(A.ns.Store.Setting("look") == style and A.ns.Kit.classTheme == label:upper(),
+			label .. " applies and is retained after reload")
+		local texture = A.env.DawnwatchHub.banner._texture
+		check(texture == "Interface\\AddOns\\Dawnwatch\\Media\\banner_" .. style .. ".tga", label .. " renders its banner", texture)
+		local accent = A.ns.Config.CLASS_THEME_BY_STYLE[style][3]
+		check(math.abs(A.ns.Kit.C.gold[1] - (.23 + accent[1] * .74)) < .001, label .. " applies its palette")
+		current = label
+	end
+	A:click("Warrior  v")
+	A:click("My class")
+	A:reload()
+	A:slash("/dw look")
+	check(A.ns.Kit.classTheme == "DRUID", "My class still follows the player's class")
+end)
+
+scenario("look: class themes coexist with Crimson Hall and the original looks", function(sim, check)
+	local A = Guild(sim, 1)
+	A.ns.Store.Set("look", "rogue")
+	A:reload()
+	A:slash("/dw look")
+	local hub = A.env.DawnwatchHub
+	check(sim.visible(hub.dwHallStandards[1]), "class theme does not turn off the flowing ribbons")
+	A:click("Window style default  v")
+	A:click("Theramore at dawn")
+	check(A.ns.Store.Setting("bannerArt") == "theramore" and hub.banner._texture == "Interface\\AddOns\\Dawnwatch\\Media\\banner",
+		"Theramore remains selectable while a class palette is active")
+	A:click("Ribbon  v")
+	A:click("Compact")
+	A:reload()
+	A:slash("/dw look")
+	check(A.ns.Kit.classTheme == "ROGUE" and not rawget(A.env.DawnwatchHub, "dwHallStandards"), "Compact is independent of the class palette")
+	A:click("Rogue  v")
+	A:click("Parchment")
+	A:reload()
+	A:slash("/dw look")
+	check(A.ns.Kit.Paper() and not A.ns.Kit.classTheme, "Parchment still works without a class palette")
+end)
+
 scenario("look: the picture at the top and the names over it are the player's to choose", function(sim, check)
 	local A, B = Guild(sim, 2)
 	local X = sim.client("Odo Fenn", { guild = "Lantern Watch" })
@@ -52,7 +102,7 @@ scenario("look: the picture at the top and the names over it are the player's to
 
 	-- the picture
 	band = hub.banner
-	A:click("Theramore at dawn  v")
+	A:click("Window style default  v")
 	A:click("No picture")
 	check(A.ns.Store.Setting("bannerArt") == "plain" and not sim.visible(band), "no picture")
 	A:click("No picture  v")

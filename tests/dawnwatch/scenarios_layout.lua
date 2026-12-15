@@ -14,7 +14,7 @@ local PLACES = {
 	{ "crafting", "artisans", "plan", "requests", "coverage" },
 	{ "bank", "bank", "bankstock", "bankrequests", "bankledger" },
 	{ "raids", "events", "forming", "myloot", "loothistory" },
-	{ "officers", "officers", "versions", "promotions", "guildhistory", "pathrules", "fieldreviews", "guildinfo" },
+	{ "officers", "officers", "versions", "promotions", "guildhistory", "pathrules", "fieldreviews", "guildinfo", "raidplanner" },
 	{ "recruiting", "posting", "prospects", "recruits", "interview" },
 	{ "settings", "settings", "look", "chatbox", "notices", "automatic", "sounds" },
 }
@@ -55,7 +55,7 @@ scenario("layout: every page in its place, the sidebar in three groups, Leading 
 		for index = 2, #place do want[#want + 1] = place[1] .. ":" .. place[index] end
 	end
 	check(table.concat(keys, " ") == table.concat(want, " "), "every page in its section, in order", table.concat(keys, " "))
-	check(#keys == 57, "57 pages including the dev features and three test tabs", #keys)
+	check(#keys == 58, "58 pages including the dev features and three test tabs", #keys)
 
 	-- an officer : the three groups, every section
 	A:slash("/dw home")

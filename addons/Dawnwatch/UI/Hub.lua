@@ -101,6 +101,7 @@ local ABOUT = {
 	board = "Short guild posts, with the officers' notices first.",
 	polls = "A question with up to four answers, one vote each.",
 	camps = "Campfires and camps on the guild's map.",
+	raidplanner = "Officers can build private 10-, 20- and 40-player raid lineups with reserves.",
 	officers = "Who counts as an officer, the guild's profile, and notices to the guild.",
 	posting = "The guild's ads: post one in General, Trade or any channel you are in with a click; the whispers to potential and new members.",
 	prospects = "Players without a guild that /who showed, zone by zone: whisper them, or give them a recruit record.",
@@ -444,14 +445,15 @@ local function Dress()
 		dawn:Hide()
 	elseif art == "sun" then
 		Sun()
-	elseif art == "own" then
-		local file = Hub.BannerFile()
+	elseif art == "own" or (art == "dawn" and Kit.classTheme) then
+		local themed = art == "dawn"
+		local file = themed and (Kit.MEDIA .. "banner_" .. Kit.classTheme:lower() .. ".tga") or Hub.BannerFile()
 		if not file or dawn:SetTexture(file) == false or not dawn:GetTexture() then
 			window.bannerLost = file or ""
 			if not Ours() then Sun() end
 		else
 			dawn:SetAllPoints(window.header)
-			local shape, band = tonumber(Store.Setting("bannerShape")) or 8, w / h
+			local shape, band = themed and 8 or (tonumber(Store.Setting("bannerShape")) or 8), w / h
 			if shape <= 0 then
 				dawn:SetTexCoord(0, 1, 0, 1)
 			elseif shape < band then
@@ -476,6 +478,10 @@ end
 -- What the band shows, in words (the Look page and /dw diag).
 function Hub.BannerState()
 	local art = Store.Setting("bannerArt")
+	if art == "dawn" and Kit.classTheme then
+		local theme = Config.CLASS_THEME_BY_STYLE[Kit.classTheme:lower()]
+		return window and window.bannerLost and (theme[2] .. " picture unavailable. Showing Theramore.") or (theme[2] .. " theme picture.")
+	end
 	if art == "own" then
 		local file = Hub.BannerFile()
 		if not file then return "Your own picture: no file given yet, so Theramore at dawn shows." end

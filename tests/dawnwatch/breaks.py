@@ -17,6 +17,17 @@ ADDON = os.path.join(ROOT, "addons", "Dawnwatch")
 
 # (what is broken, file, text as it stands, text it is changed to, a word of the scenarios that should notice)
 BREAKS = [
+    ('class themes ignore the window style', 'UI/Kit.lua', 'local style = look', 'local style = "rogue"', 'choose any named class theme'),
+    ('raid planner: bypasses the officer check', 'Features/RaidPlanner.lua',
+     'ns.Officers.Am() and ns.Guild() ~= nil', 'ns.Guild() ~= nil', 'raid planner: officers'),
+    ('raid planner: ignores the level filter', 'UI/RaidPlannerTab.lua',
+     'and (not onlySixty or tonumber(m.level)==60)', '', 'raid planner: the level'),
+    ('raid planner: ignores the online filter', 'UI/RaidPlannerTab.lua',
+     '(not onlyOnline or m.online) and ', '', 'raid planner: the level'),
+    ('raid planner: imports the same reserve plans twice', 'Features/RaidPlanner.lua',
+     '\tif db.imported then return false,"Standalone plans were already copied for this guild." end\n',
+     '', 'raid planner: standalone'),
+
     ('0.37 field merge: drops the second leather choice', 'UI/UniformsTab.lua', '{1, 2, 3, 5, 4}', '{1, 2, 3, 4}', 'harbor merge'),
     ('0.37 field merge: native listings admit outsiders', 'Features/NativeGroups.lua', 'local name = CurrentMember(row.owner)', 'local name = CurrentMember(row.owner) or U.Name(row.owner)', 'native group finder'),
     ('0.37 field merge: role filter ignored', 'Features/Roster.lua', 'if keep and filter.role and filter.role ~= "" then keep = (Roster.RoleOf(member.name) or "?") == filter.role end', '', 'roster overhaul'),

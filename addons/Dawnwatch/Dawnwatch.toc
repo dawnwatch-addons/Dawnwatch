@@ -79,6 +79,7 @@ Features\Diag.lua
 Features\Notices.lua
 
 # What the player sees
+Features\RaidPlanner.lua
 UI\Kit.lua
 UI\Heraldry.lua
 UI\Hub.lua
@@ -124,6 +125,7 @@ UI\BoardTab.lua
 UI\PollsTab.lua
 UI\CampsTab.lua
 UI\OfficersTab.lua
+UI\RaidPlannerTab.lua
 UI\HistoryTab.lua
 UI\RecruitsTab.lua
 UI\RecruitingTab.lua

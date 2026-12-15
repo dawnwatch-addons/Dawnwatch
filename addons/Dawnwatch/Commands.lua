@@ -11,6 +11,7 @@ local HELP = {
 	"/dw find <words> - find a page by its name, its old name or what it holds",
 	"/dw muster (or calls) - the board of calls and who rides",
 	"/dw patrols, overlordreport, leaderboard - field assignments and guild points",
+	"/dw raidplanner - open the private officer raid lineup planner",
 	"/dw uniforms - Crimson Dawn dress-up guide",
 	"/dw secure - mark your own call secured",
 	"/dw home; character: guide, gear, attunements, wishlist, achievements, profile - open that page",
@@ -103,6 +104,9 @@ function Commands.Run(text)
 		Store.Set("farmTracker", on)
 		ns.Print(on and (ns.Plan.Needs().missing > 0 and "The farm list is on screen." or "The farm list shows while your plan is short of something. /dw plan")
 			or "The farm list is hidden.")
+	elseif word == "raidplanner" or word == "raidplan" then
+		if ns.RaidPlanner.CanOpen() then ns.Hub.Open("raidplanner") end
+		ns.RaidPlanner.Open()
 	elseif extra[word] then
 		extra[word](rest)
 	elseif ns.Hub.Has(ALIAS[word] or word) then
