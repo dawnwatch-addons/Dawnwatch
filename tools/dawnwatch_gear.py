@@ -19,6 +19,8 @@ From
   tools\\data\\gear-guides\\method-wowf.txt Method.gg's WoW Forever pre-raid lists (item numbers, credited)
   tools\\data\\gear-guides\\wowhead-tooltips.txt  what Wowhead's WoW Forever tooltips show for 27 items and 11 set
                                           bonuses: the tool works them out and stops on any difference not marked known
+  tools\\data\\gear-guides\\raid-loot-forever.txt  raid loot AtlasLoot does not list with that boss, where wowtbc.gg's
+                                          and Method.gg's WoW Forever loot tables agree (since 2026-12-16)
   AtlasLoot (installed in the client, GPL v2): where an item comes from, read as data and credited; nothing of it is
                                           copied into Dawnwatch but the facts (instance, boss, faction, profession).
                                           Its lists choose WoW Forever's content as they load, so they are run as the
@@ -56,15 +58,17 @@ import sys
 import types
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BUILD = 71346
+BUILD = 71427
 DATA = os.path.join(ROOT, "tools", "data", "wowf-%d" % BUILD)
 GUIDES = os.path.join(ROOT, "tools", "data", "gear-guides", "method-wowf.txt")
 TOOLTIPS = os.path.join(ROOT, "tools", "data", "gear-guides", "wowhead-tooltips.txt")
 WOWHEAD = os.path.join(ROOT, "tools", "data", "gear-guides", "wowhead-wowf.txt")
+RAID_LOOT = os.path.join(ROOT, "tools", "data", "gear-guides", "raid-loot-forever.txt")
+WOWHEAD_RAID = os.path.join(ROOT, "tools", "data", "gear-guides", "wowhead-raid-wowf.txt")
 OUT_LUA = os.path.join(ROOT, "addons", "Dawnwatch_Data", "GearGuide.lua")
 OUT_DOC = os.path.join(ROOT, "docs", "dawnwatch-gear-data.md")
 OUT_LISTS = os.path.join(ROOT, "docs", "dawnwatch-gear-lists.md")
-MADE = "2026-12-11"
+MADE = "2026-12-16"
 TOP = 10            # the next best under the guide's pick, pre-raid
 RAID_TOP = 5        # the next best under a raid pick (the user, 2026-12-03: "bis, top 5 below bis")
 PICK_CANDIDATES = 40   # per slot, the best by score a race's picks choose from
@@ -288,6 +292,11 @@ class Game:
         self.durations = table("SpellDuration")[0]
         self.unresolved_texts = 0
         self.item_sets = table("ItemSet")[0]
+        # equip limits shared by several items ("Watcher's Ring": one of The Watchers' signets at a time; "Artisan's
+        # Tier": one crafted tier piece): {category: how many may be worn}; a build read before 0.39.2 has no table
+        path = os.path.join(DATA, "ItemLimitCategory.csv")
+        self.equip_limits = {key: int(row["Quantity"]) for key, row in table("ItemLimitCategory")[0].items()
+                             if int(row["Flags"]) & 1} if os.path.exists(path) else {}
         self.set_spells = collections.defaultdict(list)
         for row in table("ItemSetSpell")[0].values():
             self.set_spells[int(row["ItemSetID"])].append((int(row["Threshold"]), int(row["SpellID"])))
@@ -345,6 +354,12 @@ class Game:
     def twin(self, item):
         """The other faction's version of an item (the game's own link between them), or 0."""
         return int(self.sparse[item]["OppositeFactionItemID"] or 0)
+
+    def limit_of(self, item):
+        """(equip limit category, how many of it may be worn) for an item, (0, 0) for none."""
+        row = self.sparse.get(item)
+        category = int(row["LimitCategory"] or 0) if row else 0
+        return (category, self.equip_limits[category]) if category in self.equip_limits else (0, 0)
 
     def name(self, item):
         return self.sparse[item]["Display_lang"]
@@ -544,6 +559,7 @@ FOREVER_RAIDS = {"BarrowDeeps": "The Barrow Deeps", "HyjalSummit": "Hyjal Summit
 # tier 1 tokens ("Corrupted Helm of the Warden"): the slot each names
 TOKEN_SLOT = {"Helm": "HEAD", "Pauldrons": "SHOULDER", "Chestguard": "CHEST", "Gloves": "HANDS", "Leggings": "LEGS",
               "Boots": "FEET"}
+TOKEN_LEVELS = 4    # how far a piece's item level may lie from its token's
 RAID_FACTIONS = {"ZandalarTribe", "BroodOfNozdormu"}     # their rewards are earned in Zul'Gurub and Ahn'Qiraj
 PVP_RANK = {"Armor", "Weapons", "ClassSets", "Insignia", "PvPMounts"}
 PRETTY = {"Zul'Gurub": "Zul'Gurub", "TheRuinsofAhnQiraj": "Ruins of Ahn'Qiraj", "TheTempleofAhnQiraj": "Temple of Ahn'Qiraj",
@@ -746,13 +762,43 @@ def atlasloot_rows(root):
     return ATLASLOOT_READ[root][0]
 
 
-def raid_bosses(root):
-    """{raid key: [(boss, items AtlasLoot lists for it)]} for WoW Forever's raids, in AtlasLoot's order."""
+def raid_loot_extra(game):
+    """[(raid key, boss, item)] from raid-loot-forever.txt: the drops two loot tables agree on that AtlasLoot does not
+    list with that boss. Stops on a raid it does not know or an item whose name is not the game's."""
+    out, keys = [], {name: key for key, name in FOREVER_RAIDS.items()}
+    if not os.path.exists(RAID_LOOT):
+        return out
+    for number, line in enumerate(io.open(RAID_LOOT, encoding="utf-8"), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        raid, boss, item, name = line.split("|")
+        item = int(item)
+        if raid not in keys:
+            raise SystemExit("raid-loot-forever.txt line %d: no raid %r" % (number, raid))
+        if item not in game.sparse or game.name(item) != name:
+            raise SystemExit("raid-loot-forever.txt line %d: %d is %r in the game's data, not %r" % (
+                number, item, game.name(item) if item in game.sparse else None, name))
+        out.append((keys[raid], boss, item))
+    return out
+
+
+def raid_bosses(root, extra=()):
+    """{raid key: [(boss, items listed for it)]} for WoW Forever's raids, in AtlasLoot's order, with the items of
+    raid-loot-forever.txt added to their bosses (a boss AtlasLoot does not name comes after its raid's others, before
+    the trash)."""
     atlasloot_rows(root)
     out = collections.OrderedDict((key, []) for key in FOREVER_RAIDS)
     for (key, index), (name, count) in sorted(ATLASLOOT_READ[root][1].items(), key=lambda pair: (pair[0][0], pair[0][1])):
-        out[key].append((name, count))
-    return out
+        out[key].append([name, count])
+    for key, boss, item in extra:
+        row = next((r for r in out[key] if r[0] == boss), None)
+        if row is None:
+            row = [boss, 0]
+            trash = next((i for i, r in enumerate(out[key]) if r[0] == "Trash"), len(out[key]))
+            out[key].insert(trash, row)
+        row[1] += 1
+    return collections.OrderedDict((key, [tuple(r) for r in rows]) for key, rows in out.items())
 
 
 def sources(game, root):
@@ -825,6 +871,11 @@ def sources(game, root):
             where[item] = [(k, text) for k, text in where[item] if k != "crafted"]
             where[item].append(("raidmat", "Crafted; needs %s, which AtlasLoot lists only from raids" % ", ".join(names)))
             counts["crafted from raid materials"] += 1
+    # the raid loot two loot tables agree on that AtlasLoot does not list with that boss (raid-loot-forever.txt)
+    for key, boss, item in raid_loot_extra(game):
+        add(item, "fraid", pretty(key) + ": " + boss)
+        sides[item].add("")
+        counts["raid loot from the loot tables"] += 1
     return where, counts, sides
 
 
@@ -853,12 +904,22 @@ def rank_sides(game):
     return out
 
 
+# Rewards of a quest only one side can hand in, which neither the item's flags nor AtlasLoot's lists say (0.39.2;
+# Wowhead's WoW Forever pages, 16 Dec 2026: The Princess's Surprise (4363) is "Side: Alliance", its end King Magni
+# Bronzebeard; The Princess Saved? (4004) says "Side: None" but ends at Thrall, in Orgrimmar)
+QUEST_SIDE = {12543: "Alliance", 12548: "Alliance",     # Songstone of Ironforge, Magni's Will: The Princess's Surprise
+              12544: "Horde", 12545: "Horde"}           # Thrall's Resolve, Eye of Orgrimmar: The Princess Saved?
+
+
 def item_side(game, sides, item, ranks=None):
-    """"Alliance" or "Horde" when only that side may have an item: the game's own flags first, else AtlasLoot lists it
-    only in its lists' part for one side (a PvP rank reward, a battleground's reputation); None for both."""
+    """"Alliance" or "Horde" when only that side may have an item: the game's own flags first, else a quest only that
+    side can hand in (QUEST_SIDE), else AtlasLoot lists it only in its lists' part for one side (a PvP rank reward, a
+    battleground's reputation); None for both."""
     side = game.faction(item) if item in game.sparse else None
     if side:
         return side
+    if item in QUEST_SIDE:
+        return QUEST_SIDE[item]
     known = sides.get(item, set())
     if len(known) == 1 and "" not in known:
         return next(iter(known))
@@ -883,7 +944,9 @@ def tier1(game, where):
         if cls in (0, -1):
             continue
         for tslot, mask, level, token in tokens:
-            if tslot == slot and cls & mask == cls and int(row["ItemLevel"]) == level:
+            # within a few levels of its token: build 71427 raised the helms to 70 and left their tokens at 68 (tier
+            # 0.5 and the older copies lie at 58 to 63, well below every token)
+            if tslot == slot and cls & mask == cls and abs(int(row["ItemLevel"]) - level) <= TOKEN_LEVELS:
                 out[item] = token
     # a set is tier 1 only when each of its pieces has a token (tier 0.5 shoulders share the item level, not the rest)
     # (by the set's own list of pieces: older item level 60 copies carry some of the same set numbers)
@@ -964,16 +1027,30 @@ DOLL = [(1, "HEAD"), (2, "NECK"), (3, "SHOULDER"), (15, "BACK"), (5, "CHEST"), (
         (17, "OFFHAND"), (18, "RANGED")]
 
 
-def assemble(slots, candidates, hit_weight, target):
+def assemble(slots, candidates, hit_weight, target, limit_of=lambda item: (0, 0)):
     """Picks for the doll's slots: each slot's candidates are (item, value without hit, hit %), best first. The whole
     set's hit counts only up to `target`: start from each slot's best, then change one slot at a time while that makes
-    the set better. No item twice. {doll slot: item}."""
-    chosen, used = {}, set()
+    the set better. No item twice, and no more of an equip limit than the game lets a character wear (0.39.2: one of
+    The Watchers' signets, one crafted tier piece; `limit_of(item)` -> (category, how many), (0, 0) for none).
+    {doll slot: item}."""
+    chosen, used, worn = {}, set(), collections.Counter()
+
+    def fits(item, leaving=None):
+        category, most = limit_of(item)
+        if not category:
+            return True
+        return worn[category] - (1 if leaving and limit_of(leaving)[0] == category else 0) < most
+
+    def wear(item, count):
+        category = limit_of(item)[0]
+        if category:
+            worn[category] += count
     for slot in slots:
         for candidate in candidates.get(slot, []):
-            if candidate[0] not in used:
+            if candidate[0] not in used and fits(candidate[0]):
                 chosen[slot] = candidate
                 used.add(candidate[0])
+                wear(candidate[0], 1)
                 break
     value = sum(c[1] for c in chosen.values())
     hit = sum(c[2] for c in chosen.values())
@@ -983,15 +1060,17 @@ def assemble(slots, candidates, hit_weight, target):
         for slot in slots:
             current = chosen.get(slot)
             for candidate in candidates.get(slot, []):
-                if candidate[0] in used:
-                    continue        # worn already, here or in the other ring or trinket slot
+                if candidate[0] in used or not fits(candidate[0], current and current[0]):
+                    continue        # worn already, here or in the other ring or trinket slot, or its limit is reached
                 new_value = value - (current[1] if current else 0) + candidate[1]
                 new_hit = hit - (current[2] if current else 0) + candidate[2]
                 total = new_value + hit_weight * min(new_hit, target)
                 if total > best + 1e-6:
                     if current:
                         used.discard(current[0])
+                        wear(current[0], -1)
                     used.add(candidate[0])
+                    wear(candidate[0], 1)
                     chosen[slot], current = candidate, candidate
                     value, hit, best, better = new_value, new_hit, total, True
         if not better:
@@ -1181,6 +1260,47 @@ def wh_main(groups):
     return main, [(name, rows) for name, rows in groups.items() if name != main]
 
 
+# Wowhead's raid sets (tools\data\gear-guides\wowhead-raid-wowf.txt, read in the user's own Chrome on 16 Dec 2026)
+# a doll slot (the game's inventory slot number) -> the page slots an item there may stand in
+DOLL_SLOTS = {1: {"HEAD"}, 2: {"NECK"}, 3: {"SHOULDER"}, 5: {"CHEST"}, 6: {"WAIST"}, 7: {"LEGS"}, 8: {"FEET"},
+              9: {"WRIST"}, 10: {"HANDS"}, 11: {"FINGER"}, 12: {"FINGER"}, 13: {"TRINKET"}, 14: {"TRINKET"},
+              15: {"BACK"}, 16: {"MAINHAND", "TWOHAND"}, 17: {"OFFHAND"}, 18: {"RANGED"}}
+
+
+def read_wowhead_raid():
+    """[spec] = {path, author, updated, heading, sets: [{name, how, cells: [(doll slot, [items])], line}], none: why
+    the page has no raid set ("" when it has)}"""
+    guides, spec = {}, None
+    for number, line in enumerate(io.open(WOWHEAD_RAID, encoding="utf-8"), 1):
+        line = line.rstrip("\n")
+        if not line or line.startswith("# ") or line.startswith("WOWHEAD-FOREVER-RAID") or line == "END":
+            continue
+        if line.startswith("#"):
+            path, author, updated, heading = line[1:].split("|", 3)
+            spec = guides[wh_key(path)] = {"path": path, "author": author, "updated": wh_date(updated),
+                                           "heading": heading, "sets": [], "none": ""}
+            continue
+        if spec is None:
+            raise SystemExit("wowhead raid line %d: before any page" % number)
+        if line.startswith("N|"):
+            spec["none"] = line[2:]
+            continue
+        kind, name, how, cells = line.split("|", 3)
+        if kind != "S" or not name or any(s["name"] == name for s in spec["sets"]):
+            raise SystemExit("wowhead raid line %d: not a set line, or a set named twice" % number)
+        pairs = []
+        for cell in cells.split(","):
+            match = re.fullmatch(r"(\d+):(\d+(?:\+\d+)*)", cell)
+            if not match or int(match.group(1)) not in DOLL_SLOTS:
+                raise SystemExit("wowhead raid line %d: cannot read %r" % (number, cell))
+            pairs.append((int(match.group(1)), [int(i) for i in match.group(2).split("+")]))
+        spec["sets"].append({"name": name, "how": how, "cells": pairs, "line": number})
+    for key, spec in guides.items():
+        if bool(spec["sets"]) == bool(spec["none"]):
+            raise SystemExit("wowhead raid: %s has %s" % (key, "sets and a reason for none" if spec["sets"] else "nothing"))
+    return guides
+
+
 FLAGS = ("proc", "use", "effect")
 
 
@@ -1339,6 +1459,23 @@ def pre_raid(game, where, guide_items, item):
 RAID_LEVEL = 65         # WoW Forever's raid loot (The Barrow Deeps, Hyjal Summit, Onyxia's Lair, tier 1) is item level 65
 BEFORE_RAIDS = 71139    # the last build read before the raids opened: an item its tables (and hotfixes) did not have,
                         # that no list places, came with the raids
+
+
+PAIRED = ("FINGER", "TRINKET")     # the page's best two for these slots are worn together
+
+
+def worn_together(game, pairs):
+    """[(value, item)] best first, the second moved down when the game would not let it be worn with the first (an
+    equip limit they share, such as two of The Watchers' signets): the next that may takes its place. (0.39.2)"""
+    def limit(item):
+        category, most = game.limit_of(item)
+        return category if most == 1 else 0
+    if len(pairs) < 3 or not limit(pairs[0][1]) or limit(pairs[0][1]) != limit(pairs[1][1]):
+        return pairs
+    for index in range(2, len(pairs)):
+        if limit(pairs[index][1]) != limit(pairs[0][1]):
+            return pairs[:1] + [pairs[index]] + [p for k, p in enumerate(pairs[1:], 1) if k != index]
+    return pairs
 
 
 def raid_loot(game, where, tiers, item):
@@ -1533,7 +1670,8 @@ def build():
     tiers = tier1(game, where)
     tiers_known = confirmed(where, tiers)
     race_info = racials(game)
-    bosses = raid_bosses(root)
+    extra = raid_loot_extra(game)
+    bosses = raid_bosses(root, extra)
     side_cache, ranks = {}, rank_sides(game)
 
     def side_of(item):
@@ -1542,7 +1680,11 @@ def build():
         return side_cache[item]
     guides, problems = read_guides(game)
     wowhead = read_wowhead()
+    wowhead_raid = read_wowhead_raid()
     spec_keys = [s[0] for s in SPECS]
+    if set(wowhead_raid) != set(wowhead):
+        raise SystemExit("Wowhead's raid read and its pre-raid read name other pages: %s" % ", ".join(
+            sorted(set(wowhead_raid) ^ set(wowhead))))
     for key in spec_keys:
         if key not in guides:
             if key not in wowhead:
@@ -1570,11 +1712,12 @@ def build():
     pool_set = set(pool)
     raid_pool = [item for item in game.sparse if raid_loot(game, where, tiers_known, item) and item not in pool_set]
     results, missing, material_notes, wh_notes = {}, {}, [], collections.OrderedDict()
+    raid_missing = {}   # item -> (page slot, source words): in a raid set of Wowhead's, not in the client's data yet
     picks = {}
     for key, cls, name, role, weights, reason in SPECS:
         guide = guides[key]
-        lists = {slot: {"best": [], "alt": [], "more": [], "ranked": [], "pvp": [], "wh": collections.OrderedDict()}
-                 for slot in SLOTS}
+        lists = {slot: {"best": [], "alt": [], "more": [], "ranked": [], "pvp": [], "wh": collections.OrderedDict(),
+                        "rwh": collections.OrderedDict()} for slot in SLOTS}
         for row in guide["rows"]:
             item = row["item"]
             target = {"P": "best", "A": "alt"}.get(row["kind"], "more")
@@ -1644,6 +1787,30 @@ def build():
             if all(entry[0] != item for entry in group):
                 group.append((item, row["code"], row["note"]))
                 last_wh = (group, len(group) - 1)
+        # Wowhead's raid sets (0.39.2): each set's items in their page slots, the set's name its variant; the same checks
+        # as the guides' lists but the item level (raid loot is what they are for); the tool stops on any that fails
+        for wset in wowhead_raid.get(key, {}).get("sets", []):
+            at = "%s, Wowhead's raid set %r (line %d)" % (key, wset["name"], wset["line"])
+            for doll, items in wset["cells"]:
+                for item in items:
+                    if item not in game.sparse:
+                        # not in the client's data yet: placed by the set's slot (never a weapon's: those have kinds)
+                        places = DOLL_SLOTS[doll]
+                        if len(places) != 1 or doll in (16, 17, 18):
+                            raise SystemExit("%s: %d is not in the game's data, in a hand's slot" % (at, item))
+                        slot = next(iter(places))
+                        raid_missing[item] = (slot, "Not in the client's data yet (in Wowhead's raid sets)")
+                    else:
+                        if not usable(game, cls, item):
+                            raise SystemExit("%s: %s (%d), which a %s cannot use" % (at, game.name(item), item, CLASS_NAMES[cls]))
+                        fits = [s for s in page_slots(game, cls, item, "off hand" if doll == 17 else "") if s in DOLL_SLOTS[doll]]
+                        if not fits:
+                            raise SystemExit("%s: %s (%d) in the doll's slot %d, the game puts it in %s" % (
+                                at, game.name(item), item, doll, page_slots(game, cls, item)))
+                        slot = fits[0]
+                    group = lists[slot]["rwh"].setdefault(wset["name"], [])
+                    if all(entry[0] != item for entry in group):
+                        group.append((item, "B", ""))
         for slot in SLOTS:
             listed = set(lists[slot]["best"]) | set(lists[slot]["alt"])
             listed |= {entry[0] for group in lists[slot]["wh"].values() for entry in group}
@@ -1658,6 +1825,8 @@ def build():
                 if value > 0 or item in listed:
                     candidates.append((value, item))
             candidates.sort(key=lambda pair: (-pair[0], pair[1]))
+            if slot in PAIRED:
+                candidates = worn_together(game, candidates)
             top = candidates[0][0] if candidates and candidates[0][0] > 0 else 1
             scored = {item: max(0, round(100 * value / top)) for value, item in candidates}
             lists[slot]["scores"] = scored
@@ -1672,8 +1841,15 @@ def build():
                 if value > 0:
                     raid.append((value, item))
             raid.sort(key=lambda pair: (-pair[0], pair[1]))
+            if slot in PAIRED:
+                raid = worn_together(game, raid)
             raid_top = raid[0][0] if raid and raid[0][0] > 0 else 1
             lists[slot]["raid_scores"] = {item: max(0, round(100 * value / raid_top)) for value, item in raid}
+            for rows in lists[slot]["rwh"].values():     # Wowhead's raid sets' items, scored against the same best
+                for item, _, _ in rows:
+                    if item in game.sparse and item not in lists[slot]["raid_scores"] and not game.random(item):
+                        stats, weapon = stats_of(item)
+                        lists[slot]["raid_scores"][item] = max(0, round(100 * score(weights, stats, weapon, slot, role) / raid_top))
             lists[slot]["raid"] = [item for _, item in raid][:RANKED_KEEP]
             lists[slot]["pool"] = {"pre": [item for value, item in candidates if value > 0], "raid": [item for _, item in raid]}
             pvp = []
@@ -1692,12 +1868,13 @@ def build():
 
     sets = item_sets(game, where, tiers)
     return types.SimpleNamespace(
-        unplaced=sum(1 for i in game.sparse if gear(game, i) and not where.get(i) and i not in game.before_raids()),
-        tiers=tiers, tiers_known=tiers_known, races=race_info, bosses=bosses, side_of=side_of, raid_pool=raid_pool, picks=picks,
+        unplaced=sum(1 for i in game.sparse if gear(game, i) and not where.get(i) and i not in tiers
+                     and i not in game.before_raids()),
+        tiers=tiers, tiers_known=tiers_known, races=race_info, bosses=bosses, extra=extra, side_of=side_of, raid_pool=raid_pool, picks=picks,
         game=game, where=where, source_counts=source_counts, guides=guides, problems=problems, pool=pool,
         pvp_pool=pvp_pool, results=results, sets=sets, stats_of=stats_of, guide_sources=guide_sources, root=root,
         missing=missing, tooltips=tooltips, set_checks=set_checks, material_notes=material_notes, wowhead=wowhead,
-        wh_notes=wh_notes)
+        wh_notes=wh_notes, wowhead_raid=wowhead_raid, raid_missing=raid_missing)
 
 
 def race_picks(game, cls, role, weights, lists, race_info, side_of, stats_of):
@@ -1739,7 +1916,7 @@ def race_picks(game, cls, role, weights, lists, race_info, side_of, stats_of):
                         by_value = sorted(rows, key=lambda r: (-r[1], r[0]))[:15]
                         candidates_of[slot] = by_all + [r for r in by_value if r not in by_all]
                     candidates[doll] = candidates_of[slot]
-                chosen = assemble(slots, candidates, hit_weight, aim)
+                chosen = assemble(slots, candidates, hit_weight, aim, game.limit_of)
                 row = tuple(chosen.get(doll, 0) for doll, _ in DOLL)
                 if row not in numbers:
                     sets.append(row)
@@ -1791,7 +1968,12 @@ def write_lua(S):
     source_list, source_index = [], {}
 
     def source_number(item):
-        text = S.missing[item][1] + " (Method)" if item in S.missing else source_text(S, item)
+        if item in S.missing:
+            text = S.missing[item][1] + " (Method)"
+        elif item in S.raid_missing:
+            text = S.raid_missing[item][1]
+        else:
+            text = source_text(S, item)
         if text not in source_index:
             source_index[text] = len(source_list) + 1
             source_list.append(text)
@@ -1815,7 +1997,8 @@ def write_lua(S):
     lines = [
         "-- Dawnwatch: the Gear Guide's data. Written by tools\\dawnwatch_gear.py: do not edit by hand, run the tool again.",
         "-- Items, stats and sets: the game's own tables (build 1.60.1.%d, with WoW Forever's hotfixes). Where an item" % BUILD,
-        "-- comes from: AtlasLoot's lists (GPL v2), read as data. Pre-raid picks: Method.gg's and Wowhead's WoW Forever guides.",
+        "-- comes from: AtlasLoot's lists (GPL v2), read as data. Pre-raid picks: Method.gg's and Wowhead's WoW Forever guides;",
+        "-- raid sets: Wowhead's WoW Forever guides.",
         "-- Scores: Dawnwatch's own weights (docs\\dawnwatch-gear-data.md), 100 = the best that spec can get in that slot.",
         "local ADDON, ns = ...",
         "",
@@ -1844,6 +2027,10 @@ def write_lua(S):
             parts.append("whurl = %s" % lua_text("https://www.wowhead.com/forever/guide/classes/" + w["path"]))
             if w["variants"]:
                 parts.append("whVariants = { %s }" % ", ".join(lua_text(v) for v in w["variants"]))
+        r = S.wowhead_raid.get(key)
+        if r and r["sets"]:
+            parts.append("whRaid = %s" % lua_text(", ".join(x for x in ("Wowhead", r["author"], r["updated"]) if x)))
+            parts.append("whRaidSets = { %s }" % ", ".join(lua_text(st["name"]) for st in r["sets"]))
         lines.append("\t\t{ %s }," % ", ".join(parts))
     lines.append("\t},")
     lines.append("\t-- [spec] = { [slot] = { best = Method's picks, alt = its alternatives, wh = { item, rank, ... } Wowhead's")
@@ -1852,13 +2039,15 @@ def write_lua(S):
     lines.append("\t-- the best by score, guides' picks included, pvp = { item, score, ... } PvP rewards, score = { [item] =")
     lines.append("\t-- score } for every guide's item but one with a random enchantment, suffix = { [item] = \"of Shadow Wrath\" }")
     lines.append("\t-- the suffix Method names, raid = { item, score, ... } the best by score with WoW Forever's raid loot and tier 1,")
-    lines.append("\t-- scored against the best of them all } }")
+    lines.append("\t-- scored against the best of them all, rwh = { item, rank, ... } the first of Wowhead's raid sets (the spec's")
+    lines.append("\t-- whRaidSets), rwhv = { [set] = { item, rank, ... } } its others, rscore = { [item] = score } for their items,")
+    lines.append("\t-- against the same best } }")
     lines.append("\tLISTS = {")
     for key, *_ in SPECS:
         lines.append("\t\t[%s] = {" % lua_text(key))
         for slot in SLOTS:
             entry = S.results[key][slot]
-            if not (entry["best"] or entry["alt"] or entry["ranked"] or entry["pvp"] or entry["wh"] or entry["raid"]):
+            if not (entry["best"] or entry["alt"] or entry["ranked"] or entry["pvp"] or entry["wh"] or entry["raid"] or entry["rwh"]):
                 continue
             parts = []
             for field in ("best", "alt"):
@@ -1883,6 +2072,20 @@ def write_lua(S):
                 parts.append("pvp = %s" % scored(entry["pvp"], entry["scores"]))
             if entry["raid"]:
                 parts.append("raid = %s" % scored(entry["raid"], entry["raid_scores"]))
+            if entry["rwh"]:
+                first = S.wowhead_raid[key]["sets"][0]["name"]
+                if entry["rwh"].get(first):
+                    parts.append("rwh = %s" % ranks(entry["rwh"][first]))
+                others = [(v, rows) for v, rows in entry["rwh"].items() if v != first]
+                if others:
+                    parts.append("rwhv = { %s }" % ", ".join("[%s] = %s" % (lua_text(v), ranks(rows)) for v, rows in others))
+                rknown = []
+                for rows in entry["rwh"].values():
+                    for i, _, _ in rows:
+                        if i in entry["raid_scores"] and i not in rknown:
+                            rknown.append(i)
+                if rknown:
+                    parts.append("rscore = { %s }" % ", ".join("[%d] = %d" % (i, entry["raid_scores"][i]) for i in rknown))
             known = []
             for i in entry["best"] + entry["alt"] + wh_items:
                 if i in entry["scores"] and i not in known:
@@ -1979,8 +2182,9 @@ def write_lua(S):
             twins[item] = twin
             used.add(twin)
     for item in sorted(used):
-        if item in S.missing:
-            lines.append("\t\t[%d] = { %s, 0, 0, %d, 0, 0 }," % (item, lua_text(S.missing[item][0]), source_number(item)))
+        if item in S.missing or item in S.raid_missing:
+            place = (S.missing.get(item) or S.raid_missing[item])[0]
+            lines.append("\t\t[%d] = { %s, 0, 0, %d, 0, 0 }," % (item, lua_text(place), source_number(item)))
             continue
         row = game.sparse[item]
         slot = INV_SLOT.get(int(row["InventoryType"]), "OTHER")
@@ -2035,7 +2239,7 @@ def write_docs(S):
     game = S.game
 
     def label(item):
-        if item in S.missing:
+        if item in S.missing or item in S.raid_missing:
             return "item %d (not in the client's data yet)" % item
         return "%s (%d)" % (game.name(item), item)
 
@@ -2087,16 +2291,36 @@ def write_docs(S):
             lines_read, len(S.wowhead), wh_dates[0][2], MONTHS[wh_dates[0][1]], wh_dates[-1][2], MONTHS[wh_dates[-1][1]],
             wh_dates[-1][0], wh_rows))
     raid_counts = ["%s: %d of %d bosses" % (FOREVER_RAIDS[k], sum(1 for _, c in b if c), len(b)) for k, b in S.bosses.items()]
+    with_sets = [(k, r) for k, r in S.wowhead_raid.items() if r["sets"]]
+    set_dates = sorted((int(r["updated"].split()[2]), MONTHS.index(r["updated"].split()[1]), int(r["updated"].split()[0]))
+                       for _, r in with_sets)
+    without = [(k, r) for k, r in S.wowhead_raid.items() if not r["sets"]]
+    spec_name = {k: "%s %s" % (n, CLASS_NAMES[c]) for k, c, n, *_ in SPECS}
+    wh_raid_summary = "%d of its %d guides had them, %d sets (updated %d %s to %d %s %d)%s" % (
+        len(with_sets), len(S.wowhead_raid), sum(len(r["sets"]) for _, r in with_sets), set_dates[0][2],
+        MONTHS[set_dates[0][1]], set_dates[-1][2], MONTHS[set_dates[-1][1]], set_dates[-1][0],
+        "; %s still listed pre-raid gear" % ", ".join(spec_name[k] for k, _ in without) if without else "")
     unknown = ["%s (%s)" % (n, FOREVER_RAIDS[k]) for k, b in S.bosses.items() for n, c in b if not c]
     add("- **Raids** (0.33.0): WoW Forever's raids opened on 9 December 2026. Their loot is what AtlasLoot %s lists "
-        "for them, the game's own numbers for each item (the server had sent every one of them to the client's cache); "
-        "loot is listed for %s. **No loot confirmed yet** for %s: those bosses' items stay out until AtlasLoot lists "
-        "them, and so do the %d items that no list places and that came with the raids' build (not in build %d's tables: Hyjal-named pieces, item level 75 ones); they stay out of the pre-raid lists too. **Tier 1**: %d pieces in %d sets, "
+        "for them, and since 16 December 2026 %d more drops (%d bosses) that wowtbc.gg's and Method.gg's WoW Forever loot tables "
+        "agree on item for item and AtlasLoot does not list with that boss (`tools\\data\\gear-guides\\raid-loot-forever.txt`); "
+        "the game's own numbers for each item (the server had sent every one of them to the client's cache; build "
+        "1.60.1.71427 of 14 December reworked most raid loot, item levels and stats); "
+        "loot is listed for %s. %s, and so do the %d items that no list places and that came with the raids' build "
+        "(not in build %d's tables; most are the Barrow Deeps prison wing's, whose loot is only partly known, and "
+        "wowtbc.gg's twelve Hyjal items of an unknown boss); they stay out of the pre-raid lists too. **Tier 1**: %d pieces in %d sets, "
         "bought with tokens that drop in those raids (the game's own sets and tokens: a token names its slot and its "
-        "classes); %d of them have a token a boss is confirmed to drop, the rest stay out of the lists. Method.gg's \"BIS Gear\" and \"Tier Sets\" sections still read \"Work In Progress\" (checked on 11 "
-        "December 2026 on the Fury Warrior guide, updated 30 Nov), so the raid lists are Dawnwatch's score only." % (
-            atlasloot_version(S.root), ", ".join(raid_counts), ", ".join(unknown) or "none", S.unplaced, BEFORE_RAIDS, len(S.tiers),
-            sum(1 for st in S.sets if st["kind"] == "tier1"), len(S.tiers_known)))
+        "classes); %d of them have a token a boss is confirmed to drop, the rest stay out of the lists. The guides' raid lists, checked on 16 December 2026: Method.gg had written "
+        "them for 3 of its 27 specs (Discipline and Holy Priest, Restoration Druid; the rest still \"Work In Progress\"), "
+        "not in Dawnwatch; **Wowhead's raid sets** were read in the user's own Chrome that day "
+        "(`tools\\data\\gear-guides\\wowhead-raid-wowf.txt`, item numbers and the sets' names only): %s. The page "
+        "offers each set as a guide beside Dawnwatch's score, which still ranks the raid lists. No pick of Dawnwatch's "
+        "puts on more of an equip limit than the game lets a character wear (0.39.2: one of The Watchers' signets, one "
+        "crafted tier piece, \"Artisan's Tier\"; 45 of the picks before did)." % (
+            atlasloot_version(S.root), len(S.extra), len({(k, b) for k, b, _ in S.extra}), ", ".join(raid_counts),
+            ("**No loot confirmed yet** for %s: those bosses' items stay out until a list places them" % ", ".join(unknown))
+            if unknown else "Every boss has loot listed; an item no list places stays out", S.unplaced, BEFORE_RAIDS, len(S.tiers),
+            sum(1 for st in S.sets if st["kind"] == "tier1"), len(S.tiers_known), wh_raid_summary))
     sided = collections.Counter(S.side_of(i) for i in set(S.pool) | set(S.pvp_pool) | set(S.raid_pool))
     add("- **Factions** (0.33.0): %d items only the Alliance may have and %d only the Horde, by the item's own flags or "
         "races, or because AtlasLoot lists them only in a list's Alliance or Horde part (PvP ranks, battlegrounds' "
@@ -2278,6 +2502,19 @@ def write_docs(S):
                 add("- %s, %s, %s (hit from gear %.1f%%, aim %s): %s" % (
                     S.races[race]["name"], side, "two-hander" if config == "two" else "one-handers", hit,
                     "%g%%" % HIT_TARGET[role] if HIT_TARGET.get(role) else "none", "; ".join(words)))
+        r = S.wowhead_raid.get(key)
+        if r and r["sets"]:
+            mine = {i for row in entry["sets"] for i in row if i}
+            for wset in r["sets"]:
+                words, items = [], []
+                for slot in SLOTS:
+                    for item, _, _ in S.results[key][slot]["rwh"].get(wset["name"], []):
+                        items.append(item)
+                        words.append("%s %s [%s]" % (SLOT_NAMES[slot], label(item), S.results[key][slot]["raid_scores"].get(item, "-")))
+                add("- **Wowhead's %s** (%s, %s): %s. In Dawnwatch's picks for some race: %d of its %d items." % (
+                    wset["name"], r["author"], r["updated"], "; ".join(words), sum(1 for i in items if i in mine), len(items)))
+        elif r:
+            add("- Wowhead: no raid set (%s, %s: %s)." % (r["author"], r["updated"], r["none"]))
     add("")
     add("## Sets")
     add("")
@@ -2323,6 +2560,10 @@ def write_docs(S):
         "loot)) and then pre-bis\") the page shows both: BiS with WoW Forever's raids and the pre-raid lists.")
     add("4. **Wowhead's lists** beside Method's: read on 3 December 2026 through the user's own Chrome, where the pages "
         "draw (`tools\\data\\gear-guides\\wowhead-wowf.txt`). The page lets you choose the guide.")
+    add("5. **Wowhead's raid sets** (0.39.2, the user, 2026-12-16: \"DO WHAT YOU NEED TO DO IN CHROME\"): read on 16 "
+        "December 2026 the same way (`tools\\data\\gear-guides\\wowhead-raid-wowf.txt`). Its per-slot lists stay the "
+        "3 December read: since then about half the guides mix raid loot into them, so they no longer say what is best "
+        "before the raids (the whole 16 December read is kept in `research-2026-12-16\\wowhead-raw-2026-12-16.txt`).")
     add("")
     add("Credit: Method.gg's and Wowhead's WoW Forever guides and their authors; AtlasLoot (GPL v2), its lists read as "
         "data; Wowhead's WoW Forever tooltips for the checks.")
@@ -2332,7 +2573,8 @@ def write_docs(S):
              "Written by `tools\\dawnwatch_gear.py` on %s. Per slot: Method's picks (P), its alternatives (A), the top %d "
              "by Dawnwatch's score that neither guide lists, PvP rewards (PvP), the best %d with the raids (R, its score "
              "against the raid best), then Wowhead's list (W, with its rank: BiS, "
-             "Great, Good, Option; each of its tabs). Score in brackets, then item level, the item's numbers and where it "
+             "Great, Good, Option; each of its tabs) and Wowhead's raid sets (WR, the item's score against the raid best, "
+             "the set's name). Score in brackets, then item level, the item's numbers and where it "
              "comes from. Read `docs\\dawnwatch-gear-data.md` first." % (MADE, TOP, RAID_TOP + 1), ""]
     for key, cls, name, role, weights, reason in SPECS:
         lists.append("## %s %s" % (name, CLASS_NAMES[cls]))
@@ -2343,7 +2585,7 @@ def write_docs(S):
                 tables.setdefault(row["heading"], []).append(row)
         for slot in SLOTS:
             entry = S.results[key][slot]
-            if not (entry["best"] or entry["alt"] or entry["ranked"] or entry["pvp"] or entry["wh"] or entry["raid"]):
+            if not (entry["best"] or entry["alt"] or entry["ranked"] or entry["pvp"] or entry["wh"] or entry["raid"] or entry["rwh"]):
                 continue
             lists.append("**%s**" % SLOT_NAMES[slot])
             lists.append("")
@@ -2356,10 +2598,16 @@ def write_docs(S):
                 for item, code, note in rows:
                     words = WH_RANKS[code] + (" (%s)" % note if note else "") + (", " + variant if variant else "")
                     shown.append(("W", item, words))
+            for variant, rows in entry["rwh"].items():
+                for item, code, note in rows:
+                    shown.append(("WR", item, "raid %s, %s" % (entry["raid_scores"].get(item, "-"), variant)))
             for mark, item, words in shown:
                 mark = mark + (" " + words if words else "")
                 if item in S.missing:
                     lists.append("- %s %s. *%s (Method)*" % (mark, label(item), S.missing[item][1]))
+                    continue
+                if item in S.raid_missing:
+                    lists.append("- %s %s. *%s*" % (mark, label(item), S.raid_missing[item][1]))
                     continue
                 stats, weapon = S.stats_of(item)
                 lists.append("- %s%s [%s] ilvl %s: %s. *%s*" % (mark + ": " if mark else "", label(item), entry["scores"].get(item, "-"),

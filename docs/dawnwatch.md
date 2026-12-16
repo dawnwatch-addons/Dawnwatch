@@ -388,13 +388,23 @@ changed of the data, no new file: a `/reload` is enough.
   does; before, `InsertLink` did nothing then. A bare `item:N` (an icon with no text of its own) links too now.
 - **Raid BiS** (the guide opens on it; Pre-raid a choice away, kept per character; `/dw guide raid`, `/dw guide pre`):
   the best with the loot WoW Forever's raids are known to drop, The Barrow Deeps, Hyjal Summit and Onyxia's Lair as
-  AtlasLoot v3.2.0-fix8 lists them for Forever (285 items with tier 1), and tier 1: 18 sets, 108 pieces, each bought
-  with a "Corrupted <slot> of the Warden/Sentinel/Harbinger" token; 72 have a token a boss is known to drop (the gloves'
-  and leggings' tokens are not placed yet). Three bosses of The Barrow Deeps have no loot listed (Del'lynar Songwood,
-  Ravus and Darlissa, Sonya Darkhallow): theirs stays out. So do 187 items that came with the raids' build and that
-  no list places (Hyjal-named pieces, item level 75 ones): not in pre-raid either. By Dawnwatch's score only:
-  Method.gg's "BIS Gear" and "Tier Sets" still read "Work In Progress". The pick and the next 5 (the user's "bis, top 5
-  below bis"); no PvP rewards in that phase. The tool's report: `docs\dawnwatch-gear-data.md`.
+  AtlasLoot v3.2.0-fix8 lists them for Forever, and since 0.39.2 the 76 drops more that wowtbc.gg's and Method.gg's
+  loot tables agree on item for item (`tools\data\gear-guides\raid-loot-forever.txt`; every boss has loot now, the
+  Barrow Deeps' prison wing only in part; Hyjal Summit's trash too): 359 items with tier 1. Tier 1: 18 sets, 108 pieces, each bought with a
+  "Corrupted <slot> of the Warden/Sentinel/Harbinger" token; 72 have a token a boss is known to drop (the gloves' and
+  leggings' tokens are not placed yet). 49 items that came with the raids' build and that no list places stay out,
+  of pre-raid too. Numbers as build 1.60.1.71427 and the server's hotfixes had them on 16 December 2026 (the raid
+  rework of 14 December: most raid loot to item level 68-72, tier helms 70). By Dawnwatch's score, or (0.39.2)
+  **Wowhead's raid sets**: read in the user's own Chrome on 16 December 2026 (`tools\data\gear-guides\wowhead-raid-wowf.txt`,
+  the whole read in `research-2026-12-16\wowhead-raw-2026-12-16.txt`), 22 of its 28 guides had one, 29 sets (Holy
+  Priest, the rogues, Restoration Shaman and Demonology still pre-raid). The Guide choice lists them after Dawnwatch's
+  score ("Wowhead: True BiS"); each phase keeps its own choice (`raidGuide` beside `guide`); a set's item no boss is
+  confirmed to drop scores against the raid best and may pass 100. Wowhead's per-slot lists stay the 3 December read
+  (about half now mix raid loot in). Method.gg had raid lists for 3 of its 27 specs then, not in Dawnwatch. No pick of
+  Dawnwatch's puts on more of an equip limit than the game allows (one of The Watchers' signets, one crafted tier
+  piece). The Princess quest's rings have a side now (Thrall's Resolve, Eye of Orgrimmar: Horde; Songstone of
+  Ironforge, Magni's Will: Alliance). The pick and the next 5 (the user's "bis, top 5 below bis"); no PvP rewards in that phase.
+  The tool's report: `docs\dawnwatch-gear-data.md`.
 - **Sides**: an item only the other side may have is not shown (lists, picks, Find by name, sets). The side is the
   game's own (`Flags_1` 0x1 Horde, 0x2 Alliance; `AllowableRace`; the reputation it asks for, under Alliance or Horde
   Forces: Theramore Expeditionary Force, Darkspear Raiders, the battlegrounds), else AtlasLoot's Alliance and Horde
@@ -636,7 +646,8 @@ tools and report only (`docs\dawnwatch-gear-data.md`), never a release of the ad
   user's answer). When the loot is known, the tool runs again and the page gets raid phases (BiS, the next 5 below it).
 - **Raids, Gear Guide** (`UI\GuideTab.lua`, `/dw guide [raid|pre|sets|loadouts]`; 0.33.0: the phase, Raid BiS or
   Pre-raid, under the heading; the race beside the weapons; the player's side's items only): class, spec, guide (Method.gg; Wowhead and
-  each of its tabs, "Wowhead: Full melee"; Dawnwatch's score) and three views. The spec starts as the talent tree with
+  each of its tabs, "Wowhead: Full melee"; Dawnwatch's score; with the raids Dawnwatch's score and each of Wowhead's
+  raid sets, "Wowhead: True BiS", 0.39.2) and three views. The spec starts as the talent tree with
   the most points (`C_SpecializationInfo.GetSpecializationInfo(i)`, 7th return), else the class's first; a choice is
   kept per character (`Store.CharPart("guide")`). The line under the choices names the phase and the guide's writer
   and date.
@@ -2066,6 +2077,7 @@ Run `/reload` first on both. Errors are in `/bugsack`.
 | 243 | A guildmate with Dawnwatch, not in the group: Raids & Events › Guild Loot, a minute after a blue drops to someone in the group | The item, who, "Need 88" (or "looted"), the dungeon and the boss. **Say if the boss is missing** (then `ENCOUNTER_END` does not fire for that boss here). |
 | 244 | A raid with Gargul, an item awarded | Guild Loot shows it once, "Gargul" with the raid and the boss. |
 | 245 | Settings › Automatic › Loot: Share my finds off; get a blue | My Loot has it; Guild Loot (yours and others') does not. |
+| 246 | 0.39.2, `/reload`: `/dw guide`, Raid BiS, Guide: "Wowhead: True BiS" (a feral druid; another spec shows its own sets) | The doll and the model wear Wowhead's set; the line under the choices reads "Raid BiS: Wowhead's True BiS (Wowhead, Lexolas, 14 Dec 2026, read on 16 December 2026)"; a slot's list: "Wowhead's True BiS", then the next 5 by score. Choose Pre-raid and back: each keeps its own guide. **Say if a set's item shows a red question mark or no name** (the game has not sent it yet; it should fill in within seconds). |
 | 151 | 0.23.0, `/reload`: right-click a chat tab, Create New Window, name it Dawnwatch; then `/dw chatbox` | A Chat Box page between Look and Automatic: six kinds, each "Show in" General (the main tab), every tab you have but the combat log, Nowhere. The row of pages fits the window. |
 | 152 | Send Calls for help to Dawnwatch; `/dw test` | The call's line in the Dawnwatch tab, and "That was a test call" in the tab you are reading. **Say if a line lands in the wrong tab.** |
 | 153 | Set Guild news to Nowhere; a guildmate posts an event | No line anywhere; the event is on Events with its badge. Close the Dawnwatch tab: its kinds come back to General. |
@@ -2127,6 +2139,7 @@ After the tests, `/reload` once more: the self-check and saved data are then on 
 | The import kept after KinFolk is gone | passed (sheets are Dawnwatch's saved data) | **to do** (step 224) |
 | Links into chat: the game's own link, a chat line opened when none is, an item waited for, one too late or unknown | passed (the mock's `InsertLink` does nothing without an open line, as the game's) | **to do** (steps 214, 215): whether the server passes the game's own link on |
 | Raid BiS: the raids' known loot and tier 1, the pick and the next 5, kept phase, `/dw guide raid/pre` | passed with the real data | **to do** (steps 213, 216, 217) |
+| Wowhead's raid sets as guides with the raids (0.39.2): each set a choice, its items on the doll, the next by score, a guide kept per phase, scores over 100 for unconfirmed drops; the Princess rings' sides | passed with the real data | **to do** (step 246) |
 | The player's race and its racials in the picks; only the side's races | passed (the mock's `UnitRace` answers as the game's) | **to do** (step 213): whether `UnitRace` gives the race's number here |
 | Only the player's side's items: lists, picks, Find, PvP sets; a pick's version for the other side | passed | **to do** (step 218) |
 | Tier 1 among the sets | passed | **to do** (step 219) |
