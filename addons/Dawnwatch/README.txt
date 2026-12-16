@@ -1,12 +1,12 @@
-DAWNWATCH 0.37.0 (beta)
+DAWNWATCH 0.38.0 (beta)
 A guild hub for World of Warcraft: Forever (interface 16001)
-Made by Song, for Crimson Dawn and for any guild that wants it
+Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 
 
 INSTALL
 
 1. Close the game first. A version with new files needs the game started again: /reload is not
-   enough. (0.37.0 has a new file: start the game again after unzipping.)
+   enough. (0.38.0 has new files: start the game again after unzipping.)
 2. Unzip so that these two folders are:
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch_Data
@@ -203,6 +203,29 @@ THE PLAN AND THE FARM LIST
 
   Add a material no recipe asks for: type its name, or click into the box and shift-click the item.
   /dw farm shows or hides the farm list. The plan is your character's own and is sent to nobody.
+
+
+PATROLS, CRIMSON AND DAWN POINTS, AND THE GUILD LEADERBOARD (0.38.0, by Rig)
+
+  1. Rally, Patrols (/dw patrols): officers publish patrols, each with orders, a level range and an
+     end date. A patrol can be a PvE route with a kill goal, gold farming, a visit to a place, an
+     Overlord objective or a PvP campaign. Start Patrol has starter routes and Kalimdor routes
+     to begin from; check their pins and creatures in the game before publishing one.
+  2. A member picks a patrol and clicks Start Patrol: its numbered pins open on the map (on OpenMap
+     too when you have it). My Patrol shows the goal and how far along you are. Kills your party
+     or raid makes count towards a kill goal, and the report goes by itself once the goal is
+     reached. Otherwise, write what you did and send the report.
+  3. Officers, Field Reviews (/dw fieldreviews): an officer approves or denies each report (never
+     their own).
+     PvE, gathering, gold and visits earn Crimson Points; PvP and Overlord objectives earn Dawn
+     Points. Patrols pay 5 to 30 points by level; a patrol pays once per character.
+  4. Rally, Overlord Reports (/dw overlordreport): report an Overlord objective you helped with,
+     without a patrol. Approved, it is worth 25 Dawn Points, once per objective a day.
+  5. Rally, Guild Leaderboard (/dw leaderboard): the guild ranked by Crimson, Dawn or both,
+     counting what was approved in the last 90 days. Patrols, reports and reviews are kept for 90
+     days.
+  6. Paths Setup can add "two approved Overlord objectives" to a step of a path. Approved starter
+     patrols show on Paths & Promotions.
 
 
 LOOT WITHOUT GARGUL: MY LOOT AND GUILD LOOT (0.37.0)
@@ -427,6 +450,8 @@ WHAT YOU SHARE
   The rare and better items you get in a dungeon or a raid are told to the guild (item, how, the
   roll, where, the boss), unless Share my finds is off (Settings, Automatic). Your own rolls and
   everything else on My Loot stay on your computer.
+  A patrol or Overlord report goes to the guild (the patrol, the zone, your count and your note),
+  and so does an officer's decision on it, with the points.
   Guild chat typed in Dawnwatch is ordinary guild chat, and so is a line said with one of the
   "Say in Guild Chat" buttons.
 
@@ -447,6 +472,7 @@ COMMANDS
   /dw bank (the vault) | stock | bankrequests | events | myloot (rolls) | loothistory (loot, gargul, guildloot)
   /dw officers | versions (officers, developer mode) | settings | look | chatbox | notices | automatic | sounds
   /dw paths (ranks)    the guild's ranks and your path; /dw promotions, /dw pathrules (officers)
+  /dw patrols | overlordreport | leaderboard   patrols and the guild's points; /dw fieldreviews (officers)
   /dw guildinfo | motd the message of the day, the guild information and news (officers)
   /dw post | prospects | recruits | interview   recruiting (officers)
   /dw guide [raid|pre|sets|loadouts]  the Gear Guide
