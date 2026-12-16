@@ -239,6 +239,12 @@ class Scene:
                     if t > b:
                         source = source.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
                 layer = source.resize((right - left, bottom - top), Image.Resampling.LANCZOS)
+                if item.get("round"):
+                    # cut round by the game's portrait mask, its edge smoothed
+                    big = Image.new("L", ((right - left) * 4, (bottom - top) * 4), 0)
+                    ImageDraw.Draw(big).ellipse((0, 0, big.width - 1, big.height - 1), fill=255)
+                    cut = big.resize(layer.size, Image.Resampling.LANCZOS)
+                    layer.putalpha(ImageChops.multiply(layer.getchannel("A"), cut))
                 vertex = item.get("vertex") or [1, 1, 1, 1]
                 if any(abs(v - 1) > 0.001 for v in vertex[:3]):
                     # tinted : each channel times the texture's vertex colour, as the game draws it
@@ -288,6 +294,13 @@ class Scene:
                     draw.rectangle((l + i, t + i, r - 1 - i, b - 1 - i), outline=colour + (255,))
                 draw.line((l + 4, t + 21, r - 5, t + 21), fill=(92, 84, 74, 255))
                 draw.line((l + 4, t + 22, r - 5, t + 22), fill=(14, 12, 12, 255))
+                if layout == "PortraitFrameTemplate":
+                    # the portrait's round ring is the frame's corner piece : it is there with the portrait hidden too,
+                    # empty (0.39.1 : Crimson Hall hid the crest and left it so, and the pictures did not show it)
+                    pl, pt, pr, pb = l - 5, t - 7, l + 57, t + 55
+                    draw.ellipse((pl + 2, pt, pr - 3, pb - 5), fill=(0, 0, 0, 0))  # open : the portrait shows through
+                    draw.ellipse((pl - 4, pt - 4, pr + 2, pb), outline=(14, 12, 12, 255), width=2)
+                    draw.ellipse((pl - 2, pt - 2, pr, pb - 2), outline=(170, 158, 138, 255), width=4)
             elif layout == "InsetFrameTemplate":
                 for i, colour in enumerate(((16, 14, 14), (104, 94, 84), (30, 26, 26))):
                     draw.rectangle((l + i, t + i, r - 1 - i, b - 1 - i), outline=colour + (255,))
@@ -397,7 +410,7 @@ class Scene:
             draw = ImageDraw.Draw(layer)
             draw.ellipse((0, 0, size[0] - 1, size[1] - 1), fill=(60, 16, 14, 255), outline=(190, 150, 62, 255))
             draw.polygon(((4, 6), (size[0] - 5, 6), (size[0] // 2, size[1] - 5)), fill=(250, 214, 110, 255))
-        elif tex.endswith("\\Media\\portrait"):
+        elif tex.endswith("\\Media\\portrait") and not item.get("round"):  # the game's own portrait, ring and all
             path = os.path.join(ROOT, "addons", "Dawnwatch", "Media", "portrait.tga")
             if not os.path.isfile(path):
                 return False
@@ -531,7 +544,7 @@ class Scene:
         for y in range(SCREEN[1]):
             t = y / SCREEN[1]
             ground.line([(0, y), (SCREEN[0], y)], fill=(int(54 + 40 * t), int(74 + 30 * t), int(92 - 30 * t), 255))
-        frames = [wid for wid, item in self.w.items() if item["kind"] not in ("Texture", "FontString") and self.visible(wid)]
+        frames = [wid for wid, item in self.w.items() if item["kind"] not in ("Texture", "FontString", "MaskTexture") and self.visible(wid)]
         frames.sort(key=lambda wid: (self.strata(wid), self.level(wid), wid))
         def sliced(cid, layouts):
             template = self.w[cid].get("template") or ""

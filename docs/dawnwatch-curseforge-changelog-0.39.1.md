@@ -1,0 +1,81 @@
+**Updating from 0.38.0 or older?** Close the game and start it again once: 0.39.0 brings new files and pictures, and a `/reload` doesn't load new files. Installing by hand? Since 0.31.0 the download has two folders, **Dawnwatch** and **Dawnwatch_Data**: put both in your AddOns folder.
+
+## 0.39.1: the guild crest back in its corner, standards fixed
+- The guild crest is back in the round portrait in the window's top-left corner, with Crimson Hall too. In 0.39.0 Crimson Hall moved it into a medallion in the banner and left the corner's ring empty.
+- With the Christmas look on, Santa's hat sits on the crest there again.
+- The crimson standards down both sides keep their shape: in 0.39.0 they were squeezed narrow and stretched long. They're redrawn at the size they're shown, with a round sun and a swallowtail end.
+- Restart the game once after updating so it loads the new standard picture.
+
+## 0.39.0: class styles, Crimson Hall, uniforms, Forming Now and the Raid Planner (by Rig)
+- **Settings > Look > Window style** now offers **My class**, which follows the character you play, and each of the nine classes, with its own colours and its own banner across the top (Picture: **Window style default**).
+- New **Crimson Hall** look, on as installed: crimson standards down both sides, a larger guild crest and a gold frame round the pages. It makes the window 80 pixels wider; choose **Compact** on the Look page for the old width.
+- New **Character > Uniforms** (`/dw uniforms`): five Crimson Dawn uniforms, one per armour type plus the Theramore Harbor Marshal, with where each piece comes from and a dressing-room link to copy into your browser.
+- New **Raids & Events > Forming Now** (`/dw forming`): post a group for questing, a dungeon, world PvP or RP, with where, the role you need and the open spots. Guildmates ask to join and you invite them through the game. Posts end after 30 minutes. Guild groups listed in the game's Group Finder show here too once you've browsed it there; Dawnwatch only reads them and never searches, lists or applies for you.
+- **Roster**: filter by role, rank or mains only; officers can also list families away for 14 to 90 days or more. **Export** gives the rows shown as text or CSV to copy (no notes, zones or last-online times). On **Makeup**, click a class or role to open the roster with it.
+- New **Bank > Vault Ledger** (`/dw bankledger`, officers and bankers): the guild's balance and the bank's own log of what went in and out, read when you open the guild bank and kept on your computer only.
+- New **Officers > Raid Planner** (`/dw raidplanner`): drag guildmates into 10-, 20- or 40-player lineups, filter for level 60 and online, and set each player's spec, role, status and a note, with a bench. Plans stay on your computer and aren't shared with other officers. **Import Forgewatch** copies plans from Rig's Forgewatch addon.
+- **Calls** lists open calls first, nearest first, with how many yards away each one is.
+
+## 0.38.0: patrols, Crimson and Dawn Points, and the guild leaderboard (by Rig)
+- New **Rally > Patrols** (`/dw patrols`): officers publish patrols with orders, a level range and an end date. A patrol can be a PvE route with a kill goal, gold farming, a visit to a place, an Overlord objective or a PvP campaign. Starter routes and Kalimdor routes are ready to start from.
+- Members pick a patrol and click **Start Patrol**: its numbered pins open on the map, on OpenMap too if you have it. **My Patrol** shows the goal and your progress. Kills by your party or raid count toward a kill goal, and the report sends itself once the goal is reached. For other patrols, write what you did and send the report.
+- New **Officers > Field Reviews** (`/dw fieldreviews`): officers approve or deny reports, never their own. PvE, gathering, gold and visits earn **Crimson Points**; PvP and Overlord objectives earn **Dawn Points**. A patrol pays 5 to 30 points depending on its level, once per character.
+- New **Rally > Overlord Reports** (`/dw overlordreport`): report an Overlord objective you helped with, no patrol needed. Once approved, it's worth 25 Dawn Points, once per objective a day.
+- New **Rally > Guild Leaderboard** (`/dw leaderboard`): the guild ranked by Crimson Points, Dawn Points or both, counting the last 90 days.
+- **Paths Setup** can require two approved Overlord objectives for a step. Approved starter patrols show on **Paths & Promotions**.
+
+## 0.37.0: loot and roll history, with or without Gargul
+- New **Raids & Events > My Loot** (`/dw myloot`): what you looted and won in dungeons and raids, and every roll you made, won or lost. Each entry shows who won with what roll, everyone's rolls, and the boss. View it by run, as every roll, or as everything, filter by quality, and search it.
+- **Loot History is now Guild Loot** (`/dw loot`): the rare and better items guildmates got in dungeons and raids, with how they got them (Need 88, looted, from the loot master), where, and from which boss, together with Gargul's raid awards. View it by run or by member and item, for raids, dungeons or both.
+- No Gargul needed: Dawnwatch reads the game's own loot lines. Each member's Dawnwatch shares their own finds. When a guildmate without Dawnwatch gets something, someone who saw it shares it.
+- Settings > Automatic > **Share my finds with the guild** turns sharing off. My Loot stays on your own computer either way.
+
+## 0.36.0: a record of each member for promotions, and the guild's history
+- Officers, **Promotions**: picking a member now shows their record: when they joined and who invited them, who they brought in and how many stayed, every rank change and which officer made it, what they did in the last 30 days (calls for backup they rode to, crafts made for others, event sign-ups, board posts, raid loot, levels), when they were last on, their alts, profile and notes. A rank change given to many members at once says so.
+- New **Officers > Guild History** (`/dw guildhistory`): every join, invite, promotion, demotion and departure, newest first. Search it by name, filter by kind, and see who brings members in and how many stay. **Their Record** opens that member on Promotions.
+- The game's guild log only keeps its latest events. Dawnwatch now keeps them for good.
+- With KinFolk, its record is read straight away, earlier members included. **Import from KinFolk** now sits at the top right of Promotions and also shares who invited whom and the latest rank changes with officers who don't have KinFolk.
+- "Two weeks in the guild" also counts from a join in the guild log.
+
+## 0.35.0: click an enemy in the watch window to target them
+- Click a name in the watch window (the small list of enemies near you) to target that player, as if you had clicked them in the world. In **Settings > Watch Window** (`/dw watchwindow`) a click can target **and attack** instead, or open the Watch page as before.
+- Drag its bottom-right corner to resize it, and scroll it with the mouse wheel when more enemies are near than fit.
+- New settings on the same page: text size, which columns show, order, background, shrink to the names listed, lock in place, and back to the first size and place.
+- In a fight the game freezes the window's target buttons. Names already listed still work; anyone who shows up mid-fight is listed below and becomes clickable when the fight ends. Moving, resizing and closing the window also wait until then.
+- The game only targets players near enough to be drawn. For anyone farther away, Dawnwatch says so in one line.
+
+## 0.34.0: KinFolk history carries over
+- Officers can import what KinFolk recorded: join dates, the hellos sent to new members, rank changes and KinFolk's path steps. One click on **Officers > Paths Setup** (`/dw kinfolk`), done once while KinFolk is still enabled. It is shared with the whole guild and stays after KinFolk is removed.
+- "Two weeks in the guild" on **Paths & Promotions** now counts from the day someone actually joined.
+- **News** shows today's guild anniversaries (1, 3 and 6 months, then every year) with a one-click congratulation (`/dw anniversaries`).
+
+## 0.33.0: raid BiS in the Gear Guide, for your race and your side
+- The **Gear Guide** opens on **Raid BiS**: the best gear from the known loot of The Barrow Deeps, Hyjal Summit and Onyxia's Lair, plus tier 1 from the raid tokens, with the next 5 under each pick. **Pre-raid** is one click away (`/dw guide raid`, `/dw guide pre`).
+- Picks are made for **your race** (racials count) and show **only your side's items**.
+- Shift-click links from the Gear Guide now always reach chat, even with no chat line open.
+- Method.gg and Wowhead haven't published raid lists yet, so Raid BiS uses Dawnwatch's own score. Three Barrow Deeps bosses have no known loot yet.
+
+## 0.32.0: Paths & Promotions, and Guild Info for officers
+- New **Members > Paths & Promotions**: every guild rank, what it means and what the next one asks (time in the guild, having Dawnwatch, being helpful, raid ready, or level 60 with PvP as your main interest). See how far along you are, and **Notify an Officer** when you think you are ready.
+- Officers get **Promotions** (requests, who is ready, Yes or Not Yet, Promote, Say No), **Paths Setup** and **Guild Info** (message of the day, guild information, pinned guild news). Promote and the message of the day go through the game's own buttons; Dawnwatch never changes a rank by itself.
+- Riding to a call shows roughly how soon you could be there.
+
+## 0.31.0: lighter, with a loot history from Gargul
+- **Removed:** the raid tools (Raid Nights, Discord Sign-ups, Lineup, Teams, Loot, Loot Master, Loot Rules, Reserves, Points). Use **Gargul** for loot. Events keeps guild events; group runs are gone.
+- New **Raids & Events > Loot History**: everything Gargul awards in a guild raid is written down and shared with the guild (who got what, in which raid, off spec, soft reserved or disenchanted). Look it up by raid, or by raider and item. At least one raider needs both Dawnwatch and Gargul.
+- Much less memory. The download now has two folders, **Dawnwatch** and **Dawnwatch_Data**.
+
+## 0.30.0: plan crafts nobody has learned yet
+- **Crafting > Crafters > Show unlearned** lists every recipe of every profession, also the ones nobody in the guild knows, with their materials and **Add to Plan**. Search by recipe or material, or browse a profession by skill. A "~" before a skill means about that skill.
+- The recipe list comes from AtlasLoot's list for WoW Forever, the materials from the game itself. Thanks, AtlasLoot.
+
+## 0.29.1
+- The **Attunements** page no longer lags when opening, scrolling or switching views.
+
+## 0.29.0: Loot Master (removed again in 0.31.0)
+- A loot master who handed out rare and epic loot on Group Loot. Gargul does this job since 0.31.0.
+
+## 0.28.0: pages easier to find
+- The sidebar comes in three groups: **You** (Home and your Character pages), **Guild** (Chat, Members, Board, Rally, Crafting, Bank, Raids & Events) and **Leading** (for officers; folded for members).
+- A **Find a page** box at the top right (type, press Enter), or **Go To** for the full list. Every `/dw` command still works.
+- New names: Muster is now **Calls**, Needs is **Help Wanted**, Makeup is **Classes & Roles**, History is **Loot History**.

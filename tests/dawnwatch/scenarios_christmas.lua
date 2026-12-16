@@ -53,9 +53,13 @@ scenario("christmas: in December the hub wears it, and it moves only while the w
 	-- the hat sits on the crest, the garland over the window's edge, under the title and the close button
 	local hat = drawn.hat[1]
 	local deco = hat:GetParent()
-	local crest, cap = sim.rect(hub.header.dwHallCrest or hub.PortraitContainer.portrait), sim.rect(hat)
+	local crest, cap = sim.rect(hub.PortraitContainer.portrait), sim.rect(hat)
 	local middle = (crest[1] + crest[3]) / 2
 	check(cap[1] < middle and cap[3] > middle and cap[2] < crest[4] and cap[4] > crest[4], "the hat sits on the top of the crest")
+	-- 0.39.1 (the user: "the logo with the santa hat is still out of place") : in Crimson Hall, the default, too, the
+	-- crest it sits on is in the corner, where it shows
+	check(rawget(hub, "dwHallStandards") ~= nil and sim.visible(hub.PortraitContainer.portrait),
+		"0.39.1: in Crimson Hall the hat sits on the crest in the corner, and the crest shows")
 	check(deco:GetFrameLevel() > hub.NineSlice:GetFrameLevel() and deco:GetFrameLevel() > hub.PortraitContainer:GetFrameLevel(),
 		"the garland and the hat lie over the window's edge and the portrait")
 	check(hub.dwClose:GetFrameLevel() > deco:GetFrameLevel() and hub.TitleContainer:GetFrameLevel() > deco:GetFrameLevel(),

@@ -1,4 +1,4 @@
-DAWNWATCH 0.39.0 (beta)
+DAWNWATCH 0.39.1 (beta)
 A guild hub for World of Warcraft: Forever (interface 16001)
 Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 
@@ -6,7 +6,7 @@ Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 INSTALL
 
 1. Close the game first. A version with new files needs the game started again: /reload is not
-   enough. (0.39.0 has new files: start the game again after unzipping.)
+   enough. (0.39.0 has new files and 0.39.1 a new picture: start the game again after unzipping.)
 2. Unzip so that these two folders are:
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch_Data
@@ -211,8 +211,8 @@ CLASS STYLES, CRIMSON HALL, UNIFORMS, FORMING NOW AND THE RAID PLANNER (0.39.0, 
      character you play) or any of the nine classes, each with its own colours and its own
      banner across the top (Picture: Window style default). It changes at the next /reload.
   2. Crimson Hall (Settings, Look; on as installed): crimson standards down both sides of the
-     window, a larger guild crest and a gold frame round the pages. The window is 80 pixels
-     wider; Compact gives back the old width. It changes at the next /reload.
+     window and a gold frame round the pages; the guild's crest stays in the corner. The window
+     is 80 pixels wider; Compact gives back the old width. It changes at the next /reload.
   3. Character, Uniforms (/dw uniforms): five Crimson Dawn uniforms, one for each kind of armour
      and the Theramore Harbor Marshal, with where each piece comes from and a link to the look
      in a dressing room on the web (copy it into your browser).

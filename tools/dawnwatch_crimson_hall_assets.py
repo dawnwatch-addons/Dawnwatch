@@ -26,52 +26,49 @@ def diamond(d,x,y,r):
  shape(d,[(x,y-r),(x+r,y),(x,y+r),(x-r,y)],SUB)
  shape(d,[(x,y-r*.72),(x+r*.67,y),(x,y+r*.72),(x-r*.67,y)],G)
  ellipse(d,(x-1,y-1,x+1,y+1),LIGHT)
-# Top-anchored ribbon. One asymmetric texture is mirrored on the opposite
-# shoulder; gold follows the bend rather than drawing a separate hanging rod.
-w,h=128,512
-im=Image.new('RGBA',(w*S,h*S))
-# Soft inward-outward sweep, with a longer trailing sash cut at an angle.
-# Each horizontal slice is interpolated; no jagged segments down the cloth.
-left=[(5,4),(13,8),(23,13),(43,15),(92,15),(150,21),(219,17),(290,10),(350,13),(405,23),(454,20),(477,14)]
-right=[(5,113),(10,113),(20,99),(32,91),(52,88),(92,87),(150,92),(219,90),(290,81),(350,85),(405,96),(440,94)]
-def sweep(nodes):
- out=[]
- for (a,x),(b,z) in zip(nodes,nodes[1:]):
-  for y in range(a,b):
-   t=(y-a)/(b-a); t=t*t*(3-2*t)
-   out.append((x+(z-x)*t,y))
- return out+[nodes[-1][::-1]]
-L,R=sweep(left),sweep(right)
-cloth=L+[(35,465),(55,482),(70,458),(94,440)]+list(reversed(R))
+# The standard as the window shows it : 38 x 445 points on the 40-point rail (UI/Heraldry.lua). It is drawn at
+# that shape, the cloth in the left 44 columns of a 64 x 512 texture, and the game is shown only those columns
+# (Heraldry.STANDARD_WIDTH), so nothing is squeezed. 0.39.1 : the first standard was drawn 128 wide and shown 38
+# wide, its sun crushed and its folds stretched. One texture, mirrored on the right shoulder.
+SW,SH=44,512
+TOP,TIP,NOTCH=17,496,468
+im=Image.new('RGBA',(64*S,SH*S))
+def sway(y): return (1.4*sin(y*.021)+.8*sin(y*.047+1.3))*min(max(y-TOP,0)/70,1)
+def lx(y): return 3.5+sway(y)
+def rx(y): return SW-3.5+.8*sway(y)
+L=[(lx(y),y) for y in range(TOP,TIP+1)]
+R=[(rx(y),y) for y in range(TOP,TIP+1)]
+cloth=L+[(SW/2+sway(NOTCH),NOTCH)]+list(reversed(R))
 mask=Image.new('L',im.size)
 ImageDraw.Draw(mask).polygon([xy(p) for p in cloth],fill=255)
 pix=im.load();m=mask.load()
 for y in range(im.height):
+ yy=y/S
+ a,b=lx(yy),rx(yy)
  for x in range(im.width):
   if not m[x,y]: continue
-  xx=x/S; yy=y/S
-  wave=5*sin(yy*.019)+3*sin(yy*.044)
-  light=26*exp(-((xx-35-wave)/12)**2)+12*exp(-((xx-66-wave)/24)**2)
-  light-=12*exp(-((xx-51-wave)/6)**2)
-  turn=1-min(yy/59,1)
+  rel=(x/S-a)/(b-a)
+  light=24*exp(-((rel-.3)/.13)**2)+10*exp(-((rel-.64)/.2)**2)-12*exp(-((rel-.48)/.07)**2)
+  turn=1-min(max(yy-TOP,0)/46,1)
   speck=rng.choice((-2,-1,0,0,1,2))
   pix[x,y]=(int(102+light+31*turn+speck-yy*.068),
             int(12+light*.23+27*turn+speck-yy*.011),
             int(30+light*.38+27*turn+speck-yy*.019),255)
 d=ImageDraw.Draw(im)
-shape(d,[(4,5),(113,5),(113,10),(99,20),(91,32),(88,43),(77,27),(22,27),(15,43),(13,23),(8,13)],(71,11,27,255))
-shape(d,[(4,5),(113,5),(107,12),(94,19),(29,19),(16,26),(8,13)],(151,32,52,255))
-shape(d,[(15,43),(22,27),(77,27),(88,43),(72,38),(27,40)],(86,12,30,255))
-# A long, softly bending fold and two fine edge seams follow the cut.
-line(d,[(x+5,y) for x,y in L if y>=42]+[(36,461),(55,476),(93,434)]+[(x-5,y) for x,y in reversed(R) if 40<=y<431],G,1.65)
-line(d,[(22,47),(19,26),(12,10)],G,2.0)
-line(d,[(82,49),(86,29),(95,16),(108,8)],G,2.0)
-line(d,[(18,11),(103,11)],LIGHT,1.7)
-line(d,[(x+8,y) for x,y in L if 51<y<455],(176,118,74,180),.8)
-line(d,[(x-10,y) for x,y in R if 54<y<419],(176,118,74,145),.8)
-sun(d,52,149,24)
-line(d,[(58+5*sin(y*.019)+3*sin(y*.044),y) for y in range(174,412,2)],(188,119,70,165),1.6)
-diamond(d,61,425,5)
+# the turned top : a bright fold over the bar, its dark underside, gold along both
+shape(d,[(1,4),(SW-1,4),(SW-1,15),(SW/2,20),(1,15)],(151,32,52,255))
+shape(d,[(1,15),(SW/2,20),(SW-1,15),(SW-2.5,19),(SW/2,24),(2.5,19)],(71,11,27,255))
+line(d,[(1,5),(SW-1,5)],LIGHT,1.7)
+line(d,[(2,15.5),(SW/2,20.5),(SW-2,15.5)],G,1.3)
+# a dark rim round the cloth, so it reads against the window's stone
+line(d,[(x,y) for x,y in L if y>=19]+[(SW/2+sway(NOTCH),NOTCH)]+[(x,y) for x,y in reversed(R) if y>=19],(45,5,16,230),.9)
+# two gold seams follow the edges and the swallowtail
+line(d,[(x+3.2,y) for x,y in L if 24<=y<=TIP-9]+[(SW/2+sway(NOTCH),NOTCH-7)]+[(x-3.2,y) for x,y in reversed(R) if 24<=y<=TIP-9],G,1.2)
+line(d,[(x+5.5,y) for x,y in L if 30<y<TIP-20],(176,118,74,150),.7)
+sun(d,SW/2,64,11)
+diamond(d,SW/2,88,3)
+line(d,[(SW/2+.9*sway(y),y) for y in range(100,436,2)],(188,119,70,165),1.2)
+diamond(d,SW/2+sway(448),448,4.5)
 export(im,'hall_standard')
 
 corner=Image.new('RGBA',(64*S,64*S))
