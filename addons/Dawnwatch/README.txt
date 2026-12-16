@@ -1,4 +1,4 @@
-DAWNWATCH 0.38.0 (beta)
+DAWNWATCH 0.39.0 (beta)
 A guild hub for World of Warcraft: Forever (interface 16001)
 Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 
@@ -6,7 +6,7 @@ Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 INSTALL
 
 1. Close the game first. A version with new files needs the game started again: /reload is not
-   enough. (0.38.0 has new files: start the game again after unzipping.)
+   enough. (0.39.0 has new files: start the game again after unzipping.)
 2. Unzip so that these two folders are:
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch_Data
@@ -203,6 +203,36 @@ THE PLAN AND THE FARM LIST
 
   Add a material no recipe asks for: type its name, or click into the box and shift-click the item.
   /dw farm shows or hides the farm list. The plan is your character's own and is sent to nobody.
+
+
+CLASS STYLES, CRIMSON HALL, UNIFORMS, FORMING NOW AND THE RAID PLANNER (0.39.0, by Rig)
+
+  1. Settings, Look, Window style: besides Dark stone and Parchment, My class (it follows the
+     character you play) or any of the nine classes, each with its own colours and its own
+     banner across the top (Picture: Window style default). It changes at the next /reload.
+  2. Crimson Hall (Settings, Look; on as installed): crimson standards down both sides of the
+     window, a larger guild crest and a gold frame round the pages. The window is 80 pixels
+     wider; Compact gives back the old width. It changes at the next /reload.
+  3. Character, Uniforms (/dw uniforms): five Crimson Dawn uniforms, one for each kind of armour
+     and the Theramore Harbor Marshal, with where each piece comes from and a link to the look
+     in a dressing room on the web (copy it into your browser).
+  4. Raids & Events, Forming Now (/dw forming): post a group for questing, a dungeon, world PvP or
+     RP, with where, the role you need and the open spots. Guildmates ask to join, and you
+     invite them through the game. A post ends after 30 minutes. Guild groups listed in the
+     game's Group Finder show here too once you have browsed it there: Dawnwatch only reads what
+     the Group Finder found, and never searches, lists or applies for you.
+  5. Guild, Roster: filters for role, rank and mains only, and for officers, families away 14,
+     30, 60 or 90 days or more. Export puts the rows shown in a box to copy, as text or CSV
+     (no notes, zones or last-online times). On Makeup, click a class or a role to open the
+     roster with it.
+  6. Bank, Vault Ledger (/dw bankledger; officers and bankers): the guild's balance and the
+     bank's own log of what went in and out, read when you open the guild bank and kept on your
+     computer. None of it is sent.
+  7. Officers, Raid Planner (/dw raidplanner): lay out raids of 10, 20 or 40 by dragging
+     guildmates in (filters for level 60 and online), with a spec, a role, a status and a note
+     for each, and a bench. Plans stay on your computer and are not shared with other officers.
+     Import Forgewatch copies the plans of Rig's Forgewatch addon once, when it is turned on.
+  8. Calls: the open calls come first, the nearest first, with how many yards away each is.
 
 
 PATROLS, CRIMSON AND DAWN POINTS, AND THE GUILD LEADERBOARD (0.38.0, by Rig)
@@ -437,7 +467,8 @@ WHAT YOU SHARE
                               online each hour (a count, never names).
   Never shared:               your Watch list, the potential members a /who found, the notes you
                               write about members, the recipes your own book lists as not learned,
-                              your plan and farm list, and where you found things.
+                              your plan and farm list, where you found things, the Vault
+                              Ledger, the Raid Planner's lineups and a roster you export.
   What you post is seen by the guild: requests, events and sign-ups, your wishlist, polls and votes,
   board posts, camps, what you tick on Help Wanted, a request to the officers for a promotion review
   (and officers' answers, and their words on a member's path: helpful, raid ready, an earlier start).
@@ -452,6 +483,8 @@ WHAT YOU SHARE
   everything else on My Loot stay on your computer.
   A patrol or Overlord report goes to the guild (the patrol, the zone, your count and your note),
   and so does an officer's decision on it, with the points.
+  A group you post on Forming Now goes to the guild for 30 minutes (what, where, the role it needs
+  and the open spots), and so does asking to join one, with your role.
   Guild chat typed in Dawnwatch is ordinary guild chat, and so is a line said with one of the
   "Say in Guild Chat" buttons.
 
@@ -473,6 +506,8 @@ COMMANDS
   /dw officers | versions (officers, developer mode) | settings | look | chatbox | notices | automatic | sounds
   /dw paths (ranks)    the guild's ranks and your path; /dw promotions, /dw pathrules (officers)
   /dw patrols | overlordreport | leaderboard   patrols and the guild's points; /dw fieldreviews (officers)
+  /dw uniforms | forming (groups, lfg)   guild uniforms, groups forming now
+  /dw bankledger (ledger)  the Vault Ledger (officers and bankers); /dw raidplanner (officers)
   /dw guildinfo | motd the message of the day, the guild information and news (officers)
   /dw post | prospects | recruits | interview   recruiting (officers)
   /dw guide [raid|pre|sets|loadouts]  the Gear Guide
@@ -490,13 +525,13 @@ GOOD TO KNOW
 
   * The windows are made of the game's own window frame, dark stone, buttons and tick boxes,
     with Crimson Dawn's crest and colours, Theramore at dawn across the top, and the game's own
-    icons. /dw look has "Window style": Dark stone (as installed) or Parchment (the pages on
-    the game's parchment in dark ink); it changes at the next /reload. After installing a new
-    version with new pictures, restart the game once: it only finds new picture files when it
-    starts.
-  * Your own look (/dw look): the picture across the top (Theramore at dawn, the crimson
-    sunrise, none, or your own) and your guild's name and garrison over it. Your own picture:
-    1024 x 128 pixels (or 256 or 512 high), .tga or .blp, in a folder of its own,
+    icons. /dw look has "Window style": Dark stone (as installed), Parchment (the pages on
+    the game's parchment in dark ink), My class or one of the nine classes; it changes at the
+    next /reload. After installing a new version with new pictures, restart the game once: it
+    only finds new picture files when it starts.
+  * Your own look (/dw look): the picture across the top (the window style's own, Theramore at
+    dawn, the crimson sunrise, none, or your own) and your guild's name and garrison over it.
+    Your own picture: 1024 x 128 pixels (or 256 or 512 high), .tga or .blp, in a folder of its own,
     Interface\AddOns\DawnwatchBanner\ (updates leave it alone). Restart the game, then type
     its name on the Look page.
   * Christmas: from 1 December to 6 January the window dresses up: a garland with soft lights

@@ -7,7 +7,7 @@ P.roles = {"Unassigned","Tank","Healer","Melee","Ranged"}
 P.statuses = {"Planned","Confirmed","Tentative","Unavailable"}
 P.classes = {"Unknown","Druid","Hunter","Mage","Paladin","Priest","Rogue","Shaman","Warlock","Warrior","Other"}
 P.specs = {
-	Druid={"Balance","Feral","Guardian","Restoration"}, Hunter={"Beast Mastery","Marksmanship","Survival"},
+	Druid={"Balance","Feral (cat)","Feral (bear)","Restoration"}, Hunter={"Beast Mastery","Marksmanship","Survival"},
 	Mage={"Arcane","Fire","Frost"}, Paladin={"Holy","Protection","Retribution"},
 	Priest={"Discipline","Holy","Shadow"}, Rogue={"Assassination","Combat","Subtlety"},
 	Shaman={"Elemental","Enhancement","Restoration"}, Warlock={"Affliction","Demonology","Destruction"},
