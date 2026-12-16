@@ -437,7 +437,7 @@ scenario("guide, raids: Raid BiS from the raids' known loot and tier 1, by score
 	local G, data = A.ns.Guide, GuideData(A)
 	check(G.HasRaid() and G.Phase() == "raid", "the guide starts on Raid BiS")
 	local key, guideKey = G.Chosen()
-	check(key == "fury-warrior" and guideKey == "score" and #G.GuidesOf(key) == 1, "with the raids Dawnwatch's score is the only guide (the guides' raid lists are not out)")
+	check(key == "fury-warrior" and guideKey == "score" and #G.GuidesOf(key) == 2, "with the raids Dawnwatch's score comes first (0.39.2: then Wowhead's raid set)")
 	check(G.MyRace() == 3 and G.Race(key) == 3, "the picks are for the player's race: a Dwarf", tostring(G.MyRace()))
 	local _, line = G.Racials(3)
 	check(line and line:find("less hit", 1, true) ~= nil, "a Dwarf's racials that count: less hit from gear", line)
@@ -458,6 +458,24 @@ scenario("guide, raids: Raid BiS from the raids' known loot and tier 1, by score
 	local sections = G.Sections(key, "score", 1, false)
 	check(sections[1].title == "Raid BiS by Dawnwatch's score, for a Dwarf" and sections[1].rows[1].id == picks[1].id, "a slot's list: the Raid BiS for the race", sections[1].title)
 	check(sections[2].title == "The next 5 by score" and #sections[2].rows == 5 and #sections == 2, "then the next 5 (no PvP rewards with the raids)", sections[2] and sections[2].title)
+	-- 0.39.2 : the game lets a character wear one of The Watchers' signets (equip limit "Watcher's Ring") ; no doll and no
+	-- best two rings of the data put two on, for any spec, race or phase
+	local function Signet(id) return id and id >= 275968 and id <= 275984 and id ~= 275978 end
+	local twoSignets = {}
+	for specKey, phases in pairs(data.PICKS) do
+		for phase, picked in pairs(phases) do
+			for _, row in ipairs(picked.sets or {}) do
+				local n = 0
+				for _, id in pairs(row) do if Signet(id) then n = n + 1 end end
+				if n > 1 then twoSignets[#twoSignets + 1] = specKey .. " " .. phase end
+			end
+		end
+		local rings = data.LISTS[specKey] and data.LISTS[specKey].FINGER
+		for _, list in ipairs({ rings and rings.raid or {}, rings and rings.ranked or {} }) do
+			if Signet(list[1]) and Signet(list[3]) then twoSignets[#twoSignets + 1] = specKey .. " best two rings" end
+		end
+	end
+	check(#twoSignets == 0 and Signet(275984) and not Signet(19325), "0.39.2: never two of The Watchers' signets worn together", table.concat(twoSignets, ", "))
 	local ranked = Pairs(data.LISTS[key].HEAD.raid)
 	check(G.Score(key, "HEAD", ranked[1][1]) == 100 and G.Score(key, "HEAD", ranked[2][1]) == ranked[2][2], "scores against the best with the raids", ranked[2][2])
 	-- another race : its own picks
@@ -473,7 +491,7 @@ scenario("guide, raids: Raid BiS from the raids' known loot and tier 1, by score
 	-- the page
 	A:slash("/dw guide")
 	check(A:sees("Raid BiS: Fury Warrior") and A:button("Raid BiS  v") ~= nil, "/dw guide: Raid BiS, Dawnwatch's score")
-	check(A:sees("Raid BiS: loot The Barrow Deeps, Hyjal Summit and Onyxia's Lair are known to drop (AtlasLoot's lists) and tier 1"), "it says what the raid lists stand on")
+	check(A:sees("Raid BiS: loot The Barrow Deeps, Hyjal Summit and Onyxia's Lair are known to drop (AtlasLoot's lists and the loot tables) and tier 1"), "it says what the raid lists stand on")
 	check(A:sees("Raid BiS, for a Dwarf. You have"), "and for which race")
 	check(A:button("Race: Dwarf  v") ~= nil and A:button("Main + off hand") ~= nil, "the race beside the weapons")
 	-- a pick below an item of its slot that scores more (and that no other slot holds) : its hit goes past the aim
@@ -532,6 +550,77 @@ scenario("guide, raids: Raid BiS from the raids' known loot and tier 1, by score
 	Wheel(sim, A, -60)
 	check(A:sees("Each piece is bought with a token that drops in the raids"), "a tier 1 set says where its pieces come from (below its bonuses)")
 	check(#A.errors == 0, A.name .. " raised no error")
+end)
+
+scenario("guide, raids: Wowhead's raid sets are guides to choose with the raids (0.39.2) ; each phase keeps its own choice", function(sim, check)
+	local A = sim.client("Corin Vale", { guild = GUILD, class = "WARRIOR", level = 60 })
+	A.me.race = "Dwarf"
+	sim.advance(45)
+	NameItems(sim, A)
+	A.talents = { { "Arms", 0 }, { "Fury", 31 }, { "Protection", 0 } }
+	local G, data = A.ns.Guide, GuideData(A)
+	local key = "fury-warrior"
+	local guides = G.GuidesOf(key)
+	check(G.Phase() == "raid" and #guides == 2 and guides[1].key == "score" and guides[2].key == "wowhead"
+		and guides[2].name == "Wowhead: Phase 1 Raid BiS" and guides[2].set == "Phase 1 Raid BiS" and guides[2].credit == "Wowhead, Babyhoof, 16 Dec 2026",
+		"with the raids: Dawnwatch's score, then Wowhead's raid set", guides[2] and guides[2].name)
+	check(select(2, G.Chosen()) == "score", "Dawnwatch's score shows until another is chosen")
+	-- the set on the doll : its items, each "BiS"
+	local head = data.LISTS[key].HEAD.rwh
+	local picks = G.Picks(key, "wowhead", false)
+	check(head and picks[1] and picks[1].id == head[1] and picks[1].rank == "BiS" and not picks[1].fallback, "Wowhead's set on the doll: its head, BiS", picks[1] and picks[1].id)
+	check(picks[16] and picks[17] and not picks[16].fallback and not picks[17].fallback, "its main hand and off hand (a Fury set dual wields)")
+	check(G.Weapons(key, "wowhead") == "1h", "so the doll shows one-handers")
+	-- one of its rings is not in the client's data yet : still the set's, placed by its slot
+	local rings = data.LISTS[key].FINGER.rwh
+	check(rings and rings[1] == 280212 and G.Item(280212) and G.Item(280212).level == nil and G.Item(280212).slot == "FINGER",
+		"a ring not in the client's data yet: in the set, by its slot", rings and rings[1])
+	-- a slot's list : the set's pick, then the next by Dawnwatch's score, no PvP
+	local sections = G.Sections(key, "wowhead", 1, false)
+	check(sections[1].title == "Wowhead's Phase 1 Raid BiS" and sections[1].rows[1].id == head[1] and sections[1].rows[1].score ~= nil,
+		"a slot's list: Wowhead's set first, with its score", sections[1].title)
+	check(#sections == 2 and sections[2].title:find("by Dawnwatch's score", 1, true) ~= nil and sections[2].rows[1].id ~= head[1],
+		"then the next by Dawnwatch's score (not the set's own again), no PvP rewards", sections[2] and sections[2].title)
+	-- each phase keeps its own choice
+	G.Choose(nil, "wowhead")
+	check(select(2, G.Chosen()) == "wowhead", "Wowhead's set chosen with the raids")
+	G.SetPhase("pre")
+	check(select(2, G.Chosen()) == "method", "before the raids: still the first guide there (Method.gg)", select(2, G.Chosen()))
+	G.Choose(nil, "score")
+	G.SetPhase("raid")
+	check(select(2, G.Chosen()) == "wowhead", "with the raids again: Wowhead's set, as chosen there")
+	G.SetPhase("pre")
+	check(select(2, G.Chosen()) == "score", "and before them Dawnwatch's score, as chosen there")
+	G.SetPhase("raid")
+	-- three sets : three choices, each with its own items ; a set that names nothing for a slot leaves it to the score
+	local prot = G.GuidesOf("protection-warrior")
+	check(#prot == 4 and prot[2].name == "Wowhead: Balanced" and prot[3].key == "wowhead:Offensive" and prot[4].name == "Wowhead: Defensive",
+		"Protection Warrior: three sets, three choices", #prot)
+	local balanced, offensive = G.Picks("protection-warrior", "wowhead", false), G.Picks("protection-warrior", "wowhead:Offensive", false)
+	check(balanced[1] and offensive[1] and balanced[1].id ~= offensive[1].id, "each set its own items (their heads differ)")
+	-- a spec whose Wowhead guide had no raid set yet : Dawnwatch's score alone
+	check(#G.GuidesOf("combat-rogue") == 1 and G.GuidesOf("combat-rogue")[1].key == "score", "no raid set (the rogues' guides were still pre-raid): the score alone")
+	-- a set's item no boss is confirmed to drop : it beats the raid lists, so it scores over 100
+	local over = G.Score("affliction-warlock", "FINGER", 278981)
+	check(over and over > 100, "a set's item no boss is confirmed to drop scores over 100", over)
+	-- the page
+	G.Choose(key, "wowhead")
+	A:slash("/dw guide")
+	check(A:sees("Wowhead's Phase 1 Raid BiS: Fury Warrior"), "/dw guide: Wowhead's set, by name")
+	check(A:sees("Raid BiS: Wowhead's Phase 1 Raid BiS (Wowhead, Babyhoof, 16 Dec 2026, read on 16 December 2026)"), "whose it is, and when it was read")
+	G.Choose(nil, "score")
+	sim.advance(1)
+	check(A:sees("by Dawnwatch's score. Wowhead's raid set is under Guide."), "on Dawnwatch's score: Wowhead's set is a choice away")
+end)
+
+scenario("guide, sides: the Princess's rings (0.39.2): Thrall's Resolve and the Eye of Orgrimmar the Horde's, Magni's Will and the Songstone of Ironforge the Alliance's", function(sim, check)
+	local A = sim.client("Corin Vale", { guild = GUILD, class = "WARRIOR", level = 60 })
+	sim.advance(45)
+	local G = A.ns.Guide
+	G.Spec("fury-warrior") -- (loads the data)
+	check(G.Item(12544).side == 2 and G.Item(12545).side == 2, "Thrall's Resolve and the Eye of Orgrimmar: Horde (handed in to Thrall)")
+	check(G.Item(12543).side == 1 and G.Item(12548).side == 1, "the Songstone of Ironforge and Magni's Will: Alliance (handed in to King Magni)")
+	check(not G.ForSide(12544, 1) and G.ForSide(12544, 2), "so an Alliance player is not offered Thrall's Resolve")
 end)
 
 scenario("guide, sides: only the player's side's items ; a guide's pick for the other side shows as this side's version", function(sim, check)

@@ -1,4 +1,4 @@
-DAWNWATCH 0.39.1 (beta)
+DAWNWATCH 0.39.2 (beta)
 A guild hub for World of Warcraft: Forever (interface 16001)
 Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 
@@ -6,7 +6,8 @@ Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 INSTALL
 
 1. Close the game first. A version with new files needs the game started again: /reload is not
-   enough. (0.39.0 has new files and 0.39.1 a new picture: start the game again after unzipping.)
+   enough. (0.39.0 has new files and 0.39.1 a new picture: start the game again after unzipping;
+   from 0.39.1 a /reload is enough for 0.39.2.)
 2. Unzip so that these two folders are:
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch_Data
@@ -343,16 +344,23 @@ FROM KINFOLK, AND GUILD ANNIVERSARIES (0.34.0)
 GEAR GUIDE WITH THE RAIDS (0.33.0)
 
   1. The Gear Guide opens on Raid BiS: the best with the loot The Barrow Deeps, Hyjal Summit and
-     Onyxia's Lair are known to drop (as AtlasLoot lists it), and tier 1 from the raids' tokens.
-     The pick for each slot and the next 5. Method.gg's and Wowhead's raid lists are not out yet,
-     so this is Dawnwatch's own score. Click Raid BiS to choose Pre-raid, the lists as before.
-     /dw guide raid and /dw guide pre do the same.
+     Onyxia's Lair are known to drop (as AtlasLoot lists it, and where the loot tables of
+     wowtbc.gg and Method.gg agree), and tier 1 from the raids' tokens, as the items are since the
+     raid rework of 14 December 2026. The pick for each slot and the next 5, by Dawnwatch's own
+     score. Since 0.39.2 the Guide button also lists Wowhead's raid sets for the spec (22 of its
+     28 guides had one on 16 December 2026; some have two or three, such as Balanced, Offensive
+     and Defensive): the set's item for each slot, then the next 5 by score. A set may name an
+     item no boss is confirmed to drop yet; such an item can score over 100. Each phase keeps the
+     guide you chose for it. Click Raid BiS to choose Pre-raid. /dw guide raid and /dw guide pre
+     do the same.
   2. The picks are made for your race (the button beside the weapons): a Dwarf needs 1% less hit
      from gear, a Human's Spirit, a Gnome's Intellect, a Tauren's Stamina count more. Hit counts
      only up to the spec's aim; a pick marked "hit at the aim" in gold left a higher score aside
      because the rest already brings the hit there.
   3. Only your side's items show: no Horde-only gear for the Alliance, and the other way round. A
-     guide's pick for the other side shows as your side's version.
+     guide's pick for the other side shows as your side's version. (0.39.2: the Princess quest's
+     rings too: Thrall's Resolve and the Eye of Orgrimmar are the Horde's, handed in to Thrall;
+     the Songstone of Ironforge and Magni's Will the Alliance's.)
   4. Shift-click links now always reach the chat line: the game's own link goes in, a chat line
      opens if none is, and an item the game has not shown you yet goes in a moment later.
   5. Sets: tier 1 first, each piece with its token and the boss known to drop it.
@@ -581,13 +589,15 @@ GOOD TO KNOW
     on your own character. Drag to turn it, the mouse wheel to come closer.
   * Character, Gear Guide (/dw guide): raid best in slot (since 0.33.0, for your race and side) and
     pre-raid best in slot for every spec, by Method.gg's and
-    Wowhead's WoW Forever guides (their writers and dates under the choices) or by Dawnwatch's own
+    Wowhead's WoW Forever guides (their writers and dates under the choices; with the raids,
+    Wowhead's raid sets, read on 16 December 2026) or by Dawnwatch's own
     score, on a paper doll and on your character in 3D. Click a slot: the guide's picks, the next
     10 by score, PvP rewards, or any item you can wear found by name. Marks: you wear it, in your
     bags or bank, a guildmate makes it or wears it. Sets: tier 0.5 (a version per role), tier 0,
     PvP, crafted. My Loadouts: 20 of your own per character, from the picks, your gear or a set;
     Copy Out and Paste In share one as a line of text. Where items come from: AtlasLoot's lists,
-    read as data. Raid lists come once WoW Forever's raids and their loot are known.
+    read as data; raid loot AtlasLoot does not list yet, where the loot tables of wowtbc.gg and
+    Method.gg agree item for item (0.39.2, with thanks).
   * Crafters, Show unlearned: which recipes WoW Forever has, their profession and skill come from
     AtlasLoot's list for WoW Forever (read as data, with thanks); what they take, what they make
     and their names from the game's own data.

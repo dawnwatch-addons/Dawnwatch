@@ -11,7 +11,7 @@
 -- guildmates wear it.
 -- 0.33.0 : a choice of phase under the class (Raid BiS : WoW Forever's raids' confirmed loot and tier 1, by Dawnwatch's
 -- score ; Pre-raid : as before), a choice of race beside the weapons (Dawnwatch's picks count its racials) ; only the
--- player's side's items ; tier 1 among the sets.
+-- player's side's items ; tier 1 among the sets. 0.39.2 : with the raids, Wowhead's raid sets are guides to choose too.
 local ADDON, ns = ...
 
 local U, Kit, Compat = ns.Util, ns.Kit, ns.Compat
@@ -53,6 +53,14 @@ local function SpecWords(key)
 	local spec = Guide.Spec(key)
 	if not spec then return "?" end
 	return spec.name .. " " .. (U.ClassName(spec.class) or "")
+end
+
+-- What a guide's picks are called : "Raid BiS" / "Best by score" (Dawnwatch's), "Wowhead's True BiS" (a raid set,
+-- 0.39.2), "Method.gg's picks".
+local function PicksTitle(guideKey, guide)
+	if guideKey == "score" then return Guide.Phase() == "raid" and "Raid BiS" or "Best by score" end
+	if guide and guide.set then return "Wowhead's " .. guide.set end
+	return (guide and guide.name or "") .. "'s picks"
 end
 
 local function ItemName(id)
@@ -246,6 +254,10 @@ local function Fill(row, item)
 	elseif score then
 		lines[#lines + 1] = "Dawnwatch's score: " .. score .. " (100 is the best " .. SpecWords(item.spec) .. " of your side can wear here "
 			.. (Guide.Phase() == "raid" and "with the raids" or "before the raids") .. ")."
+		if score > 100 then
+			-- (0.39.2) a raid set's item no boss is confirmed to drop yet : the raid lists leave it out
+			lines[#lines + 1] = "Over 100: it beats everything in Dawnwatch's raid lists, which leave it out as no boss is confirmed to drop it (or its tier token) yet."
+		end
 		if item.rank and item.rank ~= "by score" and item.rank ~= "PvP" and score < 90 then
 			lines[#lines + 1] = "Scores leave out set bonuses, procs and use effects; where they matter, the guide's order wins."
 		end
@@ -336,7 +348,7 @@ local function DrawDoll(items, picks, worn, loadout)
 	if view == "loadouts" then
 		caption = loadout and (loadout.name .. ", on you") or "No loadout yet"
 	else
-		caption = (guideKey == "score" and (Guide.Phase() == "raid" and "Raid BiS" or "Best by score") or ((guide and guide.name or "") .. "'s picks")) .. ", on you"
+		caption = PicksTitle(guideKey, guide) .. ", on you"
 	end
 	if next(worn_) then model:Wear((view == "loadouts" and ("loadout" .. tostring(current)) or ("bis" .. key .. guideKey)), worn_, caption) else model:Clear() end
 	-- the weapons : a choice when the spec has lists for a two-hander and for a main hand and off hand ; the race
@@ -537,8 +549,7 @@ local function DrawRight(items, picks, worn, loadout)
 			sub:SetText(SpecWords(loadout.spec) .. ". " .. totals.filled .. " of " .. totals.of .. " slots, you have " .. totals.held
 				.. (totals.level and (", average item level " .. totals.level) or "") .. ". Click a line or a slot to choose its item.")
 		else
-			title:SetText((guideKey == "score" and (Guide.Phase() == "raid" and "Raid BiS" or "Best by score") or ((guide and guide.name or "") .. "'s picks"))
-				.. ": " .. SpecWords(key))
+			title:SetText(PicksTitle(guideKey, guide) .. ": " .. SpecWords(key))
 			local race = guideKey == "score" and Guide.Race(key)
 			sub:SetText(Guide.PhaseName() .. (race and Guide.ARaceName(race) and (", for " .. Guide.ARaceName(race)) or "") .. ". You have " .. totals.held
 				.. " of " .. totals.filled .. (totals.level and (", average item level " .. totals.level) or "") .. ". Click a line or a slot for the slot's list.")
@@ -554,7 +565,8 @@ local function DrawRight(items, picks, worn, loadout)
 		sub:SetText("Any item " .. SpecWords(key) .. " can wear here, best first.")
 	else
 		local raid = Guide.Phase() == "raid"
-		sub:SetText((guideKey == "score" and (raid and "Raid BiS" or "The best") or ((guide and guide.name or "") .. "'s list")) .. ", the next "
+		sub:SetText((guideKey == "score" and (raid and "Raid BiS" or "The best") or (guide and guide.set and ("Wowhead's " .. guide.set))
+			or ((guide and guide.name or "") .. "'s list")) .. ", the next "
 			.. Guide.NextCount() .. " by score" .. (raid and "" or ", PvP rewards") .. (view == "loadouts" and ". Click to put in." or ". Click to try on."))
 	end
 	list:SetItems(rows, "")
@@ -841,13 +853,22 @@ local function Choices()
 	end
 	local raids, unknown = Guide.Raids()
 	if Guide.Phase() == "raid" then
-		info:SetText(DIM .. "Raid BiS: loot " .. raids .. " are known to drop (AtlasLoot's lists) and tier 1, by Dawnwatch's score. "
-			.. "Method.gg's and Wowhead's raid lists are not out yet.|r")
+		local spec, sets = Guide.Spec(key), 0
+		for _, other in ipairs(Guide.GuidesOf(key)) do if other.set then sets = sets + 1 end end
+		if guide and guide.set then
+			info:SetText(DIM .. "Raid BiS: Wowhead's " .. guide.set .. " (" .. guide.credit .. ", read on 16 December 2026). The next by "
+				.. "Dawnwatch's score, with the loot " .. raids .. " are known to drop.|r")
+		else
+			info:SetText(DIM .. "Raid BiS: loot " .. raids .. " are known to drop (AtlasLoot's lists and the loot tables) and tier 1, "
+				.. "by Dawnwatch's score." .. (sets > 0 and (" Wowhead's raid " .. (sets > 1 and "sets are" or "set is") .. " under Guide.")
+				or (spec and spec.wowhead and " Wowhead's guide had no raid set yet on 16 December." or "")) .. "|r")
+		end
 	else
 		info:SetText(DIM .. (phases and "Pre-raid: gear from outside the raids, for gearing up.  " or "") .. (guide and (guide.credit .. ".") or "") .. "|r")
 	end
-	Kit.Tip(phaseChoice, "Phase", "Raid BiS: the best with the loot WoW Forever's raids (" .. raids .. ") are known to drop, as AtlasLoot lists it, "
-		.. "and tier 1 from their tokens; by Dawnwatch's score, as the guides' raid lists are not out yet.\n\nPre-raid: gear from outside "
+	Kit.Tip(phaseChoice, "Phase", "Raid BiS: the best with the loot WoW Forever's raids (" .. raids .. ") are known to drop, as AtlasLoot "
+		.. "and the loot tables of wowtbc.gg and Method.gg list it, and tier 1 from their tokens; by Dawnwatch's score, or the raid sets "
+		.. "of Wowhead's guides (22 of its 28 had one on 16 December 2026). Item levels and stats after the raid rework of 14 December 2026.\n\nPre-raid: gear from outside "
 		.. "the raids, by Method.gg's or Wowhead's guide or Dawnwatch's score, with PvP rewards."
 		.. (#unknown > 0 and ("\n\nNo loot known yet from " .. table.concat(unknown, ", ") .. ": theirs comes in when it is.") or ""))
 end
@@ -968,7 +989,7 @@ local function BuildTop(frame)
 	end)
 	guideChoice:SetPoint("TOPLEFT", frame, "TOPLEFT", 360, 0)
 	Kit.Tip(guideChoice, "Guide", "Whose picks: Method.gg's or Wowhead's WoW Forever guides, read on 3 December 2026, or Dawnwatch's own order by score. "
-		.. "With the raids: Dawnwatch's score only, as the guides' raid lists are not out yet.")
+		.. "With the raids: Dawnwatch's score, or Wowhead's raid sets, read on 16 December 2026 (Method.gg had not written most of its raid lists yet).")
 	phaseChoice = Kit.Choice(frame, 120, Guide.PHASES, function(phase)
 		picked, trying = nil, {}
 		Guide.SetPhase(phase)

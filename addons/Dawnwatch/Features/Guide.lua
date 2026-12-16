@@ -32,8 +32,9 @@ local DATA = setmetatable({}, { __index = function(_, key)
 end })
 
 -- The phases the lists are for (0.33.0) : "raid", the best with the loot WoW Forever's raids (The Barrow Deeps, Hyjal
--- Summit, Onyxia's Lair, opened on 9 December 2026) are known to drop and tier 1, by Dawnwatch's score only : Method.gg's
--- and Wowhead's raid lists still read "Work In Progress" ; "pre", before the raids : the guides' lists and the score's.
+-- Summit, Onyxia's Lair, opened on 9 December 2026) are known to drop and tier 1, by Dawnwatch's score, or Wowhead's raid
+-- sets (0.39.2, read on 16 December 2026 ; Method.gg had raid lists for 3 of its 27 specs then) ; "pre", before the
+-- raids : the guides' lists and the score's.
 Guide.PHASES = { { "raid", "Raid BiS" }, { "pre", "Pre-raid" } }
 Guide.NEXT = 10            -- how many of the next best a slot lists before the raids
 Guide.RAID_NEXT = 5        -- below a raid BiS (the user, 2026-12-03 : "bis, top 5 below bis")
@@ -151,15 +152,24 @@ end
 -- Specs and guides
 
 -- The guides of a spec : Method.gg's, Wowhead's (a choice for each tab of its guide), and Dawnwatch's own order by
--- score. { { key, name, credit, url, variant }, ... }
+-- score. { { key, name, credit, url, variant, set }, ... } (set : the name of one of Wowhead's raid sets, 0.39.2)
 function Guide.GuidesOf(key, phase)
 	Ready()
 	local spec, out = specs[key], {}
 	if not spec then return out end
 	if (phase or Guide.Phase()) == "raid" then
-		-- the guides' raid lists are not written yet : Dawnwatch's score alone
+		-- Dawnwatch's score first (its picks count the player's race), then Wowhead's raid sets (0.39.2 : read on 16
+		-- December 2026 ; Method.gg's raid lists were not written for most specs then)
 		out[1] = { key = "score", name = "Dawnwatch's score", credit = "Dawnwatch's own weights for the spec's stats, with the raids' "
-			.. "confirmed loot (AtlasLoot) and tier 1 (docs: dawnwatch-gear-data.md)" }
+			.. "confirmed loot (AtlasLoot, and the drops wowtbc.gg's and Method.gg's loot tables agree on) and tier 1, as the "
+			.. "game's data had them on 16 December 2026 (docs: dawnwatch-gear-data.md)" }
+		local sets = spec.whRaidSets
+		if spec.whRaid and type(sets) == "table" then
+			for index, name in ipairs(sets) do
+				out[#out + 1] = { key = index == 1 and "wowhead" or ("wowhead:" .. name), name = "Wowhead: " .. name, set = name,
+					credit = spec.whRaid, url = spec.whurl, variant = index > 1 and name or nil }
+			end
+		end
 		return out
 	end
 	if spec.guide then out[#out + 1] = { key = "method", name = "Method.gg", credit = spec.guide, url = spec.url } end
@@ -224,7 +234,7 @@ function Guide.Chosen()
 		local own = specsOfClass[ns.MyClass() or ""] or (DATA and DATA.SPECS) or {}
 		key = own[1] and own[1].key or nil
 	end
-	local guideKey = state.guide
+	local guideKey = Guide.Phase() == "raid" and state.raidGuide or state.guide
 	if not key or not Guide.GuideOf(key, guideKey or "") then
 		local guides = Guide.GuidesOf(key)
 		guideKey = guides[1] and guides[1].key or "score"
@@ -236,11 +246,13 @@ function Guide.Choose(key, guideKey)
 	Ready()
 	local state = State()
 	if key and specs[key] then
-		if state.spec ~= key then state.guide = nil end
+		if state.spec ~= key then state.guide, state.raidGuide = nil, nil end
 		state.spec = key
 	end
-	-- (with the raids there is only Dawnwatch's score : the guide chosen for before them is kept)
-	if guideKey and (Guide.Phase() == "pre" or not state.guide) then state.guide = guideKey end
+	-- (0.39.2) each phase keeps its own choice : the raids' guides are other lists than those before them
+	if guideKey then
+		if Guide.Phase() == "raid" then state.raidGuide = guideKey else state.guide = guideKey end
+	end
 	ns.Fire("GUIDE_CHANGED")
 end
 
@@ -371,7 +383,7 @@ end
 
 -- A guide's own list for a slot of the data, its best first : { { id, rank, note }, ... }. rank : "pick" and
 -- "alternative" (Method.gg), "BiS", "Great", "Good", "Option" (Wowhead) ; note : the guide's words, or the suffix it
--- names for an item with a random enchantment.
+-- names for an item with a random enchantment. With the raids : Wowhead's raid set (0.39.2), its items "BiS".
 local function OwnList(key, guideKey, slot)
 	local entry, out, seen = Entry(key, slot), {}, {}
 	if not entry or guideKey == "score" then return out end
@@ -386,6 +398,11 @@ local function OwnList(key, guideKey, slot)
 	if guideKey == "method" then
 		for _, id in ipairs(entry.best or {}) do Add(id, "pick") end
 		for _, id in ipairs(entry.alt or {}) do Add(id, "alternative") end
+	elseif guideKey:sub(1, 7) == "wowhead" and Guide.Phase() == "raid" then
+		-- a set names a slot's item or none : no other set's stands in
+		local variant = guideKey:match("^wowhead:(.+)$")
+		local list = (variant and (entry.rwhv or {})[variant]) or (not variant and entry.rwh) or {}
+		for index = 1, #list - 1, 2 do Add(list[index], Guide.RANKS[list[index + 1]] or "listed") end
 	elseif guideKey:sub(1, 7) == "wowhead" then
 		local variant = guideKey:match("^wowhead:(.+)$")
 		local list = variant and entry.whv and entry.whv[variant] or entry.wh or {}
@@ -397,8 +414,9 @@ end
 Guide.OwnList = OwnList
 
 -- item -> score, for a spec's slot in a phase : before the raids the guides' items, the best 30 by score and the PvP
--- rewards ; with them the best 30 with the raids' loot. 0.33.0 : 100 is the best the player's side may have (the data's
--- 100 may be the other side's).
+-- rewards ; with them the best 30 with the raids' loot and Wowhead's raid sets' items (0.39.2 : one whose boss is not
+-- confirmed may score over 100). 0.33.0 : 100 is the best the player's side may have (the data's 100 may be the other
+-- side's).
 local function Lookup(key, slot)
 	local phase, side = Guide.Phase(), Guide.Side()
 	local id = key .. "|" .. slot .. "|" .. phase .. "|" .. tostring(side)
@@ -413,6 +431,10 @@ local function Lookup(key, slot)
 		end
 		if phase ~= "raid" then
 			for item, score in pairs(entry.score or {}) do map[item] = score end
+		else
+			for item, score in pairs(entry.rscore or {}) do
+				if map[item] == nil then map[item] = score end
+			end
 		end
 		local list, top = entry[phase == "raid" and "raid" or "ranked"] or {}, nil
 		for index = 1, #list - 1, 2 do
@@ -594,7 +616,11 @@ function Guide.Sections(key, guideKey, slot, twoHand)
 			Section("Method.gg's alternatives", "alternative", alternatives)
 		else
 			local guide = Guide.GuideOf(key, guideKey)
-			Section((guide and guide.name or "Wowhead") .. "'s list, best first", "pick", own)
+			if guide and guide.set then
+				Section("Wowhead's " .. guide.set, "pick", own)
+			else
+				Section((guide and guide.name or "Wowhead") .. "'s list, best first", "pick", own)
+			end
 		end
 		local next = {}
 		for _, row in ipairs(Ranked(key, data)) do
