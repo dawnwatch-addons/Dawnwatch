@@ -4,12 +4,28 @@
 # tags the commit v<version> and publishes the release with the zip. The notes come from
 # docs/dawnwatch-changelog-<version>.md or docs/dawnwatch-discord-<version>.md, else GitHub lists the merged pull
 # requests. Only Song can move main, and pull requests (from forks or not) never run this workflow.
+#
+# Then it sends the same zip to CurseForge (project DawnWatch Official, 1821260), with
+# docs/dawnwatch-curseforge-changelog-<version>.md as the file's changelog. That needs the repository secret
+# CF_API_TOKEN, an upload token from Song's CurseForge account. Without it the release is still made, and the run
+# says that nothing went to CurseForge. Two repository variables can change what it sends, and neither is needed:
+#   CF_RELEASE_TYPE  release (as set), beta or alpha. The CurseForge app updates people to Release files only,
+#                    unless they choose otherwise.
+#   CF_GAME_VERSION  CurseForge's game version, by name (1.60.1) or id. As set, it comes from the TOC's Interface
+#                    (16001 is 1.60.1), choosing WoW Forever's if more than one game has a version of that name.
+# If CurseForge refuses the file, run this workflow by hand on main with "Send to CurseForge only" ticked: it sends
+# the zip of the version's GitHub release again, without making a second release.
 name: release
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      curseforge_only:
+        description: "Send to CurseForge only (this version already has a GitHub release)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -82,3 +98,23 @@ jobs:
           else { $ghArgs += "--generate-notes"; Write-Host "No notes file for ${v}, so GitHub lists the merged pull requests" }
           gh release create @ghArgs
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed" }
+
+      - name: Fetch the released zip (Send to CurseForge only)
+        if: steps.version.outputs.exists == 'true' && inputs.curseforge_only
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release download "v$env:VERSION" --repo $env:GITHUB_REPOSITORY --pattern "Dawnwatch-$env:VERSION.zip" --dir dist
+          if ($LASTEXITCODE -ne 0) { throw "The release v$env:VERSION has no Dawnwatch-$env:VERSION.zip" }
+
+      - name: Send the zip to CurseForge
+        if: steps.version.outputs.exists == 'false' || inputs.curseforge_only
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_PROJECT_ID: "1821260"
+          CF_RELEASE_TYPE: ${{ vars.CF_RELEASE_TYPE }}
+          CF_GAME_VERSION: ${{ vars.CF_GAME_VERSION }}
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File ./.github/scripts/curseforge-upload.ps1
