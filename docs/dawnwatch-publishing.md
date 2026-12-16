@@ -4,6 +4,24 @@ Everything needed to put Dawnwatch on CurseForge, and what is still open. Writte
 made ready for release with 0.19.1 on 2026-11-24, brought to 0.20.0 the same day, to 0.20.1 on 2026-12-01, to 0.21.0 on 2026-12-02, and to 0.22.0, 0.23.0, 0.24.0, 0.24.1, 0.25.0, 0.25.1 and 0.27.0 on 2026-12-03, and to 0.28.0 and 0.29.0 on 2026-12-04, and to 0.29.1 and 0.30.0 on 2026-12-05. The rules below are the ones read for SongCompass and SongMacros
 (see `docs\FINDINGS.md`, "Public sources consulted"). **Nothing has been uploaded from here: the upload is yours.**
 
+## Uploads from main (set up 2026-12-16, with 0.39.1)
+
+When `main` moves up to `dev`, `.github/workflows/release.yml` makes the GitHub release and then sends the same zip
+to the CurseForge project DawnWatch Official (1821260) with `.github/scripts/curseforge-upload.ps1`. The file's
+changelog is `docs/dawnwatch-curseforge-changelog-<version>.md`. What it needs, done once by Song:
+
+1. On CurseForge, make an API token (your account's settings, **API Tokens**), named for example "Dawnwatch GitHub".
+2. On GitHub: the Dawnwatch repository, **Settings > Secrets and variables > Actions > New repository secret**. The
+   name is `CF_API_TOKEN` and the value is the token. Paste it there only, never in a chat, an issue or a file.
+3. Not needed, on the same page's **Variables** tab:
+   - `CF_RELEASE_TYPE` = `beta` or `alpha`. As set, files go up as Release, the type the CurseForge app updates people to.
+   - `CF_GAME_VERSION`, if the first run says it cannot tell which game version is WoW Forever's.
+
+Without the secret, the release is still made, and the run says nothing went to CurseForge. If CurseForge refuses a
+file, run **release** by hand from the Actions tab on `main` with "Send to CurseForge only" ticked: it sends that
+version's zip again and makes no second release. Pull requests, from forks or not, never run this workflow and
+never see the secret.
+
 ## Where it stands (2026-11-24)
 
 - Guildmates run it together: a call's pin was seen by others (reported on Discord), so messages do go round the
