@@ -811,14 +811,11 @@ local function Build()
 	local dawn = header:CreateTexture(nil, "BACKGROUND", nil, 1) -- under the frame's own corner piece, which is of this level
 	window.header, window.banner = header, dawn
 	window.bandWidth, window.bandHeight = MIN_WIDTH - 2 * inset + 2, HEADER - top
-	if hall then
-		ns.Heraldry.Header(header)
-		local portrait = window.dwNative and window.PortraitContainer
-		if portrait and portrait.Hide then portrait:Hide() end
-	end
+	-- Crimson Hall's shade on the band ; the guild's crest stays in the round portrait in the corner (0.39.1)
+	if hall then ns.Heraldry.Header(header) end
 	local titleSize = hall and 17 or 19
 	local under = Kit.Title(Kit.Text(header, titleSize, "goldHi", "LEFT"), titleSize)
-	local left = hall and 116 or (window.dwNative and 66 or 12)
+	local left = window.dwNative and 66 or 12
 	under:SetPoint("LEFT", header, "LEFT", left, window.dwNative and -6 or 0)
 	window.bandRight = BAND_RIGHT + (hall and 32 or 0)
 	under:SetWidth(window.bandWidth - left - window.bandRight) -- up to Go To, Find and Rally for Backup

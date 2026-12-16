@@ -33,7 +33,7 @@ local STRAND_WIDTH, STRAND_HEIGHT, STRAND_LEFT_TOP, STRAND_RIGHT_TOP, STRAND_SWI
 local EDGE = 2
 -- The gifts at the bottom corners: drawn this size, and reaching this far over the window's edge.
 local GIFT_WIDTH, GIFT_HEIGHT, GIFT_OVER = 72, 60, 4
--- The hat: drawn this size, its top-left corner this far from the window's (right, up).
+-- The hat: drawn this size, its top-left corner this far from the window's (right, up), on the portrait's crest.
 local HAT_WIDTH, HAT_HEIGHT, HAT_X, HAT_Y = 74, 56, -13, 29
 
 -- Lights : a bulb about every this many units of garland, in these colours in turn (red, gold, green, blue, warm
@@ -328,9 +328,7 @@ local function Hat()
 	if not (window.dwNative and container and rawget(container, "portrait")) then return end
 	local hat = Tex(deco, "hat", "OVERLAY", 2)
 	hat:SetSize(HAT_WIDTH, HAT_HEIGHT)
-	local crest = window.header and window.header.dwHallCrest
-	if crest then hat:SetPoint("TOPLEFT", crest, "TOPLEFT", -9, 23)
-	else hat:SetPoint("TOPLEFT", window, "TOPLEFT", HAT_X, HAT_Y) end
+	hat:SetPoint("TOPLEFT", window, "TOPLEFT", HAT_X, HAT_Y)
 	deco.hat = hat
 end
 

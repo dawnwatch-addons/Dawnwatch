@@ -3,7 +3,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "0.39.0"
+ns.VERSION = "0.39.1"
 
 ns.Config = {
 	GUILD_NAME = "Crimson Dawn",

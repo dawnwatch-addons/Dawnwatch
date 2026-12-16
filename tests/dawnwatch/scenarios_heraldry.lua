@@ -18,7 +18,22 @@ scenario("crimson hall: top-wrapped ribbons, safe hit targets and compact option
 	check(right[1] > rally[3], "the right ribbon clears Rally for Backup")
 	local title, gotoRect = sim.rect(hub.under), sim.rect(hub.goTo)
 	check(title[3] <= gotoRect[1] and title[1] > left[3], "banner title clears ribbon and search controls")
-	check(hub.header.dwHallCrest:GetWidth() >= 50, "header uses the readable Crimson Dawn crest")
+	-- 0.39.1 (the user: "the guild logo is no longer inside of the circle", "the banners on the side look a little
+	-- stretched") : the crest stays in the game's round portrait in the window's corner, as in every style, and the
+	-- guild's name starts right of it ; the standards show only their cloth's 44 of 64 columns, at the shape drawn
+	-- (44 x 512)
+	local portrait = hub.PortraitContainer.portrait
+	check(sim.visible(portrait) and tostring(portrait:GetTexture()):find("\\Media\\portrait", 1, true)
+		and title[1] > sim.rect(portrait)[3], "0.39.1: the guild's crest stays in the round portrait in the corner, the name right of it")
+	local drawn = A.ns.Heraldry.STANDARD_WIDTH / 512
+	for index, flag in ipairs(rail) do
+		local coords = rawget(flag, "_coords") or {}
+		local l, r = coords[1] or 0, coords[2] or 1
+		local columns = math.abs(r - l) * 64
+		check(math.abs(columns - A.ns.Heraldry.STANDARD_WIDTH) < 0.01 and math.min(l, r) == 0
+			and math.abs(flag:GetWidth() / flag:GetHeight() / drawn - 1) < 0.03 and (index == 1) == (l < r),
+			"0.39.1: standard " .. index .. " shows its cloth at the shape drawn, the right one mirrored", columns)
+	end
 	local outer = hub.dwHallBorder
 	A:slash("/dw forming")
 	check(A.ns.Hub.Current() == "forming" and hub.dwHallBorder == outer and A:sees("Post a group"), "one ornament frame works without replacing each interior page")

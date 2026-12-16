@@ -83,7 +83,8 @@ function sim.advance(seconds)
 		end
 		if not best then break end
 		guard = guard + 1
-		if guard > 400000 then error("timers never ran out") end
+		-- every client's tickers count (since 0.38.0 patrols tick every 2 seconds too), so hours of time take many steps
+		if guard > 2000000 then error("timers never ran out") end
 		local step = best.at - sim.uptime
 		if step > 0 then
 			sim.uptime, sim.server = best.at, sim.server + step
@@ -244,6 +245,18 @@ function Methods:CreateTexture(name, layer, template)
 	local texture = New(self._client, "Texture", name, self)
 	texture._layer = layer or "ARTWORK"
 	return texture
+end
+-- A mask (Crimson Hall's crest, 0.39.1) : a texture that cuts the textures it is added to into its own shape.
+function Methods:CreateMaskTexture(name, layer)
+	Need(layer == nil or LAYERS[layer], "CreateMaskTexture: unknown layer " .. tostring(layer))
+	local mask = New(self._client, "MaskTexture", name, self)
+	mask._layer = layer or "ARTWORK"
+	return mask
+end
+function Methods:AddMaskTexture(mask)
+	Need(IsWidget(mask) and rawget(mask, "_kind") == "MaskTexture", "AddMaskTexture: a mask texture expected")
+	self._masks = self._masks or {}
+	self._masks[#self._masks + 1] = mask
 end
 function Methods:CreateFontString(name, layer, template)
 	Need(layer == nil or LAYERS[layer], "CreateFontString: unknown layer " .. tostring(layer))
@@ -770,6 +783,10 @@ function sim.dump(client)
 		if rawtype(widget._texture) == "string" then item.tex = widget._texture end
 		if rawtype(widget._texture) == "number" then item.tex = "#" .. widget._texture end -- a file by its number
 		if widget._coords then item.coords = widget._coords end
+		for _, mask in ipairs(rawget(widget, "_masks") or {}) do
+			-- the game's round portrait mask : the texture is drawn as a circle
+			if rawtype(mask._texture) == "string" and mask._texture:find("TempPortraitAlphaMask", 1, true) then item.round = true end
+		end
 		if widget._blend then item.blend = widget._blend end
 		if widget._kind == "ModelScene" then
 			-- its camera and actors, for the pictures' stand-ins (0.22.0)

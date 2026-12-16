@@ -5,6 +5,9 @@ local Kit = ns.Kit
 local Heraldry = ns.Part("Heraldry")
 Heraldry.RAIL = 40
 Heraldry.RIBBON_HEIGHT = 445
+-- Media\hall_standard is 64 x 512, its cloth in the left 44 columns : 44 x 512 is the shape it is shown at,
+-- RAIL - 2 by RIBBON_HEIGHT (tools\dawnwatch_crimson_hall_assets.py draws it so)
+Heraldry.STANDARD_WIDTH = 44
 
 local function Art(frame, file, layer, sub)
 	local texture = frame:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0)
@@ -25,14 +28,9 @@ function Heraldry.Header(header)
 	local shade = header:CreateTexture(nil, "BORDER")
 	shade:SetAllPoints(header)
 	Kit.Paint(shade, { .06, .018, .035, .43 })
-	local medallion = Art(header, "hall_medallion", "ARTWORK")
-	medallion:SetSize(64, 64)
-	medallion:SetPoint("LEFT", header, "LEFT", 45, 0)
-	local crest = Art(header, "crest", "OVERLAY")
-	crest:SetSize(50, 50)
-	crest:SetPoint("CENTER", medallion, "CENTER", 0, 0)
+	-- The guild's crest is not drawn here : it stays in the game's round portrait in the window's corner, as in
+	-- every style (0.39.1 : 0.39.0 hid the portrait for a medallion in this band, and the corner's ring stood empty)
 	Rule(header, 1, 1, -1, { .74, .51, .27, .53 })
-	header.dwHallMedallion, header.dwHallCrest = medallion, crest
 end
 
 function Heraldry.Frame(window, top, left, right, bottom, parchment)
@@ -52,7 +50,9 @@ function Heraldry.Frame(window, top, left, right, bottom, parchment)
 		local flag = Art(rail, "hall_standard", "ARTWORK")
 		flag:SetSize(Heraldry.RAIL - 2, Heraldry.RIBBON_HEIGHT)
 		flag:SetPoint("TOP" .. side, rail, "TOP" .. side, dir * 4, -shoulder)
-		if dir < 0 then flag:SetTexCoord(1, 0, 0, 1) end
+		-- only the cloth's columns of the picture, at the shape it was drawn (0.39.1 : was squeezed to a third)
+		local cloth = Heraldry.STANDARD_WIDTH / 64
+		if dir < 0 then flag:SetTexCoord(cloth, 0, 0, 1) else flag:SetTexCoord(0, cloth, 0, 1) end
 		standards[#standards + 1] = flag
 	end
 	window.dwHallStandards = standards
