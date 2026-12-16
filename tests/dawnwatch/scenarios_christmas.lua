@@ -53,7 +53,7 @@ scenario("christmas: in December the hub wears it, and it moves only while the w
 	-- the hat sits on the crest, the garland over the window's edge, under the title and the close button
 	local hat = drawn.hat[1]
 	local deco = hat:GetParent()
-	local crest, cap = sim.rect(hub.PortraitContainer.portrait), sim.rect(hat)
+	local crest, cap = sim.rect(hub.header.dwHallCrest or hub.PortraitContainer.portrait), sim.rect(hat)
 	local middle = (crest[1] + crest[3]) / 2
 	check(cap[1] < middle and cap[3] > middle and cap[2] < crest[4] and cap[4] > crest[4], "the hat sits on the top of the crest")
 	check(deco:GetFrameLevel() > hub.NineSlice:GetFrameLevel() and deco:GetFrameLevel() > hub.PortraitContainer:GetFrameLevel(),
@@ -268,6 +268,7 @@ end
 
 scenario("christmas: Santa's sleigh flies by every 10 to 30 seconds while the window is open", function(sim, check)
 	local A = Guild(sim, 1)
+	local opened = sim.uptime
 	Open(A, sim, { 12, 2 })
 	local X, S, hub = A.ns.Christmas, A.ns.Sleigh, A.env.DawnwatchHub
 	local state = S.State()
@@ -290,7 +291,7 @@ scenario("christmas: Santa's sleigh flies by every 10 to 30 seconds while the wi
 	check(snowFrame:GetFrameLevel() < edge, "and the snow still under the edge")
 
 	-- the first crossing, between 10 and 30 seconds after the window opened
-	local opened = sim.uptime
+	-- Open() advances the simulator three seconds after opening; measure from the actual open.
 	local first = NextCrossing(sim, S, 40)
 	check(first and first - opened >= 9.9 and first - opened <= 30.1, "the first crossing starts 10 to 30 seconds after opening", first and (first - opened))
 	state = S.State()

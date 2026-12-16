@@ -1052,3 +1052,59 @@ function Compat.UnitInSight(name)
 	if unit ~= "player" and (Compat.Plain(Try(UnitIsConnected, unit)) ~= true or Compat.Plain(Try(UnitIsVisible, unit)) ~= true) then return nil end
 	return unit
 end
+
+------------------------------------------------------------------------------------------------------------
+-- WoW Forever's native Group Finder. Only read what Blizzard's browse panel
+-- has already received. Never initiate a search, listing, invitation or application.
+function Compat.GroupFinderStatus()
+	local api = C_LFGList
+	if not api or type(api.GetSearchResultInfo) ~= "function"
+		or type(api.GetFilteredSearchResults) ~= "function" then return false end
+	return Compat.Plain(Try(api.IsPremadeGroupFinderEnabled)) ~= false
+end
+
+function Compat.GroupFinderResults()
+	if not Compat.GroupFinderStatus() then return nil end
+	local _, result = Try(C_LFGList.GetFilteredSearchResults)
+	result = Compat.Plain(result)
+	return type(result) == "table" and result or nil
+end
+
+function Compat.GroupFinderEntry(id)
+	if not Compat.GroupFinderStatus() then return nil end
+	local result
+	if id == nil then
+		-- GetActiveEntryInfo can also reflect a party leader's listing.
+		if Compat.Plain(Try(IsInGroup)) == true and Compat.Plain(Try(UnitIsGroupLeader, "player")) ~= true then return nil end
+		result = Compat.Plain(Try(C_LFGList.GetActiveEntryInfo))
+	else
+		result = Compat.Plain(Try(C_LFGList.GetSearchResultInfo, id))
+	end
+	if type(result) ~= "table" or IsSecret(result.isDelisted) or result.isDelisted == true then return nil end
+	local owner = Compat.Plain(result.leaderName)
+	if id == nil then owner = ns.Me() end
+	if type(owner) ~= "string" or owner == "" then return nil end
+	local activities = Compat.Plain(result.activityIDs)
+	if type(activities) ~= "table" then return nil end
+	local labels, cat, cap, knownCap = {}, nil, nil, true
+	for i = 1, math.min(#activities, 20) do
+		local key = Compat.Plain(activities[i])
+		local info = type(key) == "number" and Compat.Plain(Try(C_LFGList.GetActivityInfoTable, key))
+		if type(info) == "table" then
+			local full = Compat.Plain(info.fullName)
+			local label = type(full) == "string" and U.Clean(full, 52)
+			if label and label ~= "" then labels[#labels + 1] = label end
+			local c = Compat.Plain(info.categoryID)
+			if i == 1 then cat = c elseif c ~= cat then cat = false end
+			local max = Compat.Plain(info.maxNumPlayers)
+			if type(max) ~= "number" or max < 2 or (cap and max ~= cap) then knownCap = false else cap = max end
+		else
+			cat, knownCap = false, false
+		end
+	end
+	if #labels == 0 then return nil end
+	local n = Compat.Plain(result.numMembers)
+	local seats = id ~= nil and knownCap and cap and type(n) == "number" and n > 0 and math.max(0, cap - n) or nil
+	return { owner = owner, title = labels[1], where = labels[1], category = cat,
+		count = #labels, seats = seats, own = id == nil }
+end

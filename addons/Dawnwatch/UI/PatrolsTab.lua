@@ -60,8 +60,17 @@ local function Fill(row, item)
 	Kit.Tip(row, f.title, {Kind(f.kind), f.note ~= "" and f.note or "Select for the assignment and its review requirements."})
 end
 local function DrawAvailable()
-	local rows = {}
-	for _, campaign in ipairs(ns.Patrols.List(showClosed:Get())) do rows[#rows + 1] = {key = campaign.id, campaign = campaign} end
+	local rows, here = {}, Geo.Here()
+	for order, campaign in ipairs(ns.Patrols.List(showClosed:Get())) do
+		rows[#rows + 1] = {key = campaign.id, campaign = campaign, order = order,
+			distance = campaign.active and here and Geo.Yards(here, Site(campaign)) or nil}
+	end
+	table.sort(rows, function(a,b)
+		if a.campaign.active ~= b.campaign.active then return a.campaign.active end
+		local x,y = a.distance or math.huge, b.distance or math.huge
+		if x ~= y then return x < y end
+		return a.order < b.order
+	end)
 	assignmentList:SetItems(rows, "No assignments are open.\n\nOfficers can publish Crimson Path, Dawn Path and other field assignments here.")
 	if selected then assignmentList:Select(selected) end
 	if not assignmentList:Selected() and rows[1] then assignmentList:Select(Patrols.Recommended() or rows[1].key) end
@@ -72,7 +81,7 @@ local function DrawAvailable()
 		title:SetText(f.title)
 		local goal = ns.Patrols.Goal(f)
 		local lines = {Kind(f.kind) .. " | levels " .. f.minLevel .. "-" .. f.maxLevel,
-			Geo.Describe(Site(f), true), goal, "On approval: " .. Patrols.PointText(Patrols.PointSplit(f)),
+			Geo.Describe(Site(f), true) .. (row.distance and string.format(" · ~%.0f yd straight-line", row.distance) or ""), goal, "On approval: " .. Patrols.PointText(Patrols.PointSplit(f)),
 			"Published by " .. f.author .. " | closes " .. Date(f.expires)}
 		if f.note ~= "" then lines[#lines + 1] = f.note end
 		if f.preset then
@@ -337,6 +346,16 @@ local function Field(parent, key, label, x, y, width, value, max)
 	fields[key] = box
 	return box
 end
+-- Earlier officer draft templates. These prefill native 0.37.0 fields and
+-- never post automatically. Native point, evidence and review rules apply.
+local FieldDrafts = {
+	ratchet = {"Ratchet Roadwatch","patrol",1413,62.2,38.0,"The Barrens",1,5,
+		"Escort a guildmate from Ratchet toward the west road; report safe arrival."},
+	theramore = {"Theramore Harbor Watch","patrol",1445,67.5,51.3,"Dustwallow Marsh",1,5,
+		"Meet at the gryphon master; check the docks and mainland causeway."},
+	tanaris = {"Tanaris Dune Watch","pvp",1446,55.0,29.0,"Tanaris",5,20,
+		"Muster outside Gadgetzan. Earn five eligible outdoor honorable kills; avoid neutral settlements."},
+}
 local function BuildPublish(width)
 	Field(publishPage, "title", "Assignment title", 0, 0, 376, "", 60)
 	Text(publishPage, "Assignment type", 0, 44, 376, 16, 11, "gold")
@@ -436,10 +455,37 @@ local function BuildPublish(width)
 	starterChoice:SetPoint("TOPLEFT", help, "TOPLEFT", 12, -42)
 	kalimdorChoice = Kit.Choice(help, width - 414, kalimdorOptions, Pick)
 	kalimdorChoice:SetPoint("TOPLEFT", help, "TOPLEFT", 12, -70)
+	local savedChoice
+	savedChoice = Kit.Choice(help, width - 414, {
+		{"", "Saved Field Drafts"}, {"ratchet", FieldDrafts.ratchet[1]},
+		{"theramore", FieldDrafts.theramore[1]}, {"tanaris", FieldDrafts.tanaris[1]},
+	}, function(key)
+		local draft = FieldDrafts[key]
+		if not draft or not Officer() then return end
+		Pick("")
+		objectiveId = ""
+		objectiveChoice:Set("")
+		fields.title:SetText(draft[1])
+		fields.kind:Set(draft[2])
+		fields.map:SetText(tostring(draft[3]))
+		fields.x:SetText(tostring(draft[4]))
+		fields.y:SetText(tostring(draft[5]))
+		fields.zone:SetText(draft[6])
+		fields.target:SetText(tostring(draft[7]))
+		fields.standing:SetText(tostring(draft[8]))
+		fields.minLevel:SetText("1")
+		fields.maxLevel:SetText("60")
+		fields.durationHours:SetText("168")
+		fields.note:SetText(draft[9])
+		creatureField:SetText("")
+		savedChoice:Set("")
+		DrawPublish()
+	end)
+	savedChoice:SetPoint("TOPLEFT", help, "TOPLEFT", 12, -98)
 	confirmed = Kit.Check(help, "Confirmed in Forever", nil)
-	confirmed:SetPoint("TOPLEFT", help, "TOPLEFT", 12, -102)
+	confirmed:SetPoint("TOPLEFT", help, "TOPLEFT", 12, -130)
 	Kit.Tip(confirmed, "Confirmed in Forever", "Check the rally, creature targets and regroup pin in the client.")
-	objectiveInfo = Kit.ReadText(help, 12, 128, 12, 12, 11, "text")
+	objectiveInfo = Kit.ReadText(help, 12, 155, 12, 12, 11, "text")
 	for _, key in ipairs({"map", "x", "y"}) do
 		fields[key].dwOnChange = function(_, userInput)
 			if userInput and presetId ~= "" then confirmed:Set(false); DrawPublish() end

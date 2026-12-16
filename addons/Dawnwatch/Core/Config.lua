@@ -223,6 +223,22 @@ ns.Config = {
 	SCALES = { 0.7, 0.85, 1.0, 1.15, 1.3, 1.5 },
 }
 
+ns.Config.CLASS_THEMES = {
+	{"druid", "Druid", {.92, .57, .26}},
+	{"hunter", "Hunter", {.54, .71, .32}},
+	{"mage", "Mage", {.38, .76, .88}},
+	{"paladin", "Paladin", {.91, .69, .34}},
+	{"priest", "Priest", {.83, .87, .98}},
+	{"rogue", "Rogue", {.735, .663, .862}},
+	{"shaman", "Shaman", {.35, .53, .94}},
+	{"warlock", "Warlock", {.77, .46, .74}},
+	{"warrior", "Warrior", {.88, .47, .30}},
+}
+ns.Config.CLASS_THEME_BY_STYLE = {}
+for _, theme in ipairs(ns.Config.CLASS_THEMES) do
+	ns.Config.CLASS_THEME_BY_STYLE[theme[1]] = theme
+end
+
 -- What a player can change. Core\Store.lua fills in whatever is missing from the saved settings.
 ns.DefaultSettings = {
 	sound = true,                 -- sounds at all (each kind has its own switch on the Sounds page)
@@ -321,12 +337,13 @@ ns.DefaultSettings = {
 	minimapButton = true,         -- the button on the minimap's rim
 	christmas = "snow",           -- the Christmas look round the hub, 1 December to 6 January (UI\Christmas.lua) : snow (falling
 	                              -- snow and Santa's sleigh), flakes (snow only), sleigh (sleigh only), still (neither) or off
+	heraldry = true,              -- Crimson Hall: top-wrapped ribbons and shared page trim
 	look = "stone",               -- the windows, made of the game's own frames and buttons : stone (Dark stone, the pages
 	                              -- on the game's dark stone) or game (Parchment, the pages on its parchment). The plain
 	                              -- style (flat colour) was taken out in 0.20.1 ; a saved "plain" reads as stone
 	lookStoneOnce = true,         -- the one move of every saved style to Dark stone (0.20.1) is made (Store.Load)
-	bannerArt = "dawn",           -- the band at the top of the hub : dawn (Theramore at dawn), sun (the crimson sunrise of
-	                              -- old), plain (no picture), own (the player's own picture, bannerFile)
+	bannerArt = "dawn",           -- the band at the top of the hub : dawn (window style default), theramore (Theramore at dawn),
+	                              -- sun (the old crimson sunrise), plain (no picture), own (the player's own picture, bannerFile)
 	bannerFile = "",              -- the player's own picture : a file (see Config.BANNER_FOLDER) or a game file's number
 	bannerShape = 8,              -- its width over its height (8 : 1024 x 128) ; 0 : stretched over the band
 	bannerShift = 0.5,            -- which part of a picture taller than the band shows : 0 its top, 1 its bottom

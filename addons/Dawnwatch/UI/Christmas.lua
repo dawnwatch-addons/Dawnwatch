@@ -328,7 +328,9 @@ local function Hat()
 	if not (window.dwNative and container and rawget(container, "portrait")) then return end
 	local hat = Tex(deco, "hat", "OVERLAY", 2)
 	hat:SetSize(HAT_WIDTH, HAT_HEIGHT)
-	hat:SetPoint("TOPLEFT", window, "TOPLEFT", HAT_X, HAT_Y)
+	local crest = window.header and window.header.dwHallCrest
+	if crest then hat:SetPoint("TOPLEFT", crest, "TOPLEFT", -9, 23)
+	else hat:SetPoint("TOPLEFT", window, "TOPLEFT", HAT_X, HAT_Y) end
 	deco.hat = hat
 end
 

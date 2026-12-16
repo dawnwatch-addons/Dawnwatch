@@ -8,20 +8,22 @@ local ADDON, ns = ...
 local Config, U, Kit, Store = ns.Config, ns.Util, ns.Kit, ns.Store
 local C = Kit.C
 
-local LIST_WIDTH, CARD_LEFT, TOP = 498, 506, 48
+local LIST_WIDTH, CARD_LEFT, TOP = 498, 506, 76
 
 -- The columns of the list : what it sorts by, its heading, where it starts in a row, how wide it is.
 local COLUMNS = {
 	{ key = "name", title = "Name", left = 20, width = 126, tip = "name" },
 	{ key = "level", title = "Lvl", left = 148, width = 22, tip = "level, highest first" },
 	{ key = "class", title = "Class", left = 172, width = 52, tip = "class" },
-	{ key = "rank", title = "Rank", left = 226, width = 72, tip = "guild rank, highest first" },
-	{ key = "zone", title = "Zone", left = 300, width = 102, tip = "zone" },
-	{ key = "seen", title = "Last online", left = 404, width = 68, tip = "last online: those online now, then the shortest absence" },
+	{ key = "rank", title = "Rank", left = 226, width = 86, tip = "guild rank, highest first" },
+	{ key = "zone", title = "Zone", left = 314, width = 104, tip = "zone" },
+	{ key = "seen", title = "Seen", left = 423, width = 59, tip = "last online: those online now, then the shortest absence" },
 }
 
 local page, list, search, onlineOnly, classPick, hasAddon, groupAlts, readyOnly, counts
 local heads = {}
+local roles, ranks, scope, mainsOnly, review, export, exportBox, exportButton
+local visibleRows = {}
 local sortKey, sortReverse = "seen", false
 local card = {}           -- the texts and buttons of the member card
 local noteFor             -- whose private note the box holds
@@ -214,19 +216,36 @@ end
 ------------------------------------------------------------------------------------------------------------
 
 local function Draw()
+	local options, rank = { { "", "All ranks" } }, ranks:Get()
+	local found = rank == ""
+	for _, item in ipairs(ns.Officers.Ranks()) do
+		options[#options + 1] = { item.index, item.name }
+		if rank == item.index then found = true end
+	end
+	ranks:SetOptions(options)
+	if not found then ranks:Set("") end
+	local officer = ns.Officers.Am()
+	review:SetShown(officer)
+	if not officer then review:Set("") end
+	local inactivity = tonumber(review:Get())
 	local members, under = ns.Roster.List({ online = onlineOnly:Get(), text = search:GetText(), class = classPick:Get(),
-		dawnwatch = hasAddon:Get(), group = groupAlts:Get(), sort = sortKey, reverse = sortReverse })
+		dawnwatch = hasAddon:Get(), group = groupAlts:Get(), sort = sortKey, reverse = sortReverse,
+		role = roles:Get(), rank = tonumber(ranks:Get()), scope = scope:Get(), mains = mainsOnly:Get(), inactiveDays = inactivity })
 	local items = {}
 	local ready = readyOnly:Get() and ns.Paths
+	visibleRows = {}
 	for _, member in ipairs(members) do
 		if not ready or ns.Paths.Eligible(member.name) then
 			items[#items + 1] = { key = member.name, member = member, under = under and under[member.name] or nil }
+			visibleRows[#visibleRows + 1] = member
 		end
 	end
 	list:SetItems(items, ns.Guild() and "Nobody matches, or the game has not sent the roster yet." or "You are not in a guild.")
 	if not list:Selected() and items[1] then list:Select(items[1].key) end
 	local total, online = ns.Roster.Counts()
 	counts:SetText(online .. " online of " .. total .. ", " .. #items .. " shown")
+	exportButton:SetOn(not inactivity and #items > 0)
+	if inactivity and export:IsShown() then export:Hide() end
 	for _, head in ipairs(heads) do
 		local active = head.dwSort == sortKey
 		head.dwLabel:SetText(head.dwTitle .. (active and (sortReverse and " v" or " ^") or ""))
@@ -242,6 +261,7 @@ local function Selected()
 end
 
 local function Again()
+	if export then export:Hide() end
 	list.offset = 0
 	Draw()
 end
@@ -267,12 +287,60 @@ local function Head(column)
 	heads[#heads + 1] = head
 end
 
+local function ShowExport(format)
+	if #visibleRows == 0 or tonumber(review:Get()) then return end
+	export:Show()
+	exportBox:SetText(ns.Roster.ExportShown(visibleRows, format))
+	exportBox:Select()
+end
+
+local function BuildExport(parent, width)
+	export = Kit.Panel(parent, C.panel)
+	export:SetSize(width - 20, 246)
+	export:SetPoint("TOP", parent, "TOP", 0, -56)
+	export:SetFrameLevel(parent:GetFrameLevel() + 30)
+	export:EnableMouse(true)
+	export:Hide()
+	local title = Kit.Heading(export, "Export the shown roster")
+	title:SetPoint("TOPLEFT", export, "TOPLEFT", 12, -8)
+	local help = Kit.Text(export, 11, "dim")
+	help:SetPoint("TOPLEFT", export, "TOPLEFT", 12, -32)
+	help:SetWidth(width - 50)
+	help:SetText("Choose a format, then Ctrl+C. Long Discord lists may need splitting. No notes, zones, or last-online times.")
+	local csv = Kit.Button(export, "CSV", 58, 22, "plain")
+	csv:SetPoint("TOPLEFT", export, "TOPLEFT", 12, -55)
+	csv:SetScript("OnClick", function() ShowExport("csv") end)
+	local discord = Kit.Button(export, "Discord", 82, 22, "plain")
+	discord:SetPoint("LEFT", csv, "RIGHT", 8, 0)
+	discord:SetScript("OnClick", function() ShowExport("discord") end)
+	local done = Kit.Button(export, "Close", 68, 22, "plain")
+	done:SetPoint("TOPRIGHT", export, "TOPRIGHT", -10, -8)
+	done:SetScript("OnClick", function() export:Hide() end)
+	exportBox = Kit.Paste(export, width - 44, 150, "roster-export", "")
+	exportBox:SetPoint("TOPLEFT", export, "TOPLEFT", 12, -86)
+	parent:HookScript("OnHide", function() export:Hide() end)
+end
+
+local function Clear()
+	search:SetText("")
+	onlineOnly:Set(true)
+	classPick:Set("")
+	hasAddon:Set(false)
+	groupAlts:Set(false)
+	readyOnly:Set(false)
+	roles:Set("")
+	ranks:Set("")
+	scope:Set("all")
+	mainsOnly:Set(false)
+	review:Set("")
+end
+
 local function Build(frame)
 	page = frame
 	local width, height = ns.Hub.PAGE_WIDTH, ns.Hub.PAGE_HEIGHT
 
 	-- the filters, across the page
-	search = Kit.Edit(page, 160, 22, "roster-search", "name, class, zone, note", 30)
+	search = Kit.Edit(page, 160, 22, "roster-search", "Search the roster", 30)
 	search:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
 	search.dwOnChange = Again
 	onlineOnly = Kit.Check(page, "Online only", Again)
@@ -295,13 +363,44 @@ local function Build(frame)
 	readyOnly = Kit.Check(page, "Ready", Again)
 	readyOnly:SetPoint("LEFT", groupAlts, "RIGHT", 8, 0)
 	Kit.Tip(readyOnly, "Ready to promote", "Only members who meet everything a step on the guild's paths asks; they carry the game's ready tick in the list. Promoting is the officers', on their Promotions page.")
-	counts = Kit.Text(page, 11, "dim", "RIGHT")
-	counts:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -5)
-	counts:SetWidth(120)
+	counts = Kit.Text(page, 11, "dim", "LEFT")
+	counts:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 15, 2)
+	counts:SetWidth(195)
+
+	roles = Kit.Choice(page, 106, { { "", "All roles" }, { "T", "Tank" }, { "H", "Healer" },
+		{ "D", "Damage" }, { "?", "Unknown role" } }, Again)
+	roles:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -27)
+	ranks = Kit.Choice(page, 106, { { "", "All ranks" } }, Again)
+	ranks:SetPoint("LEFT", roles, "RIGHT", 7, 0)
+	scope = Kit.Choice(page, 112, { { "all", "All levels" }, { "max", "Max level" },
+		{ "active", "Active: 14 days" } }, Again)
+	scope:SetPoint("LEFT", ranks, "RIGHT", 7, 0)
+	mainsOnly = Kit.Check(page, "Mains only", Again)
+	mainsOnly:SetPoint("LEFT", scope, "RIGHT", 7, 0)
+	Kit.Tip(mainsOnly, "Mains only", "Hides characters that declared another character as their main. Unlinked characters stay visible.")
+	review = Kit.Choice(page, 116, { { "", "All activity" }, { 14, "Away 14+ days" }, { 30, "Away 30+ days" },
+		{ 60, "Away 60+ days" }, { 90, "Away 90+ days" } }, function(value)
+		if tonumber(value) then
+			onlineOnly:Set(false)
+			scope:Set("all")
+			groupAlts:Set(true)
+		end
+		Again()
+	end)
+	review:SetPoint("LEFT", mainsOnly, "RIGHT", 7, 0)
+	Kit.Tip(review, "Officer inactivity review", "Every known linked character must be offline with a known last-online time. Undeclared alts aren't known. No rank changes or removals.")
+	local clear = Kit.Button(page, "Reset", 60, 22, "plain")
+	clear:SetPoint("TOPRIGHT", page, "TOPRIGHT", 0, -27)
+	clear:SetScript("OnClick", function() Clear() Again() end)
+	exportButton = Kit.Button(page, "Export", 64, 22, "plain")
+	exportButton:SetPoint("RIGHT", clear, "LEFT", -7, 0)
+	exportButton:SetScript("OnClick", function() ShowExport("csv") end)
+	Kit.Tip(exportButton, "Export the shown roster", "Previews the current sort and filters. Nothing is sent. Unavailable while reviewing inactivity.")
+	BuildExport(page, width)
 
 	-- the list, under its headings
 	for _, column in ipairs(COLUMNS) do Head(column) end
-	list = Kit.List(page, LIST_WIDTH, height - TOP, 22, Row, Fill)
+	list = Kit.List(page, LIST_WIDTH, height - TOP - 17, 22, Row, Fill)
 	list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TOP)
 	list.onSelect = Draw
 	-- a right click on a member : what can be done with them
@@ -327,7 +426,7 @@ local function Build(frame)
 	right:SetSize(width - CARD_LEFT, height - (TOP - 20))
 	right:SetPoint("TOPLEFT", page, "TOPLEFT", CARD_LEFT, -(TOP - 20))
 	-- a bigger window : more members in the list, more room on the card
-	ns.Hub.Grow(list, page, 0, TOP, LIST_WIDTH, height - TOP, false, true)
+	ns.Hub.Grow(list, page, 0, TOP, LIST_WIDTH, height - TOP - 17, false, true)
 	ns.Hub.Grow(right, page, CARD_LEFT, TOP - 20, width - CARD_LEFT, height - (TOP - 20), true, true)
 	local inner = width - CARD_LEFT - 20
 	local function Line(key, size, colour, y, lines)
@@ -399,5 +498,16 @@ ns.Hub.AddTab({ key = "roster", title = "Roster", section = "guild", order = 1, 
 	Draw()
 end })
 ns.Listen("ROSTER_CHANGED", function() ns.Hub.Refresh("roster") end)
+ns.Listen("OPEN_FILTERED_ROSTER", function(key, value, chartScope)
+	if key ~= "class" and key ~= "role" then return end
+	ns.Hub.Open("roster")
+	if not page then return end
+	Clear()
+	onlineOnly:Set(false)
+	scope:Set(chartScope or "all")
+	if key == "class" then classPick:Set(value) else roles:Set(value) end
+	Again()
+end)
+ns.Listen("OFFICERS_CHANGED", function() ns.Hub.Refresh("roster") end)
 ns.Listen("ARTISANS_CHANGED", function() ns.Hub.Refresh("roster") end)
 ns.Listen("PATHS_CHANGED", function(what) if what ~= "roster" then ns.Hub.Refresh("roster") end end)
