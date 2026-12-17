@@ -42,6 +42,22 @@ scenario("crimson hall: top-wrapped ribbons, safe hit targets and compact option
 	check(scale * width <= 1025 and scale * height <= 721, "ornate mode fits a smaller viewport")
 	A:slash("/dw roster")
 	check(A:sees("Online only") and A:sees("All ranks"), "roster controls remain available")
+	-- 0.39.3 (the user's screenshot of Members : "the search bar, checkboxes, and other buttons are colliding with the
+	-- top") : the frame's top edge lies between the page's tabs and the page, as its other edges lie outside the page
+	local frame, members = sim.rect(hub.dwHallBorder), A.ns.Hub.Current()
+	local pageRect, tabBottom = nil, math.huge
+	for _, widget in ipairs(A.widgets) do
+		if rawget(widget, "dwPage") == members and sim.visible(widget) then pageRect = sim.rect(widget) end
+		local label = widget._parent == hub and rawget(widget, "dwLabel")
+		local text = label and label:GetText()
+		if (text == "Roster" or text == "News") and sim.visible(widget) then
+			tabBottom = math.min(tabBottom, sim.rect(widget)[2])
+		end
+	end
+	check(pageRect and frame[4] > pageRect[4] and frame[4] < tabBottom and frame[1] < pageRect[1]
+		and frame[3] > pageRect[3] and frame[2] < pageRect[2],
+		"0.39.3: the hall's frame lies round the page, its top edge between the page's tabs and the page's first row",
+		pageRect and (frame[4] .. " page " .. pageRect[4] .. " tabs " .. tabBottom) or members)
 	A.ns.Store.Set("heraldry", false)
 	A:reload()
 	A:slash("/dw roster")
