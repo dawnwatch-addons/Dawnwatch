@@ -152,6 +152,8 @@ scenario("recruiting, post: officers keep the guild's ads together and post one 
 	A:hear(C.wire, A.ns.Protocol.Encode("RP", { chan = "LocalDefense - Stranglethorn Vale", ad = 1 }))
 	check(A.ns.Posting.Last("LocalDefense - Stranglethorn Vale") ~= nil and A.ns.Posting.Last("LocalDefense - Stranglethorn Vale").by == "Mira Vale",
 		"a guildmate's word of a post is taken, with their name")
+	A:hear("Varn Holloway", A.ns.Protocol.Encode("RP", { chan = "WorldDefense", ad = 1 }))
+	check(A.ns.Posting.Last("WorldDefense") == nil, "a word of a post from someone outside the guild is not taken")
 	check(#A.errors + #B.errors + #C.errors == 0, "none of it raised an error", A.errors[1] or B.errors[1] or C.errors[1])
 end)
 
