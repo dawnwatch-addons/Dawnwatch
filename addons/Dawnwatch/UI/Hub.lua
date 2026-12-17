@@ -934,7 +934,7 @@ local function Build()
 		window.paper = paper
 	end
 
-	if hall then ns.Heraldry.Frame(window, HEADER + 4, PAGE_LEFT, RIGHT_GAP, BOTTOM_GAP, window.paper ~= nil) end
+	if hall then ns.Heraldry.Frame(window, PAGE_TOP, PAGE_LEFT, RIGHT_GAP, BOTTOM_GAP, window.paper ~= nil) end
 	window.heading = Kit.Title(Kit.Text(window, 15, "gold"), 15)
 	window.heading:SetPoint("TOPLEFT", window, "TOPLEFT", PAGE_LEFT + 2, -(HEADER + 11))
 	window.heading:SetPoint("TOPRIGHT", window, "TOPRIGHT", -RIGHT_GAP, -(HEADER + 11))
