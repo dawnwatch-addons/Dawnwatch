@@ -59,7 +59,7 @@ scenario("layout: every page in its place, the sidebar in three groups, Leading 
 
 	-- an officer : the three groups, every section
 	A:slash("/dw home")
-	check(Sidebar(sim, A) == "YOU, Home, Character, GUILD, Chat, Members, Board, Rally, Crafting, Bank, Raids & Events, LEADING, Officers, Recruiting, Settings",
+	check(Sidebar(sim, A) == "YOU, Home, Character, GUILD, Chat, Members, Board, Rally, Crafting, Bank, Events & Loot, LEADING, Officers, Recruiting, Settings",
 		"an officer's sidebar: You, Guild and Leading, with Settings at the foot", Sidebar(sim, A))
 	check(A.env.DawnwatchHub.side and A:button("Leading").state:GetText() == "Fold", "an officer's Leading is open, and can be folded")
 	A:click("Character")
@@ -67,23 +67,33 @@ scenario("layout: every page in its place, the sidebar in three groups, Leading 
 		and A:button("Achievements") ~= nil and A:button("My Profile") ~= nil, "Character opens on the Gear Guide, with Gear, Attunements, Wishlist, Achievements and My Profile beside it")
 	A:click("Gear")
 	check(A.ns.Hub.Current() == "gear", "Gear is one click from Character")
-	A:click("Raids & Events")
+	A:click("Events & Loot")
 	check(A.ns.Hub.Current() == "events" and A:button("My Loot") ~= nil and A:button("Guild Loot") ~= nil and A:button("Reserves") == nil and A:button("Gear") == nil,
-		"Raids & Events: Events, My Loot and Guild Loot, nothing of the raid tools, and no gear")
+		"Events & Loot: Events, My Loot and Guild Loot, nothing of the raid tools, and no gear")
 	check(A:button("Raid Tools") == nil, "no Raid Tools section (0.31.0)")
 	A:click("Officers")
 	check(A:button("Versions") ~= nil, "Versions is under Officers")
 	A:click("Settings")
 	check(A.ns.Hub.Current() == "settings" and A:button("General") ~= nil and A:button("Enemy Watch") == nil and A:button("Versions") == nil, "Settings opens on General, without the enemy watch or Versions")
 
-	-- a member : nothing of Leading is theirs since 0.31.0 (its Raid Tools went), so it does not show at all
+	-- a member : nothing of Leading is theirs since 0.31.0 (its Raid Tools went), so it does not show at all ; unless
+	-- (0.40.0) their rank may invite, which gives them Recruiting's Post
+	B.canInvite = false
 	B:slash("/dw home")
-	check(Sidebar(sim, B) == "YOU, Home, Character, GUILD, Chat, Members, Board, Rally, Crafting, Bank, Raids & Events, Settings", "a member's sidebar: no Leading", Sidebar(sim, B))
+	check(Sidebar(sim, B) == "YOU, Home, Character, GUILD, Chat, Members, Board, Rally, Crafting, Bank, Events & Loot, Settings", "a member's sidebar: no Leading", Sidebar(sim, B))
 	check(B:button("Leading") == nil, "no Leading heading for a member")
+	B.canInvite = true
+	B:slash("/dw home")
+	check(Sidebar(sim, B) == "YOU, Home, Character, GUILD, Chat, Members, Board, Rally, Crafting, Bank, Events & Loot, LEADING, Recruiting, Settings",
+		"a member whose rank may invite: Leading with Recruiting", Sidebar(sim, B))
+	B:click("Recruiting")
+	check(B.ns.Hub.Current() == "posting" and B:button("Prospects") == nil and B:button("Recruits") == nil and B:button("Interview") == nil,
+		"which holds Post only")
+	B.canInvite = false
 	-- an officer folds Leading : its name kept, the sections away
 	A:slash("/dw home")
 	A:click("Leading")
-	check(Sidebar(sim, A) == "YOU, Home, Character, GUILD, Chat, Members, Board, Rally, Crafting, Bank, Raids & Events, LEADING, Settings"
+	check(Sidebar(sim, A) == "YOU, Home, Character, GUILD, Chat, Members, Board, Rally, Crafting, Bank, Events & Loot, LEADING, Settings"
 		and A:button("Leading").state:GetText() == "Show", "folded, Leading keeps its name and says it can be shown", Sidebar(sim, A))
 	A:reload()
 	A:slash("/dw home")
@@ -130,7 +140,7 @@ scenario("layout: Find a page by its name, its old name or what it holds ; Go To
 	check(First(A, "muster") == "muster" and First(A, "loot history") == "loothistory" and First(A, "makeup") == "makeup", "a page's old name: muster, loot history, makeup")
 	check(First(A, "gargul") == "loothistory" and First(A, "bis") == "guide" and First(A, "dkp") == nil and First(A, "sr") == nil,
 		"its /dw words: gargul, bis ; none of the raid tools' (0.31.0)", First(A, "dkp"))
-	check(First(A, "raids & events") == "events", "a section's name lists its pages", First(A, "raids & events"))
+	check(First(A, "events & loot") == "events" and First(A, "raids & events") == "events", "a section's name lists its pages, and its old name (0.40.0)", First(A, "events & loot"))
 	local _, many = First(A, "a")
 	check(#many == 0, "one letter finds nothing")
 	_, many = First(A, "the")
@@ -170,10 +180,11 @@ scenario("layout: Find a page by its name, its old name or what it holds ; Go To
 	-- Go To : the menu a right click opens, where it can be seen, with the groups as headings
 	A:click("Go To")
 	check(A:button("menu: YOU") ~= nil and A:button("menu: GUILD") ~= nil and A:button("menu: LEADING") ~= nil, "with the sidebar's groups as headings, in capitals as there")
-	check(A.ns.Kit.MenuOpen() == "Go to" and A:button("menu: Character") ~= nil and A:button("menu: Raids & Events") ~= nil and A:button("menu: Wishlist") ~= nil,
+	check(A.ns.Kit.MenuOpen() == "Go to" and A:button("menu: Character") ~= nil and A:button("menu: Events & Loot") ~= nil and A:button("menu: Wishlist") ~= nil,
 		"Go To opens the menu of every section, and the pages of the one on screen")
-	A:click("menu: Raids & Events")
-	check(select(2, Hub.Current()) == "raids" and Hub.Current() == "loothistory", "(to Raids & Events, on the page of it last looked at)")
+	A:click("menu: Events & Loot")
+	check(select(2, Hub.Current()) == "raids" and Hub.Current() == "loothistory", "(to Events & Loot, on the page of it last looked at)")
+	B.canInvite = false -- (0.40.0 : a member whose rank may invite has Recruiting's Post)
 	B:slash("/dw home")
 	B:click("Go To")
 	check(B:button("menu: LEADING") == nil and B:button("menu: Officers") == nil, "a member's menu has nothing of Leading")

@@ -1111,6 +1111,65 @@ function Kit.List(parent, width, height, rowHeight, build, fill)
 end
 
 ------------------------------------------------------------------------------------------------------------
+-- A record (0.36.0's Promotions, shared since 0.40.0) : lines of text that scroll, read only, each with a check mark
+-- or not. Items { text, colour, mark ("yes" / "no" / "unknown"), pad, still = true } ; Kit.Wrap cuts a long line.
+
+-- A long line in pieces that fit (about six pixels a letter at the record's size).
+function Kit.Wrap(text, letters)
+	local lines, line = {}, ""
+	for piece in tostring(text or ""):gmatch("%S+") do
+		if line ~= "" and #line + 1 + #piece > letters then
+			lines[#lines + 1] = line
+			line = piece
+		else
+			line = line == "" and piece or (line .. " " .. piece)
+		end
+	end
+	if line ~= "" then lines[#lines + 1] = line end
+	return lines
+end
+
+local function RecordRow(row)
+	row.icon = row:CreateTexture(nil, "ARTWORK")
+	row.icon:SetSize(13, 13)
+	row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
+	row.text = Kit.Text(row, 11, "text")
+	row.text:SetPoint("LEFT", row, "LEFT", 4, 0)
+	row.text:SetPoint("RIGHT", row, "RIGHT", -16, 0)
+	row.text:SetWordWrap(false)
+end
+
+local function RecordFill(row, item)
+	row.text:ClearAllPoints()
+	row.icon:SetShown(item.mark ~= nil)
+	if item.mark then Kit.Mark(row.icon, item.mark) end
+	row.text:SetPoint("LEFT", row, "LEFT", item.mark and 22 or (item.pad or 4), 0)
+	row.text:SetPoint("RIGHT", row, "RIGHT", -16, 0)
+	row.text:SetText(item.text)
+	Kit.Colour(row.text, item.colour or "text")
+end
+
+function Kit.Record(parent, width, height)
+	return Kit.List(parent, width, height, 16, RecordRow, RecordFill)
+end
+
+-- A record's lines are written with these : head(text, colour) ; line(text, colour, mark), cut to the record's width.
+function Kit.RecordWriter(record)
+	local items = {}
+	local wide = record and Kit.Size(record) or 0
+	local letters = math.max(40, math.floor(((wide > 0 and wide or 470) - 30) / 6))
+	local function Head(text, colour)
+		items[#items + 1] = { text = text, colour = colour or "gold", still = true }
+	end
+	local function Line(text, colour, mark)
+		for index, piece in ipairs(Kit.Wrap(text, letters - (mark and 3 or 0))) do
+			items[#items + 1] = { text = piece, colour = colour, mark = index == 1 and mark or nil, pad = index > 1 and (mark and 22 or 14) or nil, still = true }
+		end
+	end
+	return items, Head, Line
+end
+
+------------------------------------------------------------------------------------------------------------
 -- A choice among a few : a button that shows the current one and opens a short menu.
 -- options = { { value, text }, ... }. Its own methods : Set(value), Get(), SetOptions(options).
 -- With the game's art it carries the game's arrow ; without, the letter v stands for one.

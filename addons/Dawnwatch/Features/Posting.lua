@@ -1,13 +1,15 @@
 -- Dawnwatch: posting the guild's ads (0.19.0, the user: "I want it to be easy to post messages to General, Trade,
--- Looking For Guild, etc."). For officers.
+-- Looking For Guild, etc."). For officers ; since 0.40.0 (the user : "any person with the ability to invite to guild
+-- gets access to post recruiting messages, but only officers can add/remove/edit them") also for every member whose
+-- rank may invite to the guild (the game's CanGuildInvite), who posts the officers' ads as they are.
 --
 --   * The texts : up to five ads, the whisper to a potential member and the whisper to a new one. One sheet
 --     (Features\Sheets.lua) that officers write and all of them keep, so an ad written once is everyone's.
 --   * The channels : whichever public channels the player has joined, as the game lists them (General, Trade,
 --     LookingForGroup, a realm's own ...). Their names differ by zone and realm, so none is assumed.
 --   * Post : one chat line in that channel, from the player's click, said by the player. When the game will not
---     take it from an addon, it waits in the game's chat box for Enter. Officers tell each other where an ad went
---     (`RP`), so that nobody posts in Trade a minute after another officer : Post asks twice then.
+--     take it from an addon, it waits in the game's chat box for Enter. Those who post tell each other where an ad
+--     went (`RP`), so that nobody posts in Trade a minute after another : Post asks twice then.
 local ADDON, ns = ...
 
 local Config, U, P, Comms, Store, Compat, Sheets = ns.Config, ns.Util, ns.Protocol, ns.Comms, ns.Store, ns.Compat, ns.Sheets
@@ -16,7 +18,7 @@ local Posting = ns.Part("Posting")
 
 local TITLE_LETTERS, TEXT_BYTES = 30, 255
 
--- An officer's word that an ad went into a channel : the channel's name, the ad's number. Who and when are the
+-- A poster's word that an ad went into a channel : the channel's name, the ad's number. Who and when are the
 -- sender and the moment it arrives.
 P.Define("RP", { { "chan", P.Text(40), P.REQUIRED }, { "ad", P.Int(0, 9, 0) } })
 
@@ -72,6 +74,13 @@ end
 
 function Posting.Am()
 	return ns.Officers.IsOfficer(ns.Me() or "")
+end
+
+-- May the player post the guild's ads (0.40.0) : an officer, or a member whose rank may invite to the guild. Only
+-- officers write, change and remove them (Posting.Am).
+function Posting.CanPost()
+	if not ns.Guild() then return false end
+	return Posting.Am() or Compat.CanInvite() == true
 end
 
 local function Write(change)
@@ -185,7 +194,7 @@ end
 -- Say ad `index` in channel `number`. From the player's click only. force : post although the guild posted there
 -- a short while ago. Returns "sent" / "drafted" and a sentence ; or nil, why ("recent" : ask again), a sentence.
 function Posting.Post(index, number, force)
-	if not Posting.Am() then return nil, "officer", "Only officers post the guild's ads." end
+	if not Posting.CanPost() then return nil, "officer", "Only officers and the ranks that may invite to the guild post its ads." end
 	local line, problem = Posting.Line(index)
 	if not line then return nil, "ad", problem end
 	local channel
@@ -229,8 +238,9 @@ ns.Listen("CHAT_SEND_REFUSED", function(text, channel)
 	ns.Print("The game did not post the ad. Paste it into the channel by hand: " .. text)
 end)
 
+-- 0.40.0 : from any guildmate in the roster (who posts is the rank's setting, which only each player's own game says)
 Comms.On("RP", function(data, sender)
-	if not ns.Officers.IsOfficer(sender) then return end
+	if not ns.Officers.IsOfficer(sender) and not ns.Roster.Get(sender) then return end
 	Record(data.chan, sender, data.ad)
 end)
 

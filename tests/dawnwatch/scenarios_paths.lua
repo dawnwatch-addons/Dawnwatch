@@ -87,7 +87,7 @@ scenario("paths: the guild's ranks lowest first with what each means; a member's
 	-- the Guild Master's rank and ranks with no step
 	A:slash("/dw paths")
 	check(A:sees("You are Highlord.") and A:sees("Your rank has no step after it"), "a rank with no step after it says so")
-	check(not A:button("Notify an Officer"):IsEnabled(), "and cannot ask")
+	check(not A:button("Ask for a Promotion"):IsEnabled(), "and cannot ask")
 	check(#A.errors == 0 and #B.errors == 0 and #C.errors == 0, "no errors", table.concat(A.errors, " / "))
 end)
 
@@ -108,9 +108,9 @@ scenario("paths: a request on the officers' bell and Promotions page; Promote is
 	sim.advance(5)
 	B:slash("/dw paths")
 	B:type("paths-note", "two weeks today")
-	B:click("Notify an Officer")
+	B:click("Ask for Guardsman")
 	sim.advance(5)
-	check(B:sees("Your request for a review is with the officers"), "the member sees it sent")
+	check(B:sees("Your request for Guardsman is with the officers"), "the member sees it sent")
 	local again, why = B.ns.Paths.Ask("")
 	check(again == nil and why == "Your request is with the officers.", "one request open at a time", why)
 	check(A.ns.Notices.Get("promotions") ~= nil and A.ns.Paths.Waiting() == 1, "the officer's bell says a request waits")
@@ -124,8 +124,8 @@ scenario("paths: a request on the officers' bell and Promotions page; Promote is
 	check(#A.ns.Paths.requests:Answers(PromotionRequest(A, "Brann Oakheart")) == 0, "a member's answer is not even kept")
 
 	A:slash("/dw promotions")
-	check(A:sees("Brann Oakheart") and A:sees("Asked for a review") and A:sees("two weeks today"), "the request on the Promotions page with its note")
-	check(A:sees("TO GUARDSMAN   - everything met"), "with the member's path")
+	check(A:sees("Brann Oakheart") and A:sees("Asked for Guardsman") and A:sees("two weeks today"), "the request on the Promotions page with its note")
+	check(A:sees("TO GUARDSMAN   - asked for   - everything met"), "with the member's path, the rank asked for marked (0.40.0)")
 	A:click("Promote to Guardsman")
 	local Button = A.ns.GameButton
 	local secure = Button.Secure()
@@ -147,14 +147,14 @@ scenario("paths: a request on the officers' bell and Promotions page; Promote is
 	A.ns.Paths.Judge("Mira Vale", "H", 0)
 	sim.advance(3)
 	C:slash("/dw paths")
-	C:click("Notify an Officer")
+	C:click("Ask for Crimson Guard")
 	sim.advance(5)
 	A.ns.Hub.Open("promotions")
 	sim.advance(1)
 	local mira = RowOf(sim, A, function(item) return item.name == "Mira Vale" end)
 	check(mira ~= nil and mira.item.kind == "asked", "Mira's request is on the list", tostring(A.ns.Hub.Current and A.ns.Hub.Current()))
 	if mira then mira:Click() end
-	check(A:sees("Mira Vale") and A:button("Promote") and not A:button("Promote"):IsEnabled(), "who does not meet the step cannot be promoted from here")
+	check(A:sees("Mira Vale") and A:button("Promote to Crimson Guard") and not A:button("Promote to Crimson Guard"):IsEnabled(), "who does not meet the step they asked for cannot be promoted from here")
 	A:type("promotions-word", "after the next raid")
 	A:click("Say No")
 	sim.advance(5)
@@ -740,4 +740,115 @@ scenario("paths, KinFolk import 0.36.0: who invited each member and who gave the
 	D:slash("/dw promotions")
 	check(D.ns.Hub.Current() == "promotions" and D:button("Import from KinFolk") == nil and D:button("Import KinFolk Again") == nil, "an officer without KinFolk has no import button")
 	check(#A.errors + #B.errors + #C.errors + #D.errors == 0, "no errors", table.concat(A.errors, " / "))
+end)
+
+-- The rank's record on the Paths page (0.40.0), every line of it whether or not it fits.
+local function RankRecord(sim, client)
+	for _, widget in ipairs(client.widgets) do
+		local items = rawget(widget, "items")
+		if type(items) == "table" and items[1] and items[1].still and sim.visible(widget) then
+			local lines = {}
+			for _, item in ipairs(items) do lines[#lines + 1] = item.text end
+			return table.concat(lines, " ")
+		end
+	end
+	return ""
+end
+
+local function ClickRank(sim, client, name)
+	local row = RowOf(sim, client, function(item) return item.name == name and item.key ~= nil and item.steps ~= nil end)
+	if row then row:Click() end
+	sim.advance(1)
+	return row ~= nil
+end
+
+scenario("paths 0.40.0: a click on a rank shows all of it; only the next rank on your path can be asked for; where a rank leads to two the member picks one and the officers see which; a branch officers add later", function(sim, check)
+	sim.rankNames = CRIMSON
+	local A, B, C, D = Guild(sim, 4)
+	Ranks(sim, { [A] = 0, [B] = 9, [C] = 7, [D] = 8 })
+
+	-- the page opens on the member's own rank
+	B:slash("/dw paths")
+	check(B:sees("You are Initiate.") and B:sees("TO GUARDSMAN") and B:button("Ask for Guardsman") and B:button("Ask for Guardsman"):IsEnabled(),
+		"the page opens on the member's own rank: their path, and the ask for the next rank")
+	check(RankRecord(sim, B):find("HELD BY " .. #B.ns.Paths.Holders("Initiate"), 1, true) and RankRecord(sim, B):find("Brann Oakheart", 1, true),
+		"with who holds it", RankRecord(sim, B))
+
+	-- a rank three steps up : all of it, and no asking for it
+	check(ClickRank(sim, B, "Crimson Templar"), "a click on a rank")
+	local text = RankRecord(sim, B)
+	check(B:sees("Crimson Templar") and B:sees("3 ranks up your path: Guardsman comes first."), "shows it, and where it stands for the member")
+	check(text:find("Raid-ready PvE member", 1, true) and text:find("YOUR WAY THERE", 1, true) and text:find("Initiate > Guardsman > Crimson Guard > Crimson Templar", 1, true)
+		and text:find("From Crimson Guard: raid ready.", 1, true) and text:find("WHERE IT LEADS", 1, true), "what it means, the way there, what its step asks, where it leads", text)
+	check(B:button("Ask for Crimson Templar") and not B:button("Ask for Crimson Templar"):IsEnabled(), "a rank past the next cannot be asked for")
+	local id, why = B.ns.Paths.Ask("", "Crimson Templar")
+	check(id == nil and why:find("only for the next rank on your path: Guardsman comes before Crimson Templar", 1, true), "nor by any other way", tostring(why))
+	id, why = B.ns.Paths.Ask("", "Highlord")
+	check(id == nil and why:find("appointed by the guild's leaders", 1, true), "an appointed rank is nobody's to ask for", tostring(why))
+	id, why = B.ns.Paths.Ask("", "Initiate")
+	check(id == nil and why == "You are Initiate already.", "nor their own", tostring(why))
+	ClickRank(sim, B, "Inquisitor")
+	check(B:sees("Appointed by the guild's leaders") and RankRecord(sim, B):find("No step on the guild's paths leads here", 1, true), "an appointed rank says so")
+
+	-- the next rank : what it asks of them, and the ask
+	ClickRank(sim, B, "Guardsman")
+	check(B:sees("Your next rank.") and RankRecord(sim, B):find("WHAT IT ASKS OF YOU", 1, true) and RankRecord(sim, B):find("Two weeks in the guild:", 1, true),
+		"the next rank: what it asks of them, met or not", RankRecord(sim, B))
+	B:click("Ask for Guardsman")
+	sim.advance(5)
+	check(B:sees("Your request for Guardsman is with the officers"), "the member asks for it")
+	local asked = PromotionRequest(A, "Brann Oakheart")
+	check(asked and asked.to == "Guardsman" and A.ns.Paths.Asked(asked) == "Guardsman", "the request names the rank on the officer's computer too")
+
+	-- a rank that leads to two : the member picks one
+	C:slash("/dw paths")
+	local mine = RankRecord(sim, C)
+	check(C:sees("You are Crimson Guard.") and mine:find("TO CRIMSON TEMPLAR", 1, true) and mine:find("TO DAWN RIDER", 1, true)
+		and mine:find("click the one you want", 1, true), "a rank that leads to two shows both", mine)
+	check(C:button("Ask for a Promotion") and not C:button("Ask for a Promotion"):IsEnabled(), "and nothing is asked before the member picks")
+	local can, reason = C.ns.Paths.CanAsk()
+	check(not can and reason:find("Crimson Guard leads to Crimson Templar or Dawn Rider", 1, true), "asking without a rank says which two", tostring(reason))
+	ClickRank(sim, C, "Dawn Rider")
+	check(C:sees("One of your 2 next ranks: you choose which to ask for.") and RankRecord(sim, C):find("PvP as their main interest", 1, true),
+		"each of the two shows what it asks of them", RankRecord(sim, C))
+	C:type("paths-note", "PvP is my thing")
+	C:click("Ask for Dawn Rider")
+	sim.advance(5)
+	check(C:sees("Your request for Dawn Rider is with the officers"), "the member asks for Dawn Rider")
+
+	-- the officers see which
+	A:slash("/dw promotions")
+	sim.advance(1)
+	local row = RowOf(sim, A, function(item) return item.name == "Mira Vale" end)
+	if row then row:Click() end
+	sim.advance(1)
+	check(A:sees("Asked for Dawn Rider") and A:sees("PvP is my thing") and A:button("Promote to Dawn Rider"), "the officer sees the rank asked for, and Promote names it")
+	A:slash("/dw paths")
+	ClickRank(sim, A, "Dawn Rider")
+	check(RankRecord(sim, A):find("FOR OFFICERS", 1, true) and RankRecord(sim, A):find("Asked for it: Mira Vale.", 1, true), "on the members' page an officer sees who asked for a rank", RankRecord(sim, A))
+	check(A.ns.Paths.Asked({ rank = "Initiate", to = "Crimson Guard" }) == nil and A.ns.Paths.Asked({ rank = "Initiate", to = "guardsman" }) == "Guardsman",
+		"a request naming a rank past the next names nothing")
+
+	-- a branch the officers add before the game has the rank : Guardsman to Crimson Guard or Dawn Watch
+	local fields = { meanings = {}, steps = {} }
+	for _, pair in ipairs(A.ns.Paths.DEFAULT.meanings) do fields.meanings[#fields.meanings + 1] = { pair[1], pair[2] } end
+	for _, step in ipairs(A.ns.Paths.DEFAULT.steps) do fields.steps[#fields.steps + 1] = { step[1], step[2], step[3] } end
+	fields.meanings[#fields.meanings + 1] = { "Dawn Watch", "A Guardsman who keeps watch for the guild in the world." }
+	fields.steps[#fields.steps + 1] = { "Guardsman", "Dawn Watch", "I" }
+	check(A.ns.Paths.SaveRules(fields), "an officer adds Guardsman > Dawn Watch")
+	sim.advance(5)
+	check(#D.ns.Paths.StepsFrom("Guardsman") == 1 and D.ns.Paths.CanAsk(), "while the game has no Dawn Watch, Guardsman still leads to one rank")
+	sim.rankNames = { [0] = "Highlord", [1] = "DawnBringer", [2] = "Crimson Marshal", [3] = "Inquisitor", [4] = "Dawn Rider",
+		[5] = "Crimson Templar", [6] = "Crimson Guard", [7] = "Dawn Watch", [8] = "Guardsman", [9] = "Initiate" }
+	for _, client in ipairs({ A, B, C, D }) do client:fire("GUILD_RANKS_UPDATE") end
+	Ranks(sim, { [A] = 0, [B] = 9, [C] = 6, [D] = 8 })
+	can, reason = D.ns.Paths.CanAsk()
+	check(not can and reason:find("Guardsman leads to Crimson Guard or Dawn Watch", 1, true), "once the game has it, a Guardsman picks one", tostring(reason))
+	D:slash("/dw paths")
+	ClickRank(sim, D, "Dawn Watch")
+	check(D:sees("One of your 2 next ranks") and D:button("Ask for Dawn Watch") and D:button("Ask for Dawn Watch"):IsEnabled(), "Dawn Watch is a next rank to ask for")
+	D:click("Ask for Dawn Watch")
+	sim.advance(5)
+	check(A.ns.Paths.Asked(PromotionRequest(A, "Tolen Ash")) == "Dawn Watch", "and the officers see Dawn Watch asked for")
+	check(#A.errors + #B.errors + #C.errors + #D.errors == 0, "no errors", table.concat(A.errors, " / ") .. table.concat(B.errors, " / ") .. table.concat(C.errors, " / ") .. table.concat(D.errors, " / "))
 end)

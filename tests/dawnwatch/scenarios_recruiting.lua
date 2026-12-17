@@ -36,7 +36,8 @@ end
 scenario("recruiting, post: officers keep the guild's ads together and post one in a channel with a click", function(sim, check)
 	local A, B, C = Guild(sim, 3)
 	Officers(sim, A, B)
-	check(not C.ns.Hub.Has("posting") and not C.ns.Hub.Has("prospects") and not C.ns.Hub.Has("recruits"), "a member has no recruiting pages")
+	C.canInvite = false -- (0.40.0 : a member whose rank may invite has Post)
+	check(not C.ns.Hub.Has("posting") and not C.ns.Hub.Has("prospects") and not C.ns.Hub.Has("recruits"), "a member whose rank may not invite has no recruiting pages")
 	A:slash("/dw post")
 	check(A.ns.Hub.Current() == "posting" and A:button("Prospects") ~= nil and A:button("Recruits") ~= nil and A:button("Interview") ~= nil,
 		"/dw post opens Post, in the Recruiting section with Prospects, Recruits and Interview")
@@ -146,9 +147,54 @@ scenario("recruiting, post: officers keep the guild's ads together and post one 
 	sim.advance(5)
 	check(B.ns.Posting.Texts().pitch == "Hey {name}, {guild} would love to have you. Want an invite?" and B.ns.Posting.Fill(B.ns.Posting.Texts().pitch, "Ayla Brightwood") == "Hey Ayla, " .. GUILD .. " would love to have you. Want an invite?",
 		"the whisper to a potential member is the officers', with the name and the guild filled in")
-	-- a member's word of a post is not taken
+	-- 0.40.0 : a guildmate's word of a post is taken (the ranks that may invite post too ; only each player's own game
+	-- says whose rank may)
 	A:hear(C.wire, A.ns.Protocol.Encode("RP", { chan = "LocalDefense - Stranglethorn Vale", ad = 1 }))
-	check(A.ns.Posting.Last("LocalDefense - Stranglethorn Vale") == nil, "a member's word of a post is not taken")
+	check(A.ns.Posting.Last("LocalDefense - Stranglethorn Vale") ~= nil and A.ns.Posting.Last("LocalDefense - Stranglethorn Vale").by == "Mira Vale",
+		"a guildmate's word of a post is taken, with their name")
+	A:hear("Varn Holloway", A.ns.Protocol.Encode("RP", { chan = "WorldDefense", ad = 1 }))
+	check(A.ns.Posting.Last("WorldDefense") == nil, "a word of a post from someone outside the guild is not taken")
+	check(#A.errors + #B.errors + #C.errors == 0, "none of it raised an error", A.errors[1] or B.errors[1] or C.errors[1])
+end)
+
+scenario("recruiting, post 0.40.0: a member whose rank may invite posts the officers' ads as they are; only officers write, change, move and remove them", function(sim, check)
+	local A, B, C = Guild(sim, 3)
+	Officers(sim, A)
+	B.canInvite, C.canInvite = true, false
+	A:slash("/dw post")
+	A:click("New Ad")
+	A:type("ad-title", "Raiders")
+	A:type("ad-text", "{guild} raids on Tuesdays: tanks wanted.")
+	A:click("Save")
+	sim.advance(5)
+	check(B.ns.Hub.Has("posting") and not B.ns.Hub.Has("prospects") and not B.ns.Hub.Has("recruits") and not B.ns.Hub.Has("interview"),
+		"a member whose rank may invite has Post, and no other recruiting page")
+	check(not C.ns.Hub.Has("posting"), "one whose rank may not has none")
+	B:slash("/dw post")
+	check(B.ns.Hub.Current() == "posting" and B:sees("Raiders") and B:sees("Only officers write, change and remove them"), "Post shows them the officers' ads")
+	check(B:box("ad-text") == nil and B:box("ad-title") == nil and B:button("Save") == nil and B:button("New Ad") == nil and B:button("Remove") == nil
+		and B:button("Move Up") == nil and B:button("Copy") == nil, "with nothing to write or change them with")
+	check(not B:sees("Whisper: prospect") and not B:sees("Whisper: new member"), "and not the officers' whispers")
+	local second = RowOf(sim, B, function(item) return item.key == 2 and item.channel == nil end)
+	check(second ~= nil, "the second ad on their list")
+	if second then second:Click() end
+	check(B:sees(GUILD .. " raids on Tuesdays: tanks wanted."), "chosen, it shows as it will read")
+	PostIn(sim, B, 2):Click()
+	check(#sim.channelSaid == 1 and sim.channelSaid[1].from == B and sim.channelSaid[1].text == GUILD .. " raids on Tuesdays: tanks wanted.",
+		"one click posts it as it is, said by them", sim.channelSaid[1] and sim.channelSaid[1].text)
+	sim.advance(3)
+	local last = A.ns.Posting.Last("Trade - City")
+	check(last and last.by == "Brann Oakheart", "the officers see where they posted, and who")
+	local ok, why = B.ns.Posting.SaveAd(1, "Mine", "Join us")
+	check(not ok and why == "Only officers change the guild's ads.", "they cannot change an ad any other way", tostring(why))
+	check(not B.ns.Posting.SaveAd(nil, "Mine", "Join us") and not B.ns.Posting.RemoveAd(1) and not B.ns.Posting.MoveAd(2, -1) and not B.ns.Posting.SaveText("pitch", "hi"),
+		"nor add, remove or move one, nor rewrite a whisper")
+	sim.advance(5)
+	check(#A.ns.Posting.Texts().ads == 2 and A.ns.Posting.Texts().ads[1][1] == "Recruiting" and A.ns.Posting.Texts().ads[2][1] == "Raiders", "the officers' ads are as they were")
+	-- a rank that loses the right : the page goes, and nothing posts
+	B.canInvite = false
+	B:slash("/dw home")
+	check(not B.ns.Hub.Has("posting") and B.ns.Posting.Post(1, 2, true) == nil and #sim.channelSaid == 1, "a rank that may no longer invite posts nothing")
 	check(#A.errors + #B.errors + #C.errors == 0, "none of it raised an error", A.errors[1] or B.errors[1] or C.errors[1])
 end)
 

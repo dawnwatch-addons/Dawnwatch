@@ -208,7 +208,7 @@ scenario("windows: every tab opens, in and out of a guild, and the window rememb
 		"events", "board", "polls", "camps", "settings", "home" }) do
 		X:slash("/dw " .. tab)
 	end
-	for _, section in ipairs({ "Home", "Character", "Chat", "Members", "Board", "Rally", "Crafting", "Bank", "Raids & Events", "Settings" }) do X:click(section) end
+	for _, section in ipairs({ "Home", "Character", "Chat", "Members", "Board", "Rally", "Crafting", "Bank", "Events & Loot", "Settings" }) do X:click(section) end
 	check(X:button("Leading") == nil, "Leading (officers and recruiting only, since 0.31.0) is not shown to someone who is not an officer")
 	X:slash("/dw diag")
 	X:slash("/dw rally")
