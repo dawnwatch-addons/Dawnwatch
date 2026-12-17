@@ -33,6 +33,8 @@ function Heraldry.Header(header)
 	Rule(header, 1, 1, -1, { .74, .51, .27, .53 })
 end
 
+-- top : the page's top edge from the window's (PAGE_TOP) ; left : its left edge ; right, bottom : the gaps from its
+-- right and bottom edges to the window's
 function Heraldry.Frame(window, top, left, right, bottom, parchment)
 	local rail = CreateFrame("Frame", nil, window)
 	rail:SetAllPoints(window)
@@ -57,8 +59,11 @@ function Heraldry.Frame(window, top, left, right, bottom, parchment)
 	end
 	window.dwHallStandards = standards
 
+	-- the page's frame lies round the page as the parchment does : its top edge between the page's tabs and the page
+	-- (0.39.3 ; it was 7 points down the page, through every page's first row : the user's screenshot of Members,
+	-- the search box, the check boxes and the lists' buttons on the line)
 	local border = CreateFrame("Frame", nil, window)
-	border:SetPoint("TOPLEFT", window, "TOPLEFT", left - 8, -(top + 41))
+	border:SetPoint("TOPLEFT", window, "TOPLEFT", left - 8, -(top - 6))
 	border:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -(right - 8), bottom - 6)
 	border:SetFrameLevel(window:GetFrameLevel() + 1)
 	border:EnableMouse(false)
