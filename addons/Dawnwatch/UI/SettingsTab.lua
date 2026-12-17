@@ -585,8 +585,8 @@ local function BuildAuto(frame)
 	Note("Read by itself as well: your recipes when you open your profession book, the guild bank when you open it at a vault.", 3)
 	y = y - 6
 	Heading("Loot")
-	Check("useGargul", "Record what Gargul hands out", "When Gargul is installed: each item it awards in a raid led by a guildmate goes into the guild's loot history (Raids & Events, Loot History), with who got it, when, and whether it was off spec. The loot master's Dawnwatch records it; when the loot master has no Dawnwatch, a raider's does. Gargul itself is never changed. Off: you still see what guildmates recorded.")
-	Check("shareLoot", "Share my finds with the guild", "Rare and better items you get in a dungeon or a raid go into the guild's loot history (Raids & Events, Guild Loot), with how you got them (Need 97, looted, from the loot master), where and from which boss. When a guildmate without Dawnwatch gets one in your group, your Dawnwatch may send theirs. Off: nothing is sent; your own My Loot page keeps everything as before.")
+	Check("useGargul", "Record what Gargul hands out", "When Gargul is installed: each item it awards in a raid led by a guildmate goes into the guild's loot history (Events & Loot, Loot History), with who got it, when, and whether it was off spec. The loot master's Dawnwatch records it; when the loot master has no Dawnwatch, a raider's does. Gargul itself is never changed. Off: you still see what guildmates recorded.")
+	Check("shareLoot", "Share my finds with the guild", "Rare and better items you get in a dungeon or a raid go into the guild's loot history (Events & Loot, Guild Loot), with how you got them (Need 97, looted, from the loot master), where and from which boss. When a guildmate without Dawnwatch gets one in your group, your Dawnwatch may send theirs. Off: nothing is sent; your own My Loot page keeps everything as before.")
 end
 
 ns.Hub.AddTab({ key = "automatic", title = "Automatic", section = "settings", order = 2, build = BuildAuto, refresh = DrawAuto })

@@ -16,6 +16,9 @@
 --     daily logins, no hours) or from an earlier date an officer recognised. Each computer has its own first sight.
 --   * A member whose rank has a step out of it may ask the officers for a review : one request open, fourteen days,
 --     kept thirty, five minutes after a decision before another. Officers answer promoted or not.
+--   * (0.40.0) A request names the rank asked for, and only a step out of the member's own rank can be asked for :
+--     the next rank on their path, never one past it. Where a rank leads to two (Crimson Guard to Crimson Templar or
+--     Dawn Rider ; any branch officers write on Paths Setup), the member picks which.
 local ADDON, ns = ...
 
 local Config, U, Store, Compat, P = ns.Config, ns.Util, ns.Store, ns.Compat, ns.Protocol
@@ -254,6 +257,92 @@ function Paths.StepsFrom(rank, ranks)
 		end
 	end
 	return out
+end
+
+-- 0.40.0 : the steps into a rank the game has, from a lower rank it has : { { from, position, needs }, ... }.
+function Paths.StepsInto(rank, ranks)
+	ranks = ranks or Paths.Ranks()
+	local to = Paths.PositionOf(rank, ranks)
+	local out = {}
+	if not to then return out end
+	for _, step in ipairs((Paths.Rules()).steps or {}) do
+		local from = Paths.PositionOf(step[1], ranks)
+		if U.Fold(step[2]) == U.Fold(rank) and from and from > to then
+			out[#out + 1] = { from = ranks[from], position = from, needs = step[3] }
+		end
+	end
+	return out
+end
+
+-- 0.40.0 : the ranks a member of `from` passes on the guild's paths to reach `to`, `to` last ({ "Guardsman",
+-- "Crimson Guard", "Crimson Templar" } from Initiate), by the fewest steps ; {} for the same rank ; nil when no path
+-- leads there.
+function Paths.Route(from, to, ranks)
+	ranks = ranks or Paths.Ranks()
+	local start, goal = Paths.PositionOf(from, ranks), Paths.PositionOf(to, ranks)
+	if not start or not goal then return nil end
+	if start == goal then return {} end
+	local cameFrom, queue, head = { [start] = false }, { start }, 1
+	while queue[head] do
+		local here = queue[head]
+		head = head + 1
+		for _, step in ipairs(Paths.StepsFrom(ranks[here], ranks)) do
+			if cameFrom[step.position] == nil then
+				cameFrom[step.position] = here
+				if step.position == goal then
+					local route, at = {}, goal
+					while at ~= start do
+						table.insert(route, 1, ranks[at])
+						at = cameFrom[at]
+					end
+					return route
+				end
+				queue[#queue + 1] = step.position
+			end
+		end
+	end
+	return nil
+end
+
+-- 0.40.0 : the guild's members who hold a rank now, online first, then by name.
+function Paths.Holders(rank)
+	local out, wanted = {}, U.Fold(rank or "")
+	for _, member in ipairs(ns.Roster.List()) do
+		if U.Fold(member.rank or "") == wanted then out[#out + 1] = member end
+	end
+	table.sort(out, function(a, b)
+		if (a.online and true or false) ~= (b.online and true or false) then return a.online and true or false end
+		return a.name < b.name
+	end)
+	return out
+end
+
+-- 0.40.0 : where a rank stands for a member (the player when name is nil) : "mine" their rank ; "next" a step out of
+-- it ; "later" further along their paths (the route comes second) ; "below" under their rank ; "apart" above it but on
+-- no path of theirs ; "appointed" above it, and no step on the guild's paths leads there ; nil when the roster or
+-- the rank is not known.
+function Paths.Relation(rank, name)
+	local member = ns.Roster.Get(name or ns.Me())
+	local ranks = Paths.Ranks()
+	local target = Paths.PositionOf(rank, ranks)
+	if not member or not target then return nil end
+	local own = Paths.PositionOf(member.rank, ranks) or member.rankIndex
+	if not own then return nil end
+	if target == own then return "mine" end
+	if target > own then return "below" end
+	for _, step in ipairs(Paths.StepsFrom(member.rank, ranks)) do
+		if step.position == target then return "next" end
+	end
+	local route = Paths.Route(member.rank, rank, ranks)
+	if route then return "later", route end
+	if #Paths.StepsInto(rank, ranks) == 0 then return "appointed" end
+	return "apart"
+end
+
+-- "Crimson Templar or Dawn Rider", "A, B or C"
+function Paths.Either(names)
+	if #names <= 1 then return names[1] or "" end
+	return table.concat(names, ", ", 1, #names - 1) .. " or " .. names[#names]
 end
 
 ------------------------------------------------------------------------------------------------------------
@@ -774,9 +863,11 @@ end
 ------------------------------------------------------------------------------------------------------------
 -- Requests : a member asks the officers for a review
 
+-- `to` (0.40.0) : the rank asked for, one step out of `rank` on the guild's paths ; a request from 0.39 and before
+-- has none (a review of the member's path).
 local requests = ns.Ledger.New({
 	name = "promotions", kind = "PN", scope = "J",
-	fields = { { "rank", P.Text(32), P.REQUIRED }, { "note", P.Text(80) } },
+	fields = { { "rank", P.Text(32), P.REQUIRED }, { "note", P.Text(80) }, { "to", P.Text(32) } },
 	closed = { "D", "X" },                     -- promoted ; withdrawn (or done with after a no)
 	life = Config.PROMOTION_LIFE, keep = Config.PROMOTION_KEEP, maxOwn = 1,
 	answer = { kind = "PD", fields = { { "verdict", P.Enum(nil, "P", "N"), P.REQUIRED }, { "word", P.Text(60) } },
@@ -831,12 +922,49 @@ function Paths.RequestOf(name)
 	return nil
 end
 
--- May the player ask, and if not, why.
-function Paths.CanAsk()
+-- The rank a request asks for (0.40.0) : its `to` while that is still one step out of the rank it was asked from on
+-- the guild's paths, else nil (a request of 0.39 or before : a review ; or the paths changed since).
+function Paths.Asked(record)
+	local to = type(record) == "table" and record.to
+	if type(to) ~= "string" or to == "" then return nil end
+	for _, step in ipairs(Paths.StepsFrom(record.rank)) do
+		if U.Fold(step.to) == U.Fold(to) then return step.to end
+	end
+	return nil
+end
+
+-- May the player ask for that rank (0.40.0 : only a step out of their own rank, the next rank on their path ; with
+-- no rank named, their rank must lead to one only), and if not, why. Third : the rank the request would ask for.
+function Paths.CanAsk(to)
 	if not ns.Guild() then return false, "You are not in a guild." end
 	local member = ns.Roster.Get(ns.Me())
 	if not member then return false, "The guild's roster has not loaded yet." end
-	if #Paths.StepsFrom(member.rank) == 0 then return false, "Your rank has no step after it on the guild's paths: what comes next is the leaders' choice." end
+	local steps = Paths.StepsFrom(member.rank)
+	if #steps == 0 then return false, "Your rank has no step after it on the guild's paths: what comes next is the leaders' choice." end
+	local names = {}
+	for _, step in ipairs(steps) do names[#names + 1] = step.to end
+	local target
+	if to == nil then
+		if #steps > 1 then return false, member.rank .. " leads to " .. Paths.Either(names) .. ": pick the rank you want to ask for." end
+		target = steps[1].to
+	else
+		local relation, route = Paths.Relation(to)
+		if relation == "next" then
+			target = Paths.Ranks()[Paths.PositionOf(to)]
+		elseif relation == "mine" then
+			return false, "You are " .. member.rank .. " already."
+		elseif relation == "below" then
+			return false, to .. " is below your rank."
+		elseif relation == "later" then
+			return false, "You can ask only for the next rank on your path: " .. route[1] .. " comes before " .. route[#route] .. "."
+		elseif relation == "appointed" then
+			return false, to .. " is appointed by the guild's leaders: nobody asks for it."
+		elseif relation == "apart" then
+			return false, to .. " is not on your path: " .. member.rank .. " leads to " .. Paths.Either(names) .. "."
+		else
+			return false, "The guild has no rank called " .. tostring(to) .. "."
+		end
+	end
 	local mine = Paths.MyRequest()
 	if mine then
 		local state, verdict = Paths.StateOf(mine)
@@ -845,17 +973,18 @@ function Paths.CanAsk()
 			return false, "An officer answered just now: you can ask again in a few minutes."
 		end
 	end
-	return true
+	return true, nil, target
 end
 
--- Notify an officer. Returns the request's id, or nil and why.
-function Paths.Ask(note)
-	local can, why = Paths.CanAsk()
+-- Notify an officer : ask for a rank (one step out of the player's own ; nil when their rank leads to one only).
+-- Returns the request's id, or nil and why.
+function Paths.Ask(note, to)
+	local can, why, target = Paths.CanAsk(to)
 	if not can then return nil, why end
 	-- an answered request still open (a no) is closed first : one open request each
 	local mine = Paths.MyRequest()
 	if mine and requests:IsOpen(mine) then requests:Close(mine.id, "X") end
-	return requests:Create({ rank = ns.Roster.Get(ns.Me()).rank, note = U.Clean(note or "", 80) })
+	return requests:Create({ rank = ns.Roster.Get(ns.Me()).rank, note = U.Clean(note or "", 80), to = target })
 end
 
 function Paths.Withdraw()
@@ -895,7 +1024,7 @@ function Paths.Inbox(everyone)
 	for _, record in ipairs(open) do
 		if not listed[record.owner] then
 			listed[record.owner] = true
-			out[#out + 1] = { name = record.owner, record = record, ready = Paths.Eligible(record.owner), kind = "asked" }
+			out[#out + 1] = { name = record.owner, record = record, ready = Paths.Eligible(record.owner), to = Paths.Asked(record), kind = "asked" }
 		end
 	end
 	local ready, rest = {}, {}

@@ -42,11 +42,21 @@ sim.advance(5)
 
 B:slash("/dw paths")
 B:type("paths-note", "two weeks in, and I run Dawnwatch")
-B:click("Notify an Officer")
+B:click("Ask for Guardsman")
 sim.advance(5)
 C:slash("/dw paths")
 sim.advance(1)
 shot("paths", C, "DawnwatchHub")
+-- 0.40.0 : a rank clicked : all of it, and the way there
+for _, widget in ipairs(C.widgets) do
+	local item = rawget(widget, "item")
+	if widget._kind == "Button" and sim.visible(widget) and type(item) == "table" and item.name == "Crimson Templar" and item.steps ~= nil then
+		widget:Click()
+		break
+	end
+end
+sim.advance(1)
+shot("paths-rank", C, "DawnwatchHub")
 C.ns.Hub.Close()
 B.ns.Hub.Close()
 

@@ -40,8 +40,8 @@ scenario("tips: the sidebar and the tabs say what each section and page holds", 
 	lines = A:hover(Side(A, "Character"))
 	check(Has(lines, "Gear Guide:") and Has(lines, "Gear:") and Has(lines, "Attunements:") and Has(lines, "Achievements:") and Has(lines, "Masters of each profession (300)"),
 		"Character names the Gear Guide, Gear, Attunements and Achievements", lines and table.concat(lines, " | "))
-	lines = A:hover(Side(A, "Raids & Events"))
-	check(Has(lines, "Events:") and Has(lines, "My Loot:") and Has(lines, "Guild Loot:") and not Has(lines, "Reserves:") and not Has(lines, "Gear:"), "Raids & Events names the events, My Loot and Guild Loot, and no gear")
+	lines = A:hover(Side(A, "Events & Loot"))
+	check(Has(lines, "Events:") and Has(lines, "My Loot:") and Has(lines, "Guild Loot:") and not Has(lines, "Reserves:") and not Has(lines, "Gear:"), "Events & Loot names the events, My Loot and Guild Loot, and no gear")
 	-- a section of one page : what it is, and its word
 	lines = A:hover(Side(A, "Chat"))
 	check(Has(lines, "Guild chat inside the window.") and Has(lines, "/dw chat") and not Has(lines, "Guild Chat:"), "a section of one page: what it is, and its word")
