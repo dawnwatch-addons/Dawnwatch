@@ -487,6 +487,10 @@ FOR OFFICERS
   runs. After you upload a new version to CurseForge, type its number there (with the page's
   address and a message of the day) and click Tell the Guild: every older Dawnwatch (0.18.2 on)
   asks its player to update when they log in. Dawnwatch cannot look at CurseForge by itself.
+  Since 0.40.0 that happens without typing: a copy downloaded from CurseForge (or GitHub) tells
+  guildmates its version, and every older Dawnwatch says in chat and on Home that the newer one is on
+  CurseForge, and who runs it. An officer's Dawnwatch passes it on as the officers' word, so older
+  copies (0.18.2 on) are asked too. A copy built from the workspace never counts.
 
 
 WHAT YOU SHARE

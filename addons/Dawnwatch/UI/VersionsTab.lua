@@ -1,6 +1,7 @@
 -- Dawnwatch: the Versions page (0.18.2), for officers with developer mode on (Settings). Which Dawnwatch every
 -- guildmate runs, how many run each version, and the guild's word on the version on CurseForge, with the address
--- to update from and a message of the day (Features\Versions.lua).
+-- to update from and a message of the day (Features\Versions.lua). Since 0.40.0 that word comes by itself too, from
+-- guildmates' copies packed for a release.
 local ADDON, ns = ...
 
 local U, Kit, Compat = ns.Util, ns.Kit, ns.Compat
@@ -39,15 +40,20 @@ local function Draw()
 	list:SetItems(items, "Nobody in the guild roster yet.")
 	local byVersion, none = ns.Versions.Counts()
 	local release = ns.Versions.Release()
+	local newest, by, fromCopy = ns.Versions.Newest()
 	local rows = {}
 	for index = 1, math.min(#byVersion, 7) do
 		local entry = byVersion[index]
-		local behind = release.version and ns.Versions.Compare(entry.ver, release.version) < 0
+		local behind = newest and ns.Versions.Compare(entry.ver, newest) < 0
 		rows[#rows + 1] = { label = entry.ver, value = entry.count, colour = behind and { 0.62, 0.10, 0.08 } or { 0.20, 0.55, 0.20 } }
 	end
 	counts:SetData(rows)
 	never:SetText(none .. " never heard: no Dawnwatch, or not on since it came (Ask Everyone asks those online).")
-	mine:SetText("You run " .. ns.VERSION .. ". " .. (release.version and ("On CurseForge, said by " .. (release.by or "an officer") .. ": " .. release.version .. ".") or "No officer has said which version is on CurseForge yet."))
+	-- 0.40.0 : the newest of the officers' word and the released copies heard (Features\Versions.lua)
+	local whose = fromCopy and ((by == ns.Me() and "your copy" or ((by or "a guildmate") .. "'s copy")) .. " from there")
+		or ("said by " .. (by or "an officer"))
+	mine:SetText("You run " .. ns.VERSION .. (ns.RELEASED and " from CurseForge" or ", not from CurseForge") .. ". "
+		.. (newest and ("On CurseForge: " .. newest .. ", " .. whose .. ".") or "Nobody has said which version is on CurseForge yet."))
 	if not version:HasFocus() and version:GetText() == "" then version:SetText(release.version or ns.VERSION) end
 	if not link:HasFocus() and link:GetText() == "" then link:SetText(release.link or "") end
 	if not motd:HasFocus() and motd:GetText() == "" then motd:SetText(release.motd or "") end
@@ -69,7 +75,7 @@ local function Build(frame)
 		if entry.name == ns.Me() then return end
 		local release = ns.Versions.Release()
 		entries[#entries + 1] = { text = "Whisper: Please Update", disabled = not entry.online or not entry.behind, func = function()
-			ns.Roster.Whisper(entry.name, "Your Dawnwatch is " .. entry.ver .. "; " .. (release.version or ns.VERSION) .. " is out" .. ((release.link or "") ~= "" and (": " .. release.link) or " on CurseForge") .. ". Restart the game after updating.")
+			ns.Roster.Whisper(entry.name, "Your Dawnwatch is " .. entry.ver .. "; " .. (ns.Versions.Newest() or ns.VERSION) .. " is out" .. ((release.link or "") ~= "" and (": " .. release.link) or " on CurseForge") .. ". Restart the game after updating.")
 		end }
 		entries[#entries + 1] = { text = "Whisper", disabled = not entry.online, func = function() ns.Roster.Whisper(entry.name, "") end }
 	end
@@ -124,7 +130,7 @@ local function Build(frame)
 		local ok, why = ns.Versions.Set({ version = version:GetText(), link = link:GetText(), motd = motd:GetText() })
 		Say(ok and "Told. Everyone with Dawnwatch older than that is asked to update when they log in." or why, ok and "good" or "bad")
 	end)
-	Kit.Tip(tell, "Tell the guild", "After you upload a version to CurseForge: type its number here. Every Dawnwatch older than it (from 0.18.2 on) says so at login, in chat and on Home, with the address; the message of the day is printed with it. Officers repeat it to whoever logs in later.")
+	Kit.Tip(tell, "Tell the guild", "Type a version's number here to say it is on CurseForge. Every Dawnwatch older than it (from 0.18.2 on) says so at login, in chat and on Home, with the address; the message of the day is printed with it. Officers repeat it to whoever logs in later. Since 0.40.0 this happens by itself: a guildmate's copy from CurseForge tells its version, and an officer's Dawnwatch passes it on.")
 	status = Kit.Text(right, 11, "dim")
 	status:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 8)
 	status:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -10, 8)
