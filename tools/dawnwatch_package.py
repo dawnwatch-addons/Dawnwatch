@@ -4,7 +4,7 @@
 Usage (from the workspace root):
     tools\\.venv\\Scripts\\python.exe -I tools\\dawnwatch_package.py [--release]
 
---release (0.40.0 : the release workflow, for the zip that goes to GitHub and CurseForge) writes
+--release (0.40.1 : the release workflow, for the zip that goes to GitHub and CurseForge) writes
 "ns.RELEASED = true" into the zip's Core/Config.lua, where the workspace says false : a copy from that zip tells
 guildmates it came packed for a release, and older copies that hear it ask their players to update. Leave it off
 for a zip handed round by hand.

@@ -1165,7 +1165,7 @@ hub for all of our guilds info").
   box; the message of the day is printed once a session and shown on Home. Chat lines only, never a pop-up.
   Versions compare part by part as numbers ("0.18.10" after "0.18.9"; "0.18.2-beta" before "0.18.2").
   **Only copies with this code (0.18.2 on) can show the notice**; older ones still show their version on the page.
-- **Released copies tell it themselves** (0.40.0; asked for on 2026-12-17: "a version check, and lets people know
+- **Released copies tell it themselves** (0.40.1; asked for on 2026-12-17: "a version check, and lets people know
   when theres an update on curseforge"). The release workflow packs with `tools\dawnwatch_package.py --release`,
   which writes `ns.RELEASED = true` into the zip's `Core\Config.lua` (the workspace's says false, and the packer
   refuses anything else), so only the zip that goes to GitHub and CurseForge is marked; a deploy from the workspace
@@ -1740,7 +1740,7 @@ end of a kind is read by older clients as before. A kind a client does not know 
 
 | Kind | From | Fields |
 |---|---|---|
-| `H` hello | anyone | version, nonce, want-answer, role, pve, pvp, rp, professions (`line:skill:count:fingerprint`, base 36), main (added in 0.7.0), Inquisitor service, PvP as the main interest (0.32.0), packed for a release (0.40.0) |
+| `H` hello | anyone | version, nonce, want-answer, role, pve, pvp, rp, professions (`line:skill:count:fingerprint`, base 36), main (added in 0.7.0), Inquisitor service, PvP as the main interest (0.32.0), packed for a release (0.40.1) |
 | `Q` sync | anyone | scope letters, optional id. `R` rallies, `B` board, `C` camps, `T` crafting requests, `E` events, `V` polls, `N` notices, `O` officers' settings and profile, `K` bank requests |
 | `P` reach check | anyone | `q` or `a`, token |
 | `R` rally | its caller | id, revision, status `O`/`S`, created, lifetime, map, x, y (0..10000), dead, count, level, class, enemy, place, note |
@@ -2098,7 +2098,7 @@ Run `/reload` first on both. Errors are in `/bugsack`.
 | 253 | 0.40.0, `/reload`: Add Member (bottom right), a rank that can invite; type a player's name who is online and in no guild | The box under the rank's line reads "/ginvite <name>". Type that line in chat and press Enter (or Copy the Line, Ctrl+C, then in chat Ctrl+V and Enter): the game invites them, with no "blocked" box; the window says "Sent: You have invited ...". **Say if the game still shows a blocked box, or if a line you type yourself is refused after using one of Dawnwatch's Whisper buttons (then a `/reload` should clear it).** |
 | 254 | 0.40.0: in that window, type two letters of someone you whispered or grouped with lately, or a prospect or recruit | A list under the box with their names and where each comes from ("online, known to the game", "recruit", "asked by ..."); Down and Enter, or a click, puts the name in. No guildmate is listed. **Say if the game's own names never show.** |
 | 255 | 0.40.0: an officer, Officers › Guild Info: type a message of the day, Set Message of the Day | A window with "/gmotd <text>" to copy; sent in chat, the guild's message changes and the window says Done. |
-| 256 | After 0.40.0 is released: a guildmate updates from the CurseForge app and logs in while someone on an older copy (0.39.3) and an officer with 0.40.0 are online | The older copy prints "Your Dawnwatch is out of date: you have 0.39.3, 0.40.0 is on CurseForge. Update it ..."; `/dw diag` on the guildmate's copy says "this is 0.40.0 (released)". Copies deployed from the workspace say "(not a release zip)" and never ask anyone to update. |
+| 256 | After 0.40.1 is released: a guildmate updates from the CurseForge app and logs in while someone on 0.40.0 and an officer with 0.40.1 are online | The 0.40.0 copy prints "Your Dawnwatch is out of date: you have 0.40.0, 0.40.1 is on CurseForge. Update it ..." (an officer's Dawnwatch passed it on); `/dw diag` on the guildmate's copy says "this is 0.40.1 (released)". Copies deployed from the workspace say "(not a release zip)" and never ask anyone to update. |
 | 246 | 0.39.2, `/reload`: `/dw guide`, Raid BiS, Guide: "Wowhead: True BiS" (a feral druid; another spec shows its own sets) | The doll and the model wear Wowhead's set; the line under the choices reads "Raid BiS: Wowhead's True BiS (Wowhead, Lexolas, 14 Dec 2026, read on 16 December 2026)"; a slot's list: "Wowhead's True BiS", then the next 5 by score. Choose Pre-raid and back: each keeps its own guide. **Say if a set's item shows a red question mark or no name** (the game has not sent it yet; it should fill in within seconds). |
 | 151 | 0.23.0, `/reload`: right-click a chat tab, Create New Window, name it Dawnwatch; then `/dw chatbox` | A Chat Box page between Look and Automatic: six kinds, each "Show in" General (the main tab), every tab you have but the combat log, Nowhere. The row of pages fits the window. |
 | 152 | Send Calls for help to Dawnwatch; `/dw test` | The call's line in the Dawnwatch tab, and "That was a test call" in the tab you are reading. **Say if a line lands in the wrong tab.** |
@@ -2167,7 +2167,7 @@ After the tests, `/reload` once more: the self-check and saved data are then on 
 | Recruiting's Post for every rank that may invite (0.40.0): the officers' ads read only, posted with a click; only officers write, change, move and remove them | passed (the mock's `CanGuildInvite` answers per client) | **to do** (step 252): who the guild's rank settings let invite |
 | Add a Member (0.40.0): no macro (the game refused /ginvite from one); the /ginvite line to type or copy; the game's "You have invited" answer counts as sent (request answered, recruit Invited); names suggested as typed (requests, recruits, prospects, the game's own) | passed (the mock refuses /ginvite and /gmotd in a macro, as the game did) | **to do** (steps 253, 254): whether the game's own names come (`C_AutoComplete`) |
 | Message of the day (0.40.0): the /gmotd line to copy and send, no macro | passed | **to do** (step 255) |
-| Update notice from released copies (0.40.0): a copy from the release zip says so in its hello; older copies are told, an officer passes it on as `DV` | passed (the packer refuses a workspace marked as a release) | **to do** (step 256), once 0.40.0 is released |
+| Update notice from released copies (0.40.1): a copy from the release zip says so in its hello; older copies are told, an officer passes it on as `DV` | passed (the packer refuses a workspace marked as a release) | **to do** (step 256), once 0.40.1 is released |
 | Wowhead's raid sets as guides with the raids (0.39.2): each set a choice, its items on the doll, the next by score, a guide kept per phase, scores over 100 for unconfirmed drops; the Princess rings' sides | passed with the real data | **to do** (step 246) |
 | The player's race and its racials in the picks; only the side's races | passed (the mock's `UnitRace` answers as the game's) | **to do** (step 213): whether `UnitRace` gives the race's number here |
 | Only the player's side's items: lists, picks, Find, PvP sets; a pick's version for the other side | passed | **to do** (step 218) |

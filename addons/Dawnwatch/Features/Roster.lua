@@ -456,7 +456,7 @@ Comms.On("H", function(data, sender)
 	if type(profile) ~= "table" then profile = {} end
 	profile.ver, profile.role, profile.pve, profile.pvp, profile.rp = data.ver, data.role, data.pve, data.pvp, data.rp
 	profile.svc, profile.pvpmain = data.svc, data.pvp and data.pvpmain or false -- PvP first only with PvP
-	profile.rel = data.rel or nil -- their copy came packed for a release (0.40.0)
+	profile.rel = data.rel or nil -- their copy came packed for a release (0.40.1)
 	-- "I am an alt of ..." is the sender's word about the sender, and is kept nowhere but with the sender.
 	-- Whether it counts is settled when it is read (Claim) : the roster may not be here yet.
 	profile.main = (data.main ~= "" and data.main ~= sender) and data.main or nil

@@ -81,9 +81,9 @@ scenario("versions: officers see everyone's version, and older copies are asked 
 	check(#A.errors + #B.errors + #C.errors + #D.errors == 0, "none of it raised an error", A.errors[1] or B.errors[1] or C.errors[1] or D.errors[1])
 end)
 
--- 0.40.0 : "a version check, and lets people know when theres an update on curseforge". No officer types anything :
+-- 0.40.1 : "a version check, and lets people know when theres an update on curseforge". No officer types anything :
 -- a copy from a release zip (ns.RELEASED, written by tools\dawnwatch_package.py --release) says so in its hello.
-scenario("versions 0.40.0: a guildmate's copy from CurseForge asks older copies to update, an officer passes it on", function(sim, check)
+scenario("versions 0.40.1: a guildmate's copy from CurseForge asks older copies to update, an officer passes it on", function(sim, check)
 	local A, B, C, D = Guild(sim, 4)
 	A.rankIndex, B.rankIndex, C.rankIndex, D.rankIndex = 0, 3, 3, 1
 	for _, client in ipairs({ A, B, C, D }) do client:fire("GUILD_ROSTER_UPDATE", false) end
