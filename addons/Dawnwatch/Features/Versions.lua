@@ -9,7 +9,7 @@
 --     newest word wins, repeated by officers to whoever logs in later). Every Dawnwatch older than that says so at
 --     login, in chat and on Home, with the address to update from ; the message of the day is printed with it.
 --     Only versions that have this file can say it : an older one does not know the message.
---   * 0.40.0, asked for on 2026-12-17 : "a version check, and lets people know when theres an update on curseforge".
+--   * 0.40.1, asked for on 2026-12-17 : "a version check, and lets people know when theres an update on curseforge".
 --     Without an officer : the zip the release workflow sends to GitHub and CurseForge is marked (ns.RELEASED,
 --     written by tools\dawnwatch_package.py --release ; a copy deployed from the workspace never is), and a marked
 --     copy says so in its hello. The newest marked copy heard from a guildmate is kept per guild, and every
@@ -152,7 +152,7 @@ Comms.On("Q", function(data)
 end)
 
 ------------------------------------------------------------------------------------------------------------
--- 0.40.0 : released copies, heard in guildmates' hellos
+-- 0.40.1 : released copies, heard in guildmates' hellos
 
 -- Is the newest released copy heard newer than the officers' word ?
 local function AheadOfWord()
@@ -242,7 +242,7 @@ local function Bind()
 	heard = {}
 	told = {}
 	if not guild then return end
-	-- the newest released copy heard (0.40.0) : the saved table is the live one
+	-- the newest released copy heard (0.40.1) : the saved table is the live one
 	if type(guild.heardRelease) ~= "table" or not IsVersion(guild.heardRelease.version) then guild.heardRelease = {} end
 	heard = guild.heardRelease
 	if type(guild.release) ~= "table" then guild.release = {} end
@@ -269,7 +269,7 @@ function Versions.Ready()
 		if ns.RELEASED then Versions.HeardRelease(ns.VERSION, ns.Me()) end
 	end)
 	ns.Listen("RELEASE_CHANGED", Keep)
-	-- 0.40.0 : a guildmate's hello says their copy came packed for a release ; the player's own counts too
+	-- 0.40.1 : a guildmate's hello says their copy came packed for a release ; the player's own counts too
 	ns.Listen("PROFILE_HEARD", function(sender)
 		local profile = ns.Roster.Profile(sender)
 		if profile and profile.rel then Versions.HeardRelease(profile.ver, sender) end

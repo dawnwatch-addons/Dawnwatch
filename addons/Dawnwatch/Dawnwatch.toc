@@ -2,7 +2,7 @@
 ## Title: Dawnwatch
 ## Notes: A guild hub: rally calls for world-PvP backup with map pins, roster, guild chat and news, crafting with a recipe plan and farm list, the guild bank, events, a loot history from Gargul, gear guide, attunements and wishlists, recruiting with channel ads and /who prospects, welcomes for new members, guild insights, polls and a guild board. Type /dw
 ## Author: Song
-## Version: 0.40.0
+## Version: 0.40.1
 ## SavedVariables: DawnwatchDB
 ## SavedVariablesPerCharacter: DawnwatchCharDB
 ## Category: Guild

@@ -1,6 +1,6 @@
 -- Dawnwatch: the Versions page (0.18.2), for officers with developer mode on (Settings). Which Dawnwatch every
 -- guildmate runs, how many run each version, and the guild's word on the version on CurseForge, with the address
--- to update from and a message of the day (Features\Versions.lua). Since 0.40.0 that word comes by itself too, from
+-- to update from and a message of the day (Features\Versions.lua). Since 0.40.1 that word comes by itself too, from
 -- guildmates' copies packed for a release.
 local ADDON, ns = ...
 
@@ -49,7 +49,7 @@ local function Draw()
 	end
 	counts:SetData(rows)
 	never:SetText(none .. " never heard: no Dawnwatch, or not on since it came (Ask Everyone asks those online).")
-	-- 0.40.0 : the newest of the officers' word and the released copies heard (Features\Versions.lua)
+	-- 0.40.1 : the newest of the officers' word and the released copies heard (Features\Versions.lua)
 	local whose = fromCopy and ((by == ns.Me() and "your copy" or ((by or "a guildmate") .. "'s copy")) .. " from there")
 		or ("said by " .. (by or "an officer"))
 	mine:SetText("You run " .. ns.VERSION .. (ns.RELEASED and " from CurseForge" or ", not from CurseForge") .. ". "
@@ -130,7 +130,7 @@ local function Build(frame)
 		local ok, why = ns.Versions.Set({ version = version:GetText(), link = link:GetText(), motd = motd:GetText() })
 		Say(ok and "Told. Everyone with Dawnwatch older than that is asked to update when they log in." or why, ok and "good" or "bad")
 	end)
-	Kit.Tip(tell, "Tell the guild", "Type a version's number here to say it is on CurseForge. Every Dawnwatch older than it (from 0.18.2 on) says so at login, in chat and on Home, with the address; the message of the day is printed with it. Officers repeat it to whoever logs in later. Since 0.40.0 this happens by itself: a guildmate's copy from CurseForge tells its version, and an officer's Dawnwatch passes it on.")
+	Kit.Tip(tell, "Tell the guild", "Type a version's number here to say it is on CurseForge. Every Dawnwatch older than it (from 0.18.2 on) says so at login, in chat and on Home, with the address; the message of the day is printed with it. Officers repeat it to whoever logs in later. Since 0.40.1 this happens by itself: a guildmate's copy from CurseForge tells its version, and an officer's Dawnwatch passes it on.")
 	status = Kit.Text(right, 11, "dim")
 	status:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 8)
 	status:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -10, 8)

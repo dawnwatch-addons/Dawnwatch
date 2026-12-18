@@ -170,7 +170,7 @@ local KINDS = {
 	-- and the professions. `main` (added after 0.6.0, so it stands last : a client without it reads the rest)
 	-- names the roster member this character is an alt of, in the sender's own word. `svc` and `pvpmain` (0.32.0 :
 	-- Inquisitor service, and PvP as the main interest, read by the guild's paths) stand after it for the same reason.
-	-- `rel` (0.40.0, last for the same reason) : this copy came packed for a release, from GitHub or CurseForge.
+	-- `rel` (0.40.1, last for the same reason) : this copy came packed for a release, from GitHub or CurseForge.
 	H = {
 		{ "ver", Word(12, true), REQUIRED }, { "nonce", Word(8), REQUIRED }, { "want", Flag, REQUIRED },
 		{ "role", Enum("-", "-", "T", "H", "D") }, { "pve", Flag }, { "pvp", Flag }, { "rp", Flag }, { "profs", Body(170) },
