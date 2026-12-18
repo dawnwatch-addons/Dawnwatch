@@ -23,10 +23,15 @@ shot("invite-hub", A, "DawnwatchHub")
 A:slash("/dw invite Lysa Brightwater")
 sim.advance(1)
 shot("invite-window", A, "DawnwatchInvite")
-A.ns.InviteDialog.Secure():Click()
-A:fire("CHAT_MSG_SYSTEM", "You have invited Lysa Brightwater to join your guild.")
+A:typeInChat("/ginvite Lysa Brightwater")
 sim.advance(1)
 shot("invite-sent", A, "DawnwatchInvite")
+-- 0.40.0 : names suggested as they are typed
+A.knownNames = { "Lyra Dawnwhisper", "Lysander Vale" }
+A:box("invite-name"):SetFocus()
+A:type("invite-name", "ly")
+sim.advance(1)
+shot("invite-names", A, "DawnwatchInvite")
 A.ns.InviteDialog.Close()
 
 A:slash("/dw invites")

@@ -53,7 +53,7 @@ function Diag.Lines()
 	Add("Notices", ns.Notices.Describe())
 	if ns.Guide then Add("Guide", ns.Guide.Describe()) end
 	if ns.Paths then Add("Paths", ns.Paths.Describe() .. (ns.GameButton and ("; the game's button: " .. (ns.GameButton.Secure() and "made" or (ns.GameButton.Frame() and "missing" or "not made yet"))) or "")) end
-	if ns.Invites then Add("Invites", ns.Invites.Describe() .. (ns.InviteDialog and ("; the game's secure button: " .. (ns.InviteDialog.Has() and "made" or (ns.InviteDialog.Frame() and "missing" or "not made yet"))) or "")) end
+	if ns.Invites then Add("Invites", ns.Invites.Describe() .. (ns.InviteDialog and ("; the Add a Member window: " .. (ns.InviteDialog.Frame() and "made" or "not made yet") .. " (the /ginvite line to send)") or "")) end
 	local chosen, shown, wide, tall, screenWide, screenTall = ns.Hub.Fit()
 	Add("Window size", math.floor(wide) .. " x " .. math.floor(tall) .. " at " .. math.floor(shown * 100 + 0.5) .. "%" .. (shown < chosen - 0.001 and (" (" .. math.floor(chosen * 100 + 0.5) .. "% chosen: the screen has no room)") or "")
 		.. "; screen " .. (screenWide and (math.floor(screenWide) .. " x " .. math.floor(screenTall)) or "not known") .. "; text size " .. (ns.Kit.textDelta >= 0 and "+" or "") .. ns.Kit.textDelta)

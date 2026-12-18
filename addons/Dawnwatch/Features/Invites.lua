@@ -2,8 +2,9 @@
 -- the interface, with an add member button thats easily visible to all members on the bottom right of the window".
 --
 -- Whether a player may invite is the guild's rank setting ; the game says it for the player (CanGuildInvite). One who
--- may is given the game's own invite (UI\InviteDialog.lua : this client refuses a guild invite to addon code, so it
--- is the game's /ginvite, run by the player's click). One who may not asks those who may : an invite request, a
+-- may is given the line to send : /ginvite and the name (UI\InviteDialog.lua : this client refuses a guild invite to
+-- addon code, and since 0.40.0 it is known to refuse /ginvite run from a macro too, so the player types or pastes it
+-- in chat ; the game's answer marks it sent). One who may not asks those who may : an invite request, a
 -- record of the guild's (Features\Ledger.lua), on the bell and the Invites page of everyone whose rank can invite. A
 -- request is done when the roster shows the player in the guild ; its writer closes it then.
 local ADDON, ns = ...
@@ -46,6 +47,59 @@ end
 -- Is that player in the guild (whatever the capitals) ?
 function Invites.InGuild(name)
 	return name ~= nil and name ~= "" and (name == ns.Me() or ns.Roster.Find(name) ~= nil)
+end
+
+-- Names for the Add a Member box (0.40.0 ; the user, 2026-12-17 : "we should add autocomplete to that window").
+-- Players who are not in the guild and whose first name, surname or whole name starts with what is typed : the
+-- target, those guildmates asked to have invited, the officers' recruits not in yet, the players /who found without
+-- a guild (Prospects), then the game's own (online, known to it, in no guild of the player's : Compat.InviteNames).
+-- { { name, detail }, ... }, each name once, at most `count` (6). With nothing typed : all but the game's.
+local CLASS_WORDS = { WARRIOR = "warrior", PALADIN = "paladin", HUNTER = "hunter", ROGUE = "rogue", PRIEST = "priest",
+	SHAMAN = "shaman", MAGE = "mage", WARLOCK = "warlock", DRUID = "druid" }
+
+function Invites.Suggest(text, count)
+	count = count or 6
+	local typed = U.Fold(Invites.Clean(text))
+	local out, seen = {}, {}
+	local function Fits(name)
+		if typed == "" then return true end
+		local folded = U.Fold(name)
+		if folded:sub(1, #typed) == typed then return true end
+		for word in folded:gmatch("%S+") do
+			if word:sub(1, #typed) == typed then return true end
+		end
+		return false
+	end
+	local function Add(name, detail)
+		name = Invites.Clean(name)
+		local key = U.Fold(name)
+		if #out >= count or name == "" or seen[key] or Invites.InGuild(name) or not Fits(name) then return end
+		seen[key] = true
+		out[#out + 1] = { name = name, detail = detail or "" }
+	end
+	local target = Compat.TargetPlayer()
+	if target then Add(target, "your target") end
+	for _, record in ipairs(book:List()) do
+		if book:IsOpen(record) then Add(record.who, "asked by " .. U.FirstName(record.owner or "")) end
+	end
+	if ns.Recruits and ns.Recruits.List then
+		for _, sheet in ipairs(ns.Recruits.List()) do
+			local status = sheet.fields and sheet.fields.status
+			if status == "C" or status == "I" or status == "V" then Add(sheet.fields.name, status == "V" and "recruit, invited before" or "recruit") end
+		end
+	end
+	if ns.Prospects and ns.Prospects.List then
+		for _, entry in ipairs(ns.Prospects.List("all")) do
+			local parts = {}
+			if (entry.level or 0) > 0 then parts[#parts + 1] = "level " .. entry.level .. (CLASS_WORDS[entry.class] and (" " .. CLASS_WORDS[entry.class]) or "") end
+			if entry.zone and entry.zone ~= "" then parts[#parts + 1] = entry.zone end
+			Add(entry.name, #parts > 0 and table.concat(parts, ", ") or "found by /who")
+		end
+	end
+	if typed ~= "" then
+		for _, name in ipairs(Compat.InviteNames(Invites.Clean(text), count)) do Add(name, "online, known to the game") end
+	end
+	return out
 end
 
 function Invites.Get(id) return book:Get(id) end

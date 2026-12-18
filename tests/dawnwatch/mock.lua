@@ -118,7 +118,7 @@ local SCRIPTS = { OnEvent = 1, OnUpdate = 1, OnShow = 1, OnHide = 1, OnEnter = 1
 	OnDragStart = 1, OnDragStop = 1, OnSizeChanged = 1, OnHyperlinkEnter = 1, OnHyperlinkLeave = 1, OnHyperlinkClick = 1 }
 local SCRIPTS_BY_KIND = {
 	Button = { OnClick = 1, PreClick = 1, PostClick = 1 },
-	EditBox = { OnEnterPressed = 1, OnEscapePressed = 1, OnTextChanged = 1, OnEditFocusGained = 1, OnEditFocusLost = 1, OnTabPressed = 1 },
+	EditBox = { OnEnterPressed = 1, OnEscapePressed = 1, OnTextChanged = 1, OnEditFocusGained = 1, OnEditFocusLost = 1, OnTabPressed = 1, OnArrowPressed = 1 },
 	AnimationGroup = { OnLoop = 1, OnPlay = 1, OnFinished = 1, OnStop = 1, OnPause = 1 },
 	Alpha = { OnPlay = 1, OnFinished = 1, OnStop = 1, OnPause = 1 },
 	Translation = { OnPlay = 1, OnFinished = 1, OnStop = 1, OnPause = 1 },

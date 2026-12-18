@@ -264,10 +264,12 @@ scenario("guild info: officers set the message of the day by the game's /gmotd, 
 	check(not A:button("Set Message of the Day"):IsEnabled(), "an empty box sets nothing")
 	A:type("guildinfo-motd", "Raid Thursday at 8 | sign up on Discord")
 	A:click("Set Message of the Day")
-	local secure = A.ns.GameButton.Secure()
-	check(secure:GetAttribute("macrotext") == "/gmotd Raid Thursday at 8 sign up on Discord", "the game's button runs /gmotd with the text, cleaned",
-		tostring(secure:GetAttribute("macrotext")))
-	secure:Click()
+	-- 0.40.0 : no macro may run /gmotd : the window gives the line, the officer sends it in chat
+	check(A:box("game-line"):GetText() == "/gmotd Raid Thursday at 8 sign up on Discord" and not A.ns.GameButton.Secure():IsShown(),
+		"the window gives the /gmotd line with the text, cleaned, and no game button", A:box("game-line") and A:box("game-line"):GetText())
+	A:click("Copy the Line")
+	check(A:box("game-line"):HasFocus() and A:sees("Press Ctrl+C") and #A.macros == 0, "Copy the Line marks it for Ctrl+C; no macro is run")
+	A:typeInChat("/gmotd Raid Thursday at 8 sign up on Discord")
 	sim.advance(1)
 	check(B.motd == "Raid Thursday at 8 sign up on Discord", "the whole guild has the new message")
 	check(A:sees("Done: the game shows the new message."), "and the window says so when the game shows it")
@@ -829,26 +831,26 @@ scenario("paths 0.40.0: a click on a rank shows all of it; only the next rank on
 	check(A.ns.Paths.Asked({ rank = "Initiate", to = "Crimson Guard" }) == nil and A.ns.Paths.Asked({ rank = "Initiate", to = "guardsman" }) == "Guardsman",
 		"a request naming a rank past the next names nothing")
 
-	-- a branch the officers add before the game has the rank : Guardsman to Crimson Guard or Dawn Watch
+	-- a branch the officers add before the game has the rank : Guardsman to Crimson Guard or Vigil Keeper (an invented name)
 	local fields = { meanings = {}, steps = {} }
 	for _, pair in ipairs(A.ns.Paths.DEFAULT.meanings) do fields.meanings[#fields.meanings + 1] = { pair[1], pair[2] } end
 	for _, step in ipairs(A.ns.Paths.DEFAULT.steps) do fields.steps[#fields.steps + 1] = { step[1], step[2], step[3] } end
-	fields.meanings[#fields.meanings + 1] = { "Dawn Watch", "A Guardsman who keeps watch for the guild in the world." }
-	fields.steps[#fields.steps + 1] = { "Guardsman", "Dawn Watch", "I" }
-	check(A.ns.Paths.SaveRules(fields), "an officer adds Guardsman > Dawn Watch")
+	fields.meanings[#fields.meanings + 1] = { "Vigil Keeper", "An invented rank: one the game does not have yet." }
+	fields.steps[#fields.steps + 1] = { "Guardsman", "Vigil Keeper", "I" }
+	check(A.ns.Paths.SaveRules(fields), "an officer adds Guardsman > Vigil Keeper")
 	sim.advance(5)
-	check(#D.ns.Paths.StepsFrom("Guardsman") == 1 and D.ns.Paths.CanAsk(), "while the game has no Dawn Watch, Guardsman still leads to one rank")
+	check(#D.ns.Paths.StepsFrom("Guardsman") == 1 and D.ns.Paths.CanAsk(), "while the game has no Vigil Keeper, Guardsman still leads to one rank")
 	sim.rankNames = { [0] = "Highlord", [1] = "DawnBringer", [2] = "Crimson Marshal", [3] = "Inquisitor", [4] = "Dawn Rider",
-		[5] = "Crimson Templar", [6] = "Crimson Guard", [7] = "Dawn Watch", [8] = "Guardsman", [9] = "Initiate" }
+		[5] = "Crimson Templar", [6] = "Crimson Guard", [7] = "Vigil Keeper", [8] = "Guardsman", [9] = "Initiate" }
 	for _, client in ipairs({ A, B, C, D }) do client:fire("GUILD_RANKS_UPDATE") end
 	Ranks(sim, { [A] = 0, [B] = 9, [C] = 6, [D] = 8 })
 	can, reason = D.ns.Paths.CanAsk()
-	check(not can and reason:find("Guardsman leads to Crimson Guard or Dawn Watch", 1, true), "once the game has it, a Guardsman picks one", tostring(reason))
+	check(not can and reason:find("Guardsman leads to Crimson Guard or Vigil Keeper", 1, true), "once the game has it, a Guardsman picks one", tostring(reason))
 	D:slash("/dw paths")
-	ClickRank(sim, D, "Dawn Watch")
-	check(D:sees("One of your 2 next ranks") and D:button("Ask for Dawn Watch") and D:button("Ask for Dawn Watch"):IsEnabled(), "Dawn Watch is a next rank to ask for")
-	D:click("Ask for Dawn Watch")
+	ClickRank(sim, D, "Vigil Keeper")
+	check(D:sees("One of your 2 next ranks") and D:button("Ask for Vigil Keeper") and D:button("Ask for Vigil Keeper"):IsEnabled(), "Vigil Keeper is a next rank to ask for")
+	D:click("Ask for Vigil Keeper")
 	sim.advance(5)
-	check(A.ns.Paths.Asked(PromotionRequest(A, "Tolen Ash")) == "Dawn Watch", "and the officers see Dawn Watch asked for")
+	check(A.ns.Paths.Asked(PromotionRequest(A, "Tolen Ash")) == "Vigil Keeper", "and the officers see Vigil Keeper asked for")
 	check(#A.errors + #B.errors + #C.errors + #D.errors == 0, "no errors", table.concat(A.errors, " / ") .. table.concat(B.errors, " / ") .. table.concat(C.errors, " / ") .. table.concat(D.errors, " / "))
 end)

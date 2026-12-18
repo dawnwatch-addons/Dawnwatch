@@ -127,7 +127,8 @@ counted beside the name).
              Welcome buttons.
              Nearby: guildmates who share their location on your zone map.
              Activity: when guildmates are on, by day and hour. Classes & Roles: classes, levels,
-             roles. Invites: adding someone to the guild (Add Member, bottom right).
+             roles. Invites: adding someone to the guild (Add Member, bottom right; see ADD A
+             MEMBER below).
              Paths & Promotions: the guild's ranks; click one for what it means, who holds it, how
              it is reached and where it leads; how far along you are, and asking the officers for
              your next rank (see PATHS AND PROMOTIONS below).
@@ -408,11 +409,30 @@ PATHS AND PROMOTIONS (0.32.0)
      your own. A tick on the roster (and Ready, beside its filters) shows who meets a step.
 
 
+ADD A MEMBER (0.25.1; 0.40.0)
+
+  1. Add Member, bottom right of the window (or /dw invite [name]), opens the Add a Member window
+     with your target's name, a guildmate's request or a recruit's in it. As you type a name, the
+     players you may mean show under the box: guildmates' invite requests, the officers' recruits,
+     players /who found without a guild, and the game's own names (online players it knows who are
+     in no guild of yours). Up and Down (or Tab) mark one, Enter or a click takes it.
+  2. If your rank can invite: the game sends a guild invite only when you send /ginvite in chat
+     yourself. No addon may, and since 0.40.0 it is known that no macro may either (until then
+     Invite to Guild ran it as a macro, and the game said "A macro script has been blocked").
+     So the window gives the line, /ginvite and the name: type it in chat, or Copy the Line, press
+     Ctrl+C, then in chat Ctrl+V and Enter. When the game answers "You have invited ...", Dawnwatch
+     counts it as sent: a guildmate's request is answered, a recruit's record says Invited.
+  3. If your rank cannot invite: Ask Someone Who Can puts your request on the bell of everyone
+     whose rank can.
+
+
 GUILD INFO (0.32.0, officers)
 
   Officers, Guild Info changes what the game itself shows the whole guild:
-  * Message of the day: type it and click Set Message of the Day. A small window with the game's own
-    button runs /gmotd with your text when you click it; it says when the game shows the new one.
+  * Message of the day: type it and click Set Message of the Day. A small window gives the line
+    /gmotd with your text: Copy the Line, Ctrl+C, then paste it in chat with Ctrl+V and press Enter
+    (the game takes /gmotd only from you, not from an addon or a macro: 0.40.0). It says when the
+    game shows the new one.
   * Guild information: the game lets no addon change it, and has no slash command for it. Dawnwatch
     shows it and keeps a draft: Start From Current, edit, Copy (then Ctrl+C), and Open the Game's
     Guild Window: there, Info, Edit, paste over the text and Accept.
