@@ -6,8 +6,9 @@
 --     rank 0 or 1) and the member's rank is more than one below the promoter's, half a second later their rank goes
 --     up one and every guild client's roster says so. client.promoteSilent : the game does nothing. client.promoted
 --     lists the names.
---   /gmotd text : a moment later every guild client's message of the day is the text, and GUILD_MOTD fires
---     (client.canMotd, default as above).
+--   /gmotd text, sent by the player in chat (client:typeInChat, mock_invites.lua ; 0.40.0 : no macro may run it) : a
+--     moment later every guild client's message of the day is the text, and GUILD_MOTD fires (client.canMotd,
+--     default as above).
 --   GetGuildInfoText : sim.guildInfo. Guild news : sim.news = { { whoText, whatText, newsType, isSticky, day,
 --     month }, ... } ; GuildNewsSetSticky changes isSticky (only for whoever may set the message of the day).
 --   C_GuildInfo.Promote, SetMOTD, SetInfoText, SetNote, SetGuildRankOrder, GuildPromote, GuildSetMOTD : refused to
@@ -55,7 +56,12 @@ sim.macroActs[#sim.macroActs + 1] = function(client, macro)
 		end)
 		return
 	end
-	local text = macro:match("^/gmotd ?(.*)$")
+end
+
+-- /gmotd, sent by the player in chat (0.40.0 : no macro may run it, mock_invites.lua)
+sim.chatActs = sim.chatActs or {}
+sim.chatActs[#sim.chatActs + 1] = function(client, line)
+	local text = line:match("^/gmotd ?(.*)$")
 	if text then
 		local may = client.canMotd
 		if may == nil then may = Leading(client) end

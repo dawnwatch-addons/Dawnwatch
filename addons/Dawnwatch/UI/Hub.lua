@@ -17,7 +17,8 @@ local C = Kit.C
 local Hub = ns.Part("Hub")
 
 local WINDOW = "DawnwatchHub"
--- the sidebar : 160 since 0.28.0 (138 before), for "Raids & Events" and the count of what waits beside it
+-- the sidebar : 160 since 0.28.0 (138 before), for "Raids & Events" (Events & Loot since 0.40.0) and the count of what
+-- waits beside it
 local SIDEBAR, HEADER, STRIP, FOOTER = 160, 110, 30, 22
 local GROUP_HEIGHT = 16  -- a group's name in the sidebar
 -- what lies right of the guild's name on the band : Go To, Find, Rally for Backup, and the gaps between them
@@ -55,12 +56,14 @@ local SECTIONS = {
 		about = "Who makes what, your crafting plan, requests to crafters, and what the guild can make." },
 	{ key = "bank", group = "guild", title = "Bank", icon = "INV_Misc_Bag_10",
 		about = "The guild bank: what it holds, tab by tab and slot by slot, and asking the officers and bankers for something from it." },
-	{ key = "raids", group = "guild", title = "Raids & Events", icon = "INV_Misc_Head_Dragon_01",
+	-- "Events & Loot" since 0.40.0 (the user : "rename the raids and events tab to just the Events and Loot") ; its /dw
+	-- word stays raids
+	{ key = "raids", group = "guild", title = "Events & Loot", was = "Raids & Events", icon = "INV_Misc_Head_Dragon_01",
 		about = "Guild events to sign up for, and who got what in the guild's raids (from Gargul)." },
 	{ key = "officers", group = "leading", title = "Officers", icon = "INV_Crown_01",
 		about = "For officers: who counts as one, the guild's profile and notices to the guild, and everyone's Dawnwatch version." },
 	{ key = "recruiting", group = "leading", title = "Recruiting", icon = "INV_Misc_GroupNeedMore",
-		about = "For officers: the guild's ads in General, Trade and other channels, players without a guild found with /who, recruit records and interviews." },
+		about = "The guild's ads in General, Trade and other channels, for officers and the ranks that may invite; for officers also players without a guild found with /who, recruit records and interviews." },
 	{ key = "settings", title = "Settings", foot = true, icon = "INV_Misc_Wrench_01",
 		about = "Every switch: what you share, what you are told, the window's look, chat lines, notices and sounds." },
 }
@@ -103,7 +106,7 @@ local ABOUT = {
 	camps = "Campfires and camps on the guild's map.",
 	raidplanner = "Officers can build private 10-, 20- and 40-player raid lineups with reserves.",
 	officers = "Who counts as an officer, the guild's profile, and notices to the guild.",
-	posting = "The guild's ads: post one in General, Trade or any channel you are in with a click; the whispers to potential and new members.",
+	posting = "The guild's ads: post one in General, Trade or any channel you are in with a click (officers and the ranks that may invite); officers write them and the whispers to potential and new members.",
 	prospects = "Players without a guild that /who showed, zone by zone: whisper them, or give them a recruit record.",
 	recruits = "A record for each recruit: notes, trial and check-ins.",
 	interview = "The guild's interview questions, ready to whisper.",
@@ -247,7 +250,8 @@ function Hub.Find(text, limit)
 				for word, target in pairs(alias) do
 					if target == def.key then other = other .. word .. " " end
 				end
-				local place, about = Spaced(section.title), Spaced(Hub.About(def.key))
+				-- a section's old name too (0.40.0 : Raids & Events, now Events & Loot)
+				local place, about = Spaced(section.title .. " " .. (section.was or "")), Spaced(Hub.About(def.key))
 				local score = 0
 				for _, word in ipairs(words) do
 					local at = " " .. word

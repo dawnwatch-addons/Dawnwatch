@@ -837,6 +837,44 @@ function Compat.CanInvite()
 	return nil
 end
 
+-- The game's own names for a guild invite (0.40.0) : online players it knows of who are in no guild of the
+-- player's, as its own Add Member box suggests them (C_AutoComplete.GetAutoCompleteResults with the flags of
+-- AUTOCOMPLETE_LIST.GUILD_INVITE : Blizzard_AutoComplete\AutoComplete.lua:39-42, 97 ; the box,
+-- Blizzard_StaticPopup_Game\Mainline\GameDialogDefs.lua:936-943). Those starting with `text` ; at most `count` ;
+-- {} when the game will not say. Reading names is open to addon code ; only inviting is not.
+function Compat.InviteNames(text, count)
+	text = tostring(text or "")
+	local api = type(C_AutoComplete) == "table" and C_AutoComplete.GetAutoCompleteResults or nil
+	if type(api) ~= "function" or text == "" then return {} end
+	local include, exclude
+	local list = type(AUTOCOMPLETE_LIST) == "table" and AUTOCOMPLETE_LIST.GUILD_INVITE or nil
+	if type(list) == "table" then include, exclude = list.include, list.exclude end
+	if type(include) ~= "number" or type(exclude) ~= "number" then
+		local flags = type(Enum) == "table" and Enum.AutoCompleteEntryFlag or nil
+		if type(flags) ~= "table" or type(flags.Online) ~= "number" or type(bit) ~= "table" then return {} end
+		include, exclude = flags.Online, bit.bor(flags.InGuild or 0, flags.Bnet or 0)
+	end
+	local results = Compat.Plain(Try(api, text, count or 6, #text, true, include, exclude))
+	local out = {}
+	if type(results) ~= "table" then return out end
+	for _, result in ipairs(results) do
+		local name = type(result) == "table" and Compat.Plain(result.name) or nil
+		local bnet = type(result) == "table" and Compat.Plain(result.bnetID) or nil
+		if type(name) == "string" and name ~= "" and (bnet == nil or bnet == 0) then out[#out + 1] = name end
+	end
+	return out
+end
+
+-- The game's line when a guild invite was sent : ERR_GUILD_INVITE_S ("You have invited %s to join your guild."),
+-- as a pattern whose capture is the name ; nil when the client has no such line.
+function Compat.InvitedPattern()
+	local line = type(ERR_GUILD_INVITE_S) == "string" and ERR_GUILD_INVITE_S or nil
+	if not line or not line:find("%s", 1, true) then return nil end
+	local before, after = line:match("^(.-)%%s(.*)$")
+	local function Escape(text) return (text:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")) end
+	return "^" .. Escape(before) .. "(.-)" .. Escape(after) .. "$"
+end
+
 -- The guild's message of the day, or nil when there is none or the game hides it.
 function Compat.GuildMOTD()
 	if type(GetGuildRosterMOTD) ~= "function" then return nil end

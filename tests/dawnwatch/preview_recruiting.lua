@@ -33,6 +33,12 @@ A:type("ad-text", "{guild} raids on Tuesdays and Thursdays from 8 pm. Tanks and 
 sim.advance(1)
 shot("recruiting-post-edit", A, "DawnwatchHub")
 
+-- Post (0.40.0) : a member whose rank may invite : the officers' ads to post, nothing to change them with
+C:slash("/dw post")
+sim.advance(1)
+shot("recruiting-post-member", C, "DawnwatchHub")
+C.ns.Hub.Close()
+
 -- Prospects : two zones scanned
 sim.whoWorld = {
 	{ name = "Ayla Brightwood", guild = "", level = 24, class = "PRIEST", zone = "Stranglethorn Vale" },

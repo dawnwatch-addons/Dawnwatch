@@ -1,4 +1,4 @@
-DAWNWATCH 0.39.3 (beta)
+DAWNWATCH 0.40.0 (beta)
 A guild hub for World of Warcraft: Forever (interface 16001)
 Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 
@@ -7,7 +7,7 @@ INSTALL
 
 1. Close the game first. A version with new files needs the game started again: /reload is not
    enough. (0.39.0 has new files and 0.39.1 a new picture: start the game again after unzipping;
-   from 0.39.1 a /reload is enough for 0.39.2 and 0.39.3.)
+   from 0.39.1 a /reload is enough for 0.39.2, 0.39.3 and 0.40.0.)
 2. Unzip so that these two folders are:
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch_Data
@@ -127,9 +127,11 @@ counted beside the name).
              Welcome buttons.
              Nearby: guildmates who share their location on your zone map.
              Activity: when guildmates are on, by day and hour. Classes & Roles: classes, levels,
-             roles. Invites: adding someone to the guild (Add Member, bottom right).
-             Paths & Promotions: the guild's ranks, what each means and what the next asks, how far
-             along you are, and Notify an Officer (see PATHS AND PROMOTIONS below).
+             roles. Invites: adding someone to the guild (Add Member, bottom right; see ADD A
+             MEMBER below).
+             Paths & Promotions: the guild's ranks; click one for what it means, who holds it, how
+             it is reached and where it leads; how far along you are, and asking the officers for
+             your next rank (see PATHS AND PROMOTIONS below).
   Board      short guild posts, with the officers' notices first. Polls: a question, up to four
              answers, one vote each. Help Wanted: who would like help with what, the helpers,
              and the guild's gaps.
@@ -158,21 +160,24 @@ counted beside the name).
              shift-click links it in chat. Item List: the same in one list (/dw stock).
              Bank Requests: officers, and a guild rank named Banker, answer; you mark it received.
              With KinFolk, its bank requests show here too (answered in KinFolk).
-  Raids & Events
+  Events & Loot (was Raids & Events until 0.40.0; /dw raids still opens it)
              Events: guild events with sign-up: Going, Maybe, Not Going, and your role.
              My Loot: what you looted and won in dungeons and raids, and every roll you made.
              Guild Loot (was Loot History): what guildmates got there, and Gargul's raid awards
              (see LOOT WITHOUT GARGUL and LOOT HISTORY below).
- LEADING     (officers only: a member does not see it)
+ LEADING     (officers only, and Recruiting's Post for the ranks that may invite: other members
+             do not see it)
   Officers   (officers only) who counts as an officer, the guild's profile, notices to the guild;
              Versions (developer mode). Promotions: members' requests and who meets a step, each
              member's record, your word on them, Promote and Say No. Guild History: who joined,
              who invited them, rank changes and departures. Paths Setup: what each rank means.
              Guild Info (also for any rank the game lets set the message of the day): the message
              of the day, the guild information, the game's guild news.
-  Recruiting (officers only) Post: the guild's ads, posted in a channel with a click. Prospects:
-             players without a guild found with /who. Recruits: a record for each recruit, trial
-             check-ins, notes. Interview: the questions.
+  Recruiting Post: the guild's ads, posted in a channel with a click (officers, and since 0.40.0
+             every member whose rank may invite to the guild: they post the officers' ads as they
+             are; only officers write, change, move and remove them). For officers only:
+             Prospects: players without a guild found with /who. Recruits: a record for each
+             recruit, trial check-ins, notes. Interview: the questions.
   Settings   every switch: General, Look, Chat Box, Notices, Automatic (what Dawnwatch does without
              being asked), Sounds.
 
@@ -182,11 +187,11 @@ plans raids on Discord; Dawnwatch keeps the loot history.
 
 Moved or renamed in 0.28.0 (every /dw word is as it was): Gear, Gear Guide and Attunements (were
 under Raids), Wishlist (Loot), Achievements and My Profile (Guild) are under Character. Events
-and Loot History (was History) are under Raids & Events. Activity and Classes & Roles (was
-Makeup) are under Members, Help Wanted (was Needs) under Board. Camps, Enemy Watch (was Enemies,
-in Settings) and Places are under Rally, whose first page is Calls (was Muster). Versions is under
-Officers. The two Requests pages are Crafting Requests and Bank Requests; the first page of
-Settings is General.
+and Loot History (was History) are under Raids & Events (called Events & Loot since 0.40.0).
+Activity and Classes & Roles (was Makeup) are under Members, Help Wanted (was Needs) under Board.
+Camps, Enemy Watch (was Enemies, in Settings) and Places are under Rally, whose first page is
+Calls (was Muster). Versions is under Officers. The two Requests pages are Crafting Requests and
+Bank Requests; the first page of Settings is General.
 
 
 THE PLAN AND THE FARM LIST
@@ -219,7 +224,7 @@ CLASS STYLES, CRIMSON HALL, UNIFORMS, FORMING NOW AND THE RAID PLANNER (0.39.0, 
   3. Character, Uniforms (/dw uniforms): five Crimson Dawn uniforms, one for each kind of armour
      and the Theramore Harbor Marshal, with where each piece comes from and a link to the look
      in a dressing room on the web (copy it into your browser).
-  4. Raids & Events, Forming Now (/dw forming): post a group for questing, a dungeon, world PvP or
+  4. Events & Loot, Forming Now (/dw forming): post a group for questing, a dungeon, world PvP or
      RP, with where, the role you need and the open spots. Guildmates ask to join, and you
      invite them through the game. A post ends after 30 minutes. Guild groups listed in the
      game's Group Finder show here too once you have browsed it there: Dawnwatch only reads what
@@ -266,10 +271,10 @@ LOOT WITHOUT GARGUL: MY LOOT AND GUILD LOOT (0.37.0)
   1. Nothing to set up: Dawnwatch reads the game's own loot lines in a dungeon or a raid (who got
      what, every Need, Greed, Disenchant and Pass with its roll, who won, everyone passed) and the
      boss that died just before. Gargul is not needed.
-  2. Raids & Events, My Loot (/dw myloot): what this character looted or won there, and every roll
+  2. Events & Loot, My Loot (/dw myloot): what this character looted or won there, and every roll
      you made, won or lost, with who won and everyone's rolls. By run, every roll, or everything;
      uncommon and better, rare and better, or epics; a search. Kept on this character for a year.
-  3. Raids & Events, Guild Loot (/dw loot): the rare and better items guildmates got in dungeons
+  3. Events & Loot, Guild Loot (/dw loot): the rare and better items guildmates got in dungeons
      and raids, how (Need 97, looted, from the loot master), where and from which boss, with what
      Gargul awarded. By run, or by member and item; raids, dungeons or both. Each member's
      Dawnwatch sends their own; one who saw a guildmate without Dawnwatch get something sends it.
@@ -287,7 +292,7 @@ LOOT HISTORY (0.31.0, with Gargul)
      the awards down instead (the first of them, after a short wait).
   4. An award Gargul edits (another winner, off spec) or takes back changes here too. An officer
      can take a wrong one out: right-click it, Take Out of the Record.
-  5. Raids & Events, Guild Loot: by run (each run's items and how many got something), or by
+  5. Events & Loot, Guild Loot: by run (each run's items and how many got something), or by
      member and item, with a search. Ninety days are kept. Right-click an item to put it on your
      wishlist. Awards Gargul made before Dawnwatch listened (in Gargul's own saved history) are
      taken in a minute after logging in.
@@ -371,8 +376,11 @@ GEAR GUIDE WITH THE RAIDS (0.33.0)
 PATHS AND PROMOTIONS (0.32.0)
 
   1. Members, Paths & Promotions lists the guild's ranks from the lowest up, with what each means and
-     how many hold it (point at one for where it leads). Beside it, your own path: your rank, the
-     next one, and what it asks, each with the game's tick, cross or waiting mark and why.
+     how many hold it; your own rank says (you), the next ones (next). Click a rank for all of it on
+     the right (0.40.0): what it means, who holds it, how it is reached, where it leads, and where it
+     stands for you. It opens on your own rank: your path, the next rank and what it asks, each with
+     the game's tick, cross or waiting mark and why. A next rank shows what it asks of you; one
+     further up, your way there; officers also see who asked for it and who meets what it asks.
   2. Crimson Dawn's standard paths, until the officers change them:
        Initiate > Guardsman             two weeks in the guild
        Guardsman > Crimson Guard        runs Dawnwatch, and helpful in an officer's word
@@ -383,8 +391,12 @@ PATHS AND PROMOTIONS (0.32.0)
   3. Two weeks count from the first time your computer saw the member online at their rank, or from
      an earlier day an officer recognised. "Runs Dawnwatch" means heard from in the last two weeks;
      an officer can confirm it by hand. PvP as the main interest counts when shared on My Profile.
-  4. When you think you are ready, Notify an Officer (with a word if you like): one request at a
-     time, for two weeks. Officers see it on their bell and their Promotions page.
+  4. When you think you are ready, ask for your next rank (with a word if you like): Ask for
+     Guardsman, say. Only the next rank on your path can be asked for, never one past it (0.40.0).
+     Where your rank leads to two (Crimson Guard to Crimson Templar or Dawn Rider, or any branch the
+     officers write on Paths Setup), click the one you want, then ask for it. One request at a time,
+     for two weeks. Officers see it, with the rank asked for, on their bell and their Promotions page,
+     where Promote names that rank.
   5. Officers, Promotions: requests first, then members who meet a step, then everyone else on a
      path. Pick one for their path; Yes or Not Yet for helpful and raid ready, Dawnwatch: Confirm,
      and Days In the Guild for an earlier start. These words are shared with the guild's Dawnwatch.
@@ -397,11 +409,30 @@ PATHS AND PROMOTIONS (0.32.0)
      your own. A tick on the roster (and Ready, beside its filters) shows who meets a step.
 
 
+ADD A MEMBER (0.25.1; 0.40.0)
+
+  1. Add Member, bottom right of the window (or /dw invite [name]), opens the Add a Member window
+     with your target's name, a guildmate's request or a recruit's in it. As you type a name, the
+     players you may mean show under the box: guildmates' invite requests, the officers' recruits,
+     players /who found without a guild, and the game's own names (online players it knows who are
+     in no guild of yours). Up and Down (or Tab) mark one, Enter or a click takes it.
+  2. If your rank can invite: the game sends a guild invite only when you send /ginvite in chat
+     yourself. No addon may, and since 0.40.0 it is known that no macro may either (until then
+     Invite to Guild ran it as a macro, and the game said "A macro script has been blocked").
+     So the window gives the line, /ginvite and the name: type it in chat, or Copy the Line, press
+     Ctrl+C, then in chat Ctrl+V and Enter. When the game answers "You have invited ...", Dawnwatch
+     counts it as sent: a guildmate's request is answered, a recruit's record says Invited.
+  3. If your rank cannot invite: Ask Someone Who Can puts your request on the bell of everyone
+     whose rank can.
+
+
 GUILD INFO (0.32.0, officers)
 
   Officers, Guild Info changes what the game itself shows the whole guild:
-  * Message of the day: type it and click Set Message of the Day. A small window with the game's own
-    button runs /gmotd with your text when you click it; it says when the game shows the new one.
+  * Message of the day: type it and click Set Message of the Day. A small window gives the line
+    /gmotd with your text: Copy the Line, Ctrl+C, then paste it in chat with Ctrl+V and press Enter
+    (the game takes /gmotd only from you, not from an addon or a macro: 0.40.0). It says when the
+    game shows the new one.
   * Guild information: the game lets no addon change it, and has no slash command for it. Dawnwatch
     shows it and keeps a draft: Start From Current, edit, Copy (then Ctrl+C), and Open the Game's
     Guild Window: there, Info, Edit, paste over the text and Accept.
@@ -441,7 +472,10 @@ FOR OFFICERS
   gets it from them, and from anyone holding it when they log in. /dw diag says how much you hold.
   Recruiting: write the guild's ads once on Post (every officer has them; {guild} is the guild's
   name) and click Post beside General, Trade, LookingForGroup or any channel you are in: the ad is
-  said as your line. Officers see where the guild last posted, and a second post in the same
+  said as your line. Since 0.40.0 every member whose rank may invite to the guild has Post too:
+  they choose one of the officers' ads and post it as it is; writing, changing, moving and removing
+  ads, and the two whispers, stay the officers'. Everyone who posts sees where the guild last
+  posted, and a second post in the same
   channel within 15 minutes takes a second click. Choose an ad or one of the two whispers on the
   list and change it in the big box below: Enter or Save keeps it for every officer, Undo drops
   what you typed. A text marked * has changes not saved yet; they wait while you edit another.
@@ -519,7 +553,7 @@ COMMANDS
   /dw uniforms | forming (groups, lfg)   guild uniforms, groups forming now
   /dw bankledger (ledger)  the Vault Ledger (officers and bankers); /dw raidplanner (officers)
   /dw guildinfo | motd the message of the day, the guild information and news (officers)
-  /dw post | prospects | recruits | interview   recruiting (officers)
+  /dw post | prospects | recruits | interview   recruiting (officers; post also for ranks that may invite)
   /dw guide [raid|pre|sets|loadouts]  the Gear Guide
   /dw keys             which keys open Dawnwatch and the guild window
   /dw christmas        the Christmas look on or off; /dw christmas snow or sleigh: the falling snow

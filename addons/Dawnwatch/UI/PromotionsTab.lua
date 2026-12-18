@@ -80,7 +80,9 @@ local function Fill(row, item)
 	row.mark:SetShown(item.ready ~= nil)
 	if item.ready then Kit.Mark(row.mark, "yes") end
 	-- 0.36.0 : how long in the guild, and who brought them in
-	local parts = { (member and member.rank or "") .. (item.ready and ("  >  " .. item.ready) or "") }
+	-- 0.40.0 : the rank they asked for, before the one they meet
+	local toward = item.to or item.ready
+	local parts = { (member and member.rank or "") .. (toward and ("  >  " .. toward) or "") }
 	local since, how = ns.Paths.Since(item.name)
 	if since and how ~= "seen" then
 		parts[#parts + 1] = Days(since) .. (Days(since) == 1 and " day" or " days")
@@ -94,60 +96,42 @@ end
 
 ------------------------------------------------------------------------------------------------------------
 -- The record (0.36.0) : everything known of the member that helps the officers decide, as lines in a list that scrolls
+-- (Kit.Record since 0.40.0)
 
-local function RecordRow(row)
-	row.icon = row:CreateTexture(nil, "ARTWORK")
-	row.icon:SetSize(13, 13)
-	row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
-	row.text = Kit.Text(row, 11, "text")
-	row.text:SetPoint("LEFT", row, "LEFT", 4, 0)
-	row.text:SetPoint("RIGHT", row, "RIGHT", -16, 0)
-	row.text:SetWordWrap(false)
+-- The rank a member's open request asks for (0.40.0), or nil.
+local function AskedFor(name)
+	local request = ns.Paths.RequestOf(name)
+	return request and ns.Paths.Asked(request) or nil
 end
 
-local function RecordFill(row, item)
-	row.text:ClearAllPoints()
-	row.icon:SetShown(item.mark ~= nil)
-	if item.mark then Kit.Mark(row.icon, item.mark) end
-	row.text:SetPoint("LEFT", row, "LEFT", item.mark and 22 or (item.pad or 4), 0)
-	row.text:SetPoint("RIGHT", row, "RIGHT", -16, 0)
-	row.text:SetText(item.text)
-	Kit.Colour(row.text, item.colour or "text")
-end
-
--- A long line in pieces that fit the record's width (about six pixels a letter at this size).
-local function Wrap(text, letters)
-	local lines, line = {}, ""
-	for piece in text:gmatch("%S+") do
-		if line ~= "" and #line + 1 + #piece > letters then
-			lines[#lines + 1] = line
-			line = piece
-		else
-			line = line == "" and piece or (line .. " " .. piece)
+-- What Promote would promote a member to : the rank they asked for (0.40.0), a step begun, or the first step they
+-- meet (or that asks nothing : the officers' choice).
+local function Target(name)
+	local going = ns.Paths.Promoting(name)
+	if going and going.state ~= "promoted" then return going.to end
+	local progress = ns.Paths.Progress(name)
+	local asked = AskedFor(name)
+	if asked then
+		for _, step in ipairs(progress and progress.steps or {}) do
+			if U.Fold(step.to) == U.Fold(asked) then return step.to end
 		end
 	end
-	if line ~= "" then lines[#lines + 1] = line end
-	return lines
+	for _, step in ipairs(progress and progress.steps or {}) do
+		if step.ready or step.needs == "" then return step.to end
+	end
+	return going and going.to or nil
 end
 
 local function RecordItems(name, member)
-	local items = {}
-	local wide = record and Kit.Size(record) or 0
-	local letters = math.max(40, math.floor(((wide > 0 and wide or 470) - 30) / 6))
-	local function Head(text, colour)
-		items[#items + 1] = { text = text, colour = colour or "gold", still = true }
-	end
-	local function Line(text, colour, mark)
-		for index, piece in ipairs(Wrap(text, letters - (mark and 3 or 0))) do
-			items[#items + 1] = { text = piece, colour = colour, mark = index == 1 and mark or nil, pad = index > 1 and (mark and 22 or 14) or nil, still = true }
-		end
-	end
+	local items, Head, Line = Kit.RecordWriter(record)
 	local now = ns.Now()
 
-	-- the path : what the next rank asks, and what is met
+	-- the path : what the next rank asks, and what is met ; the rank they asked for marked (0.40.0)
 	local progress = ns.Paths.Progress(name)
+	local asked = AskedFor(name)
 	for _, step in ipairs(progress and progress.steps or {}) do
-		Head(string.upper("To " .. step.to) .. (step.ready and "   - everything met" or (step.needs == "" and "   - the officers' choice" or "")), step.ready and "good" or "gold")
+		local mine = asked and U.Fold(step.to) == U.Fold(asked)
+		Head(string.upper("To " .. step.to) .. (mine and "   - asked for" or "") .. (step.ready and "   - everything met" or (step.needs == "" and "   - the officers' choice" or "")), step.ready and "good" or "gold")
 		for _, check in ipairs(step.checks) do
 			Line(ns.Paths.CRITERIA[check.letter].name .. ": " .. check.text, "text", check.state)
 		end
@@ -308,7 +292,7 @@ local function Draw()
 		.. (member.online and "Online now. " or "") .. (ns.Roster.HasDawnwatch(name) and "Runs Dawnwatch." or "Not heard from Dawnwatch lately."))
 	local request = ns.Paths.RequestOf(name)
 	if request then
-		asked:SetText("Asked for a review " .. U.Ago(ns.Now() - request.created) .. " ago, as " .. request.rank
+		asked:SetText("Asked for " .. (ns.Paths.Asked(request) or "a review") .. " " .. U.Ago(ns.Now() - request.created) .. " ago, as " .. request.rank
 			.. (request.note ~= "" and (": \"" .. request.note .. "\"") or "."))
 		Kit.Colour(asked, "gold")
 	else
@@ -322,11 +306,6 @@ local function Draw()
 	if record.dwFor ~= name then record.offset, record.dwFor = 0, name end
 	record:SetItems(lines, "")
 
-	local progress = ns.Paths.Progress(name)
-	local ready
-	for _, step in ipairs(progress and progress.steps or {}) do
-		if not ready and (step.ready or step.needs == "") then ready = step end
-	end
 	local facts = ns.Paths.FactsOf(name)
 	local function Said(letter, yes)
 		local fact = facts[letter]
@@ -339,7 +318,7 @@ local function Draw()
 	judge.confirm:SetOn(not ns.Roster.HasDawnwatch(name) and not Said("I", true))
 
 	local going = ns.Paths.Promoting(name)
-	local target = ready and ready.to or (going and going.to)
+	local target = Target(name)
 	if target then
 		local can, why, clicks = ns.Paths.CanPromote(name, target)
 		promote:SetLabel("Promote to " .. target)
@@ -370,12 +349,7 @@ end
 local function OpenPromote()
 	local name = Picked()
 	if not name then return end
-	local progress = ns.Paths.Progress(name)
-	local going = ns.Paths.Promoting(name)
-	local target = going and going.to
-	for _, step in ipairs(progress and progress.steps or {}) do
-		if not target and (step.ready or step.needs == "") then target = step.to end
-	end
+	local target = Target(name)
 	if not target then return ns.Print(name .. " meets no step yet.") end
 	ns.GameButton.Open({
 		title = "Promote " .. name,
@@ -459,7 +433,7 @@ local function BuildPromotions(frame)
 		.. "Importing again replaces it. Officers only.")
 
 	-- the record, between the top lines and the officers' word
-	record = Kit.List(right, inner, height - 84 - 152, 16, RecordRow, RecordFill)
+	record = Kit.Record(right, inner, height - 84 - 152)
 	Kit.Stretch(record, right, 8, 84, 8, 152)
 
 	-- the officers' word, from the bottom up

@@ -5,8 +5,15 @@
 --   SecureActionButtonTemplate : attributes kept ; a click runs the action the attributes name on the press or the
 --   release as the game would (useOnKeyDown, else the "cast on key down" setting, on unless client.keyUp), for the
 --   clicks the button was registered for ; which attribute counts is picked by the keys held and the mouse button,
---   as the game picks it (0.35.0 : shift-type1, type2, then type...) ; a macro's /ginvite is the game's own code and invites : client.invited
---   lists who the game was asked to invite. PreClick and PostClick run round it.
+--   as the game picks it (0.35.0 : shift-type1, type2, then type...). PreClick and PostClick run round it.
+--   A macro runs only the game's secure slash commands (0.40.0) : /ginvite and /gmotd in a macro are refused, as the
+--   user saw the game refuse /ginvite ("A macro script has been blocked from an action only available to the Blizzard
+--   UI") : an error, which fails the scenario.
+--   client:typeInChat(line) : the player sends a line in the game's chat box themselves. "/ginvite <name>" invites :
+--   client.invited lists who the game was asked to invite, and a moment later the game says ERR_GUILD_INVITE_S
+--   ("You have invited <name> to join your guild.") in a system line. Others : sim.chatActs (mock_paths.lua : /gmotd).
+--   C_AutoComplete.GetAutoCompleteResults : the names of client.knownNames (online players the game knows) that
+--   start with what is typed, each { name, priority, bnetID = 0 }.
 --   CanGuildInvite : client.canInvite (true unless a scenario sets it false).
 --   A secure button, and every frame that holds it, refuses to be shown, hidden, moved or changed by addon code in a
 --   fight (client.combat), as the game does ("ADDON_ACTION_BLOCKED") : an error, which fails the scenario.
@@ -63,9 +70,12 @@ sim.templates.SecureActionButtonTemplate = function(widget, client, env)
 		local macro = Modified("macrotext", button)
 		if Modified("type", button) == "macro" and type(macro) == "string" then
 			client.macros[#client.macros + 1] = macro
-			local who = macro:match("^/ginvite (.+)$")
-			if who then client.invited[#client.invited + 1] = who end
-			-- the game's other guild slash commands (0.32.0 : /gpromote, /gmotd) : mock_paths.lua
+			local command = macro:match("^(/%a+)")
+			if command == "/ginvite" or command == "/gmotd" then
+				client.errors[#client.errors + 1] = "MACRO_ACTION_FORBIDDEN: a macro ran " .. command .. ", which is not one of the game's secure slash commands"
+				return
+			end
+			-- the game's secure guild slash command (0.32.0 : /gpromote) : mock_paths.lua
 			for _, act in ipairs(sim.macroActs or {}) do act(client, macro) end
 		end
 	end)
@@ -100,4 +110,26 @@ sim.extend(function(client, env)
 	env.C_GuildInfo.Invite = Refused("C_GuildInfo.Invite")
 	env.GuildInvite = Refused("GuildInvite")
 	env.CanGuildInvite = function() return client.canInvite ~= false end
+	env.ERR_GUILD_INVITE_S = "You have invited %s to join your guild."
+	-- the game's flags for its own Add Member box (Blizzard_AutoComplete\AutoComplete.lua:39-42, 97 ; the numbers are the mock's)
+	env.AUTOCOMPLETE_LIST = { GUILD_INVITE = { include = 0x1, exclude = 0x6 } }
+	env.C_AutoComplete = { GetAutoCompleteResults = function(text, count, cursor, full, include, exclude)
+		assert(type(text) == "string" and type(count) == "number" and type(cursor) == "number" and type(include) == "number" and type(exclude) == "number",
+			"GetAutoCompleteResults: name, numResults, cursorPosition, allowFullMatch, includeFlags, excludeFlags")
+		local out, wanted = {}, text:lower()
+		for _, name in ipairs(client.knownNames or {}) do
+			if #out < count and name:lower():sub(1, #wanted) == wanted then out[#out + 1] = { name = name, priority = 1, bnetID = 0 } end
+		end
+		return out
+	end }
+	-- the player sends a line in chat themselves : the game's own code runs it
+	client.typeInChat = function(self, text)
+		local who = text:match("^/ginvite (.+)$")
+		if who then
+			self.invited[#self.invited + 1] = who
+			sim.after(0.3, function() self:fire("CHAT_MSG_SYSTEM", env.ERR_GUILD_INVITE_S:format(who)) end)
+			return
+		end
+		for _, act in ipairs(sim.chatActs or {}) do act(self, text) end
+	end
 end)

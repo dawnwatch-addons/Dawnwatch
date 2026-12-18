@@ -824,6 +824,128 @@ function Kit.Edit(parent, width, height, tag, hint, letters)
 	return box
 end
 
+-- Names to pick under a box (0.40.0, the Add a Member window's name). While the box has the keyboard, up to `rows`
+-- of what source(text) gives ({ name =, detail = }, best first) show in a panel under it, over whatever lies there.
+-- Up and Down, or Tab and Shift+Tab, mark one ; Enter or a click takes it : the box gets the name, then
+-- pick(name, entry) is called. Escape, Enter with none marked, or the box hidden, hides the panel ; Enter with none
+-- marked is still the box's own. Like the game's own suggestions (Blizzard_AutoComplete\AutoComplete.lua:346-365).
+-- The box gains box.dwSuggest = { Refresh(), Hide(), Shown() }.
+function Kit.Suggest(box, source, pick, rows)
+	rows = rows or 6
+	local ROW = 20
+	local width = math.max(160, (Kit.Size(box)))
+	local panel = Kit.Panel(UIParent, C.bg, C.gold)
+	panel:SetFrameStrata("FULLSCREEN_DIALOG")
+	panel:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -2)
+	panel:EnableMouse(true)
+	panel:Hide()
+	panel.rows = {}
+	local shown, marked, picking = {}, 0, false
+	local function Mark(index)
+		marked = index
+		for at, row in ipairs(panel.rows) do row:SetStyle(at == marked and "crimson" or "plain") end
+	end
+	local function Take(index)
+		local entry = shown[index]
+		panel:Hide()
+		if not entry then return end
+		picking = true
+		box:SetText(entry.name)
+		picking = false
+		box:SetCursorPosition(#entry.name)
+		if pick then ns.Safely(pick, entry.name, entry) end
+	end
+	local function Fill()
+		shown = {}
+		if not box:IsVisible() or not box:HasFocus() then return panel:Hide() end
+		local ok, list = pcall(source, box:GetText() or "")
+		if ok and type(list) == "table" then
+			for _, entry in ipairs(list) do
+				if #shown >= rows then break end
+				if type(entry) == "table" and type(entry.name) == "string" and entry.name ~= "" then shown[#shown + 1] = entry end
+			end
+		end
+		if #shown == 0 then return panel:Hide() end
+		for index, entry in ipairs(shown) do
+			local row = panel.rows[index]
+			if not row then
+				row = Kit.Nav(panel, "", width - 8, ROW)
+				row.dwDetail = Kit.Text(row, 11, "dim", "RIGHT")
+				row.dwDetail:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+				row.dwDetail:SetWidth(math.floor(width * 0.48))
+				row:SetScript("OnClick", function(self) Take(self.dwIndex) end)
+				panel.rows[index] = row
+			end
+			row.dwIndex = index
+			row:ClearAllPoints()
+			row:SetPoint("TOPLEFT", panel, "TOPLEFT", 4, -4 - (index - 1) * ROW)
+			row.dwLabel:SetText(entry.name)
+			row.dwDetail:SetText(entry.detail or "")
+			row.dwSays = "suggest: " .. entry.name
+			row:Show()
+		end
+		for index = #shown + 1, #panel.rows do panel.rows[index]:Hide() end
+		panel:SetSize(width, #shown * ROW + 8)
+		Mark(0)
+		panel:Show()
+		panel:Raise()
+	end
+	local function Step(back)
+		if not panel:IsShown() or #shown == 0 then return end
+		local index = marked + (back and -1 or 1)
+		if index < 1 then index = #shown elseif index > #shown then index = 1 end
+		Mark(index)
+	end
+	box:HookScript("OnTextChanged", function() if not picking then Fill() end end)
+	box:HookScript("OnEditFocusGained", Fill)
+	box:HookScript("OnEditFocusLost", function() if not panel:IsMouseOver() then panel:Hide() end end)
+	box:HookScript("OnHide", function() panel:Hide() end)
+	box:SetScript("OnArrowPressed", function(_, key)
+		if key == "UP" then Step(true) elseif key == "DOWN" then Step(false) end
+	end)
+	box:SetScript("OnTabPressed", function() Step(type(IsShiftKeyDown) == "function" and IsShiftKeyDown() == true) end)
+	local enter, escape = box:GetScript("OnEnterPressed"), box:GetScript("OnEscapePressed")
+	box:SetScript("OnEnterPressed", function(self, ...)
+		if panel:IsShown() and marked > 0 then return Take(marked) end
+		panel:Hide()
+		if enter then enter(self, ...) end
+	end)
+	box:SetScript("OnEscapePressed", function(self, ...)
+		panel:Hide()
+		if escape then escape(self, ...) end
+	end)
+	box.dwSuggest = { Refresh = Fill, Hide = function() panel:Hide() end, Shown = function() return panel:IsShown() and #shown or 0 end }
+	return panel
+end
+
+-- A line to copy out (0.40.0) : a slash command the game takes only when the player types or pastes it. The game
+-- lets no addon copy for the player, so the box holds the line and Select() marks it all, ready for Ctrl+C. What is
+-- typed into it is put back. Its own methods : SetLine(text), Select().
+function Kit.CopyLine(parent, width, height, tag)
+	local box = Kit.Edit(parent, width, height, tag, "", 255)
+	local line = ""
+	local putting = false
+	function box:SetLine(text)
+		line = tostring(text or "")
+		putting = true
+		self:SetText(line)
+		putting = false
+	end
+	function box:Select()
+		self:SetFocus()
+		self:HighlightText()
+	end
+	box:HookScript("OnTextChanged", function(self)
+		if putting or self:GetText() == line then return end
+		putting = true
+		self:SetText(line) -- what is typed in is not kept : the line is what the game will be given
+		putting = false
+		self:HighlightText()
+	end)
+	box:HookScript("OnEditFocusGained", function(self) self:HighlightText() end)
+	return box
+end
+
 -- A box for pasting many lines into (an export copied out of a web page), or for showing text to copy out.
 -- It shows what fits and keeps the rest. Its own methods : GetText(), SetText(text), Select() (take the keyboard
 -- and mark everything, ready for Ctrl+C).
@@ -1108,6 +1230,65 @@ function Kit.List(parent, width, height, rowHeight, build, fill)
 	end
 	Draw()
 	return list
+end
+
+------------------------------------------------------------------------------------------------------------
+-- A record (0.36.0's Promotions, shared since 0.40.0) : lines of text that scroll, read only, each with a check mark
+-- or not. Items { text, colour, mark ("yes" / "no" / "unknown"), pad, still = true } ; Kit.Wrap cuts a long line.
+
+-- A long line in pieces that fit (about six pixels a letter at the record's size).
+function Kit.Wrap(text, letters)
+	local lines, line = {}, ""
+	for piece in tostring(text or ""):gmatch("%S+") do
+		if line ~= "" and #line + 1 + #piece > letters then
+			lines[#lines + 1] = line
+			line = piece
+		else
+			line = line == "" and piece or (line .. " " .. piece)
+		end
+	end
+	if line ~= "" then lines[#lines + 1] = line end
+	return lines
+end
+
+local function RecordRow(row)
+	row.icon = row:CreateTexture(nil, "ARTWORK")
+	row.icon:SetSize(13, 13)
+	row.icon:SetPoint("LEFT", row, "LEFT", 4, 0)
+	row.text = Kit.Text(row, 11, "text")
+	row.text:SetPoint("LEFT", row, "LEFT", 4, 0)
+	row.text:SetPoint("RIGHT", row, "RIGHT", -16, 0)
+	row.text:SetWordWrap(false)
+end
+
+local function RecordFill(row, item)
+	row.text:ClearAllPoints()
+	row.icon:SetShown(item.mark ~= nil)
+	if item.mark then Kit.Mark(row.icon, item.mark) end
+	row.text:SetPoint("LEFT", row, "LEFT", item.mark and 22 or (item.pad or 4), 0)
+	row.text:SetPoint("RIGHT", row, "RIGHT", -16, 0)
+	row.text:SetText(item.text)
+	Kit.Colour(row.text, item.colour or "text")
+end
+
+function Kit.Record(parent, width, height)
+	return Kit.List(parent, width, height, 16, RecordRow, RecordFill)
+end
+
+-- A record's lines are written with these : head(text, colour) ; line(text, colour, mark), cut to the record's width.
+function Kit.RecordWriter(record)
+	local items = {}
+	local wide = record and Kit.Size(record) or 0
+	local letters = math.max(40, math.floor(((wide > 0 and wide or 470) - 30) / 6))
+	local function Head(text, colour)
+		items[#items + 1] = { text = text, colour = colour or "gold", still = true }
+	end
+	local function Line(text, colour, mark)
+		for index, piece in ipairs(Kit.Wrap(text, letters - (mark and 3 or 0))) do
+			items[#items + 1] = { text = piece, colour = colour, mark = index == 1 and mark or nil, pad = index > 1 and (mark and 22 or 14) or nil, still = true }
+		end
+	end
+	return items, Head, Line
 end
 
 ------------------------------------------------------------------------------------------------------------

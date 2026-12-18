@@ -5,18 +5,22 @@
 -- On the right the channels the player is in, each with Post (one chat line, said by the player) and when the
 -- guild last posted there.
 -- Prospects : players without a guild that /who showed, zone by zone, one click per zone.
+-- 0.40.0 : Post is also for every member whose rank may invite to the guild : they see the officers' ads as they are
+-- and post them ; the whispers, and writing, changing, moving and removing ads, stay the officers'.
 local ADDON, ns = ...
 
 local U, Kit, Config, Store = ns.Util, ns.Kit, ns.Config, ns.Store
 local C = Kit.C
 
 local function Officer() return ns.Officers.Am() end
+local function Poster() return ns.Posting.CanPost() end
 
 ------------------------------------------------------------------------------------------------------------
 -- Post
 
 local postPage, textList, titleLabel, titleBox, textBox, countText, markText, preview, reads, postStatus, chanList
-local upButton, downButton, saveButton, undoButton, newButton, copyButton, removeButton, nameButton
+local upButton, downButton, saveButton, undoButton, newButton, copyButton, removeButton, nameButton, guildButton
+local editNote, readTitle, readText, readNote -- the officers' note ; what a poster who is no officer sees instead (0.40.0)
 -- the text chosen on the left : an ad's number, "new" (an ad not saved yet), "pitch" or "welcome"
 local picked = 1
 -- what was typed and not saved, by the same keys : { title, text }. It waits while another text is chosen.
@@ -94,9 +98,11 @@ local function DrawList()
 	local texts = ns.Posting.Texts()
 	local items = {}
 	for index in ipairs(texts.ads) do items[#items + 1] = { key = index } end
-	if drafts.new then items[#items + 1] = { key = "new" } end
-	for _, key in ipairs(WHISPER_KEYS) do items[#items + 1] = { key = key } end
-	textList:SetItems(items, "")
+	if Officer() then
+		if drafts.new then items[#items + 1] = { key = "new" } end
+		for _, key in ipairs(WHISPER_KEYS) do items[#items + 1] = { key = key } end
+	end
+	textList:SetItems(items, Officer() and "" or "The officers have written no ad yet.")
 	textList:Select(picked)
 end
 
@@ -136,6 +142,26 @@ end
 local function DrawPost()
 	if not postPage then return end
 	local texts, own = ns.Posting.Texts()
+	local officer = Officer()
+	-- 0.40.0 : one who may post but is no officer chooses among the ads only, and edits nothing
+	if not officer and not (type(picked) == "number" and texts.ads[picked]) then picked = texts.ads[1] and 1 or nil end
+	for _, widget in ipairs({ titleBox, textBox, countText, markText, guildButton, nameButton, saveButton, undoButton, newButton, copyButton,
+		removeButton, upButton, downButton, editNote }) do widget:SetShown(officer) end
+	for _, widget in ipairs({ readTitle, readText, readNote }) do widget:SetShown(not officer) end
+	if not officer then
+		titleLabel:SetText("")
+		local title, text = Saved(picked)
+		readTitle:SetText(title or "")
+		readText:SetText(text and ns.Posting.Fill(U.Clean(text)) or "")
+		preview:SetText(text and ns.Posting.Fill(U.Clean(text)) or "Nothing to post yet.")
+		Kit.Colour(preview, text and "text" or "dim")
+		reads:SetText("As it will read")
+		DrawList()
+		local rows = {}
+		for _, channel in ipairs(ns.Posting.Channels()) do rows[#rows + 1] = { key = channel.number, channel = channel } end
+		chanList:SetItems(rows, "You are in no public channel. Join one with /join General (or Trade in a city), then Refresh.")
+		return
+	end
 	if picked == "new" and not drafts.new then picked = nil end
 	if type(picked) == "number" and not texts.ads[picked] then picked = #texts.ads > 0 and #texts.ads or nil end
 	if not picked then picked = texts.ads[1] and 1 or (drafts.new and "new") or "pitch" end
@@ -311,7 +337,7 @@ local function ChanRow(row)
 		self.armed = nil
 		-- typed and not saved : saved first, so that what is posted is what every officer has
 		local before = ""
-		if Changed(picked) then
+		if Officer() and Changed(picked) then
 			if not Save() then return end
 			before = "Saved for every officer. "
 		end
@@ -351,8 +377,8 @@ local function ChanFill(row, item)
 		row.post:SetLabel("Post")
 	end
 	row.post:SetOn(channel.active and (type(picked) == "number" or Changed("new")))
-	Kit.Tip(row.post, "Post in " .. channel.name, "Says the chosen ad in this channel, as you; typed and not saved, it is saved first. When the guild posted here in the last "
-		.. (Config.POST_GAP / 60) .. " minutes, it asks for a second click.")
+	Kit.Tip(row.post, "Post in " .. channel.name, "Says the chosen ad in this channel, as you" .. (Officer() and "; typed and not saved, it is saved first" or "")
+		.. ". When the guild posted here in the last " .. (Config.POST_GAP / 60) .. " minutes, it asks for a second click.")
 end
 
 local function BuildPost(frame)
@@ -381,6 +407,7 @@ local function BuildPost(frame)
 		return WHISPERS[item.key] and WHISPERS[item.key].label or (title ~= "" and title) or "New ad"
 	end
 	textList.onMenu = function(item, entries)
+		if not Officer() then return end
 		local key = item.key
 		local count = #(ns.Posting.Texts()).ads
 		if type(key) == "number" then
@@ -424,7 +451,7 @@ local function BuildPost(frame)
 	textBox.dwOnEnter = function() Save() end
 	titleBox.dwOnEnter = function() Save() end
 
-	local guildButton = Kit.Button(frame, "Insert {guild}", 104, 20, "plain")
+	guildButton = Kit.Button(frame, "Insert {guild}", 104, 20, "plain")
 	guildButton:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -300)
 	guildButton:SetScript("OnClick", function() Put("{guild}") end)
 	Kit.Tip(guildButton, "Insert {guild}", "Puts {guild} where the cursor is: the guild's name, when it is said.")
@@ -468,13 +495,32 @@ local function BuildPost(frame)
 	end)
 	Kit.Tip(removeButton, "Remove the ad", "For every officer. Click twice. A new ad not saved yet is just dropped.")
 
-	local note = Kit.Text(frame, 11, "dim")
-	note:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -358)
-	note:SetWidth(L)
-	note:SetHeight(30)
-	note:SetWordWrap(true)
-	note:SetJustifyV("TOP")
-	note:SetText("A text marked * has changes not saved yet: they wait while you choose another. What one officer saves, every officer has.")
+	editNote = Kit.Text(frame, 11, "dim")
+	editNote:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -358)
+	editNote:SetWidth(L)
+	editNote:SetHeight(30)
+	editNote:SetWordWrap(true)
+	editNote:SetJustifyV("TOP")
+	editNote:SetText("A text marked * has changes not saved yet: they wait while you choose another. What one officer saves, every officer has.")
+
+	-- 0.40.0 : for one who may post but is no officer, the chosen ad as it stands
+	readTitle = Kit.Text(frame, 12, "gold")
+	readTitle:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -186)
+	readTitle:SetWidth(L)
+	readTitle:SetWordWrap(false)
+	readText = Kit.Text(frame, 12, "text")
+	readText:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -208)
+	readText:SetWidth(L)
+	readText:SetHeight(100)
+	readText:SetWordWrap(true)
+	readText:SetJustifyV("TOP")
+	readNote = Kit.Text(frame, 11, "dim")
+	readNote:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -320)
+	readNote:SetWidth(L)
+	readNote:SetHeight(44)
+	readNote:SetWordWrap(true)
+	readNote:SetJustifyV("TOP")
+	readNote:SetText("Your rank may invite to the guild, so you post the guild's ads: choose one, then Post in a channel on the right. Only officers write, change and remove them.")
 	postStatus = Kit.Text(frame, 11, "dim")
 	postStatus:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 2)
 	postStatus:SetWidth(L)
@@ -507,14 +553,14 @@ local function BuildPost(frame)
 	rules:SetHeight(28)
 	rules:SetWordWrap(true)
 	rules:SetJustifyV("BOTTOM")
-	rules:SetText("Each Post is one line in that channel, said by you. Officers see where the guild posted, so nobody posts twice in a row.")
+	rules:SetText("Each Post is one line in that channel, said by you. Everyone who posts sees where the guild posted, so nobody posts twice in a row.")
 end
 
 ns.Hub.AddTab({ key = "posting", title = "Post", section = "recruiting", order = 1, build = BuildPost, refresh = DrawPost,
-	visible = Officer, tick = function()
+	visible = Poster, tick = function()
 		if chanList and (ns.Uptime() % 30) < 1 then DrawPost() end -- "12 min ago" moves on
 	end })
-for _, signal in ipairs({ "POSTING_CHANGED", "OFFICERS_CHANGED" }) do
+for _, signal in ipairs({ "POSTING_CHANGED", "OFFICERS_CHANGED", "ROSTER_CHANGED" }) do
 	ns.Listen(signal, function() ns.Hub.Refresh("posting") end)
 end
 
