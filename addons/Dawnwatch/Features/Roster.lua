@@ -430,6 +430,7 @@ function Roster.Hello(want)
 		data.main = OwnMain()
 	end
 	data.profs = P.EncodeProfs(ns.Artisans.Digest())
+	if ns.RELEASED then data.rel = true end -- a copy packed for a release says so (Features\Versions.lua)
 	lastHello = ns.Uptime()
 	if want then helloWanted = lastHello end
 	local sent, why = Comms.Send("H", data, { prio = 2, key = "H", unique = true })
@@ -455,6 +456,7 @@ Comms.On("H", function(data, sender)
 	if type(profile) ~= "table" then profile = {} end
 	profile.ver, profile.role, profile.pve, profile.pvp, profile.rp = data.ver, data.role, data.pve, data.pvp, data.rp
 	profile.svc, profile.pvpmain = data.svc, data.pvp and data.pvpmain or false -- PvP first only with PvP
+	profile.rel = data.rel or nil -- their copy came packed for a release (0.40.0)
 	-- "I am an alt of ..." is the sender's word about the sender, and is kept nowhere but with the sender.
 	-- Whether it counts is settled when it is read (Claim) : the roster may not be here yet.
 	profile.main = (data.main ~= "" and data.main ~= sender) and data.main or nil

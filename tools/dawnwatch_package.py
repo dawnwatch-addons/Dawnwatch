@@ -2,7 +2,12 @@
 """Pack Dawnwatch into a zip to hand to guildmates.
 
 Usage (from the workspace root):
-    tools\\.venv\\Scripts\\python.exe -I tools\\dawnwatch_package.py
+    tools\\.venv\\Scripts\\python.exe -I tools\\dawnwatch_package.py [--release]
+
+--release (0.40.0 : the release workflow, for the zip that goes to GitHub and CurseForge) writes
+"ns.RELEASED = true" into the zip's Core/Config.lua, where the workspace says false : a copy from that zip tells
+guildmates it came packed for a release, and older copies that hear it ask their players to update. Leave it off
+for a zip handed round by hand.
 
 Writes dist\\Dawnwatch-<version>.zip. In the zip : the folders Dawnwatch and Dawnwatch_Data (0.31.0 : the recipe list
 and the Gear Guide, loaded only when a page needs them) at the root, as they lie in addons\\, and nothing else : the
@@ -65,6 +70,7 @@ def gather(addon):
 
 
 def main():
+    release = "--release" in sys.argv[1:]
     version, listed = toc()
     data_version, data_listed = toc(DATA)
     if not version:
@@ -89,6 +95,10 @@ def main():
             version_in_code = line.split('"')[1]
     if version_in_code != version:
         problems.append("the TOC says %s and Core/Config.lua says %s" % (version, version_in_code))
+    # the workspace's copy is never marked as a release ; only --release marks the zip's
+    marks = re.findall(rb"^ns\.RELEASED = (\w+)\r?$", found["Core/Config.lua"], re.M)
+    if marks != [b"false"]:
+        problems.append("Core/Config.lua must have the one line ns.RELEASED = false (found %s)" % [m.decode() for m in marks])
     for name in list(found) + list(data_found):
         if os.path.splitext(name)[1] == "" and os.path.basename(name) != "LICENSE":
             problems.append("a file without an ending that is not LICENSE: " + name)
@@ -103,6 +113,8 @@ def main():
         print("stopped:\n  " + "\n  ".join(problems))
         return 1
 
+    if release:
+        found["Core/Config.lua"] = re.sub(rb"^ns\.RELEASED = false(\r?)$", rb"ns.RELEASED = true\1", found["Core/Config.lua"], count=1, flags=re.M)
     every = {}
     for name, data in found.items():
         every[ADDON + "/" + name] = data
@@ -134,7 +146,7 @@ def main():
         roots = sorted(set(name.split("/")[0] for name in names))
     with open(target, "rb") as handle:
         packed = handle.read()
-    print("packed %s" % os.path.relpath(target, ROOT))
+    print("packed %s%s" % (os.path.relpath(target, ROOT), " (marked as a release)" if release else ""))
     print("  %d files, %d bytes, at its root: %s" % (len(every), len(packed), ", ".join(roots)))
     print("  sha256 %s" % digest(packed))
     return 0

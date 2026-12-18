@@ -1,7 +1,7 @@
 # Makes a GitHub Release when main moves (Song moves main up to dev for a release), or by hand from the Actions tab
 # on main. It reads the version from Dawnwatch.toc; if that version already has a release, it stops there.
 # Otherwise it runs the same checks as tests.yml, packs the same zip as tools/dawnwatch_package.py makes on Song's PC,
-# tags the commit v<version> and publishes the release with the zip. The notes come from
+# (marked as a release: see the packing step) tags the commit v<version> and publishes the release with the zip. The notes come from
 # docs/dawnwatch-changelog-<version>.md or docs/dawnwatch-discord-<version>.md, else GitHub lists the merged pull
 # requests. Only Song can move main, and pull requests (from forks or not) never run this workflow.
 #
@@ -79,9 +79,11 @@ jobs:
         if: steps.version.outputs.exists == 'false'
         run: python -I tests/dawnwatch/run.py --quiet
 
+      # --release marks the zip's copy as a release (ns.RELEASED in Core/Config.lua): a guildmate running it tells
+      # the guild its version, and every older Dawnwatch asks its player to update (Features/Versions.lua)
       - name: Pack the zip
         if: steps.version.outputs.exists == 'false'
-        run: python -I tools/dawnwatch_package.py
+        run: python -I tools/dawnwatch_package.py --release
 
       - name: Publish the release
         if: steps.version.outputs.exists == 'false'

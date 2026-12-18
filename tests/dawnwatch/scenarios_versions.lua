@@ -72,11 +72,95 @@ scenario("versions: officers see everyone's version, and older copies are asked 
 	sim.advance(60)
 	check(D.ns.Versions.Release().version == "5.0.0" and D:said("5.0.0 is on CurseForge"), "a newcomer is told by an officer who holds it")
 	A:slash("/dw diag")
-	check(A:said("Versions: this is " .. A.ns.VERSION .. "; 5.0.0 is on CurseForge, said by Song Sky (update!)"), "the self-check says it")
+	check(A:said("Versions: this is " .. A.ns.VERSION .. " (not a release zip); 5.0.0 is on CurseForge, said by Song Sky (update!)"), "the self-check says it")
 	-- kept across a reload
 	B:reload()
 	sim.advance(1)
 	check(B.ns.Versions.Release().version == "5.0.0", "the word is kept across a reload (before anyone repeats it)")
 	sim.advance(20)
 	check(#A.errors + #B.errors + #C.errors + #D.errors == 0, "none of it raised an error", A.errors[1] or B.errors[1] or C.errors[1] or D.errors[1])
+end)
+
+-- 0.40.0 : "a version check, and lets people know when theres an update on curseforge". No officer types anything :
+-- a copy from a release zip (ns.RELEASED, written by tools\dawnwatch_package.py --release) says so in its hello.
+scenario("versions 0.40.0: a guildmate's copy from CurseForge asks older copies to update, an officer passes it on", function(sim, check)
+	local A, B, C, D = Guild(sim, 4)
+	A.rankIndex, B.rankIndex, C.rankIndex, D.rankIndex = 0, 3, 3, 1
+	for _, client in ipairs({ A, B, C, D }) do client:fire("GUILD_ROSTER_UPDATE", false) end
+	sim.advance(5)
+	local P, mine = B.ns.Protocol, B.ns.VERSION
+	check(A.ns.Officers.Am() and D.ns.Officers.Am() and not B.ns.Officers.Am(), "Song and Tolen are officers, Brann and Mira are not")
+	check(B.ns.RELEASED == false and not B.ns.Versions.Newest(), "a copy from the workspace is not a release, and nobody has said which version is out")
+	local function LastHello(client)
+		for index = #client.sent, 1, -1 do
+			if client.sent[index].text:find("^1%^H%^") then return select(2, P.Decode(client.sent[index].text)), client.sent[index].text end
+		end
+	end
+	B.ns.Roster.Hello(false)
+	sim.advance(5)
+	local hello, text = LastHello(B)
+	check(hello and hello.rel == false, "its hello does not say it is a release", text)
+	-- Mira updates from CurseForge : her copy is newer, and packed for a release
+	local function DVs(client, version)
+		local count = 0
+		for _, sent in ipairs(client.sent) do
+			local data = sent.text:find("^1%^DV%^") and select(2, P.Decode(sent.text))
+			if data and data.version == version then count = count + 1 end
+		end
+		return count
+	end
+	C.ns.VERSION, C.ns.RELEASED = "0.41.0", true
+	C.ns.Roster.Hello(false)
+	sim.advance(5)
+	check(LastHello(C).rel == true, "a release copy's hello says so")
+	check(B.ns.Versions.Heard().version == "0.41.0" and B.ns.Versions.Heard().by == "Mira Vale", "Brann's copy keeps the newest release heard, and whose it is")
+	check(B:said("Your Dawnwatch is out of date:") and B:said("you have " .. mine .. ", 0.41.0 is on CurseForge (Mira Vale runs it). Update it in the CurseForge app, then restart the game."),
+		"an older copy asks its player to update, naming who runs the new one")
+	B:slash("/dw home")
+	check(B:sees("Update Dawnwatch: 0.41.0 is on CurseForge, you have " .. mine .. "."), "Home says it")
+	check(not C:said("Your Dawnwatch is out of date"), "Mira's own copy is not behind")
+	-- the officers : one of them passes it on as the officers' word, which copies from 0.18.2 on read
+	sim.advance(30)
+	check(DVs(A, "0.41.0") + DVs(D, "0.41.0") == 1, "one officer passes it on, not both", DVs(A, "0.41.0") .. " + " .. DVs(D, "0.41.0"))
+	local word = B.ns.Versions.Release()
+	check(word.version == "0.41.0" and (word.by == "Song Sky" or word.by == "Tolen Ash"), "as the officers' word, heard by everyone", word.version, word.by)
+	local beforeChat = #B.chat
+	B.ns.Versions.Tell()
+	check(#B.chat == beforeChat, "told once a session, not again for the officers' word on the same version")
+	-- an old copy that knows only the officers' word (0.18.2 to 0.39.x) is asked too
+	local E = sim.client("Varn Holloway", { guild = GUILD, class = "ROGUE" })
+	E.rankIndex = 3
+	sim.advance(60)
+	check(E.ns.Versions.Release().version == "0.41.0" and E:said("0.41.0 is on CurseForge"), "someone who logs in later hears it from an officer")
+	-- what does not count
+	B.ns.VERSION = "0.42.0"
+	B.ns.Roster.Hello(false)
+	sim.advance(30)
+	check(A.ns.Versions.Heard().version == "0.41.0" and not C:said("0.42.0") and DVs(A, "0.42.0") + DVs(D, "0.42.0") == 0,
+		"a newer copy that is not a release (built from the workspace) asks nobody to update")
+	B.ns.VERSION = mine
+	B:hear("Mira Vale", P.Encode("H", { ver = "0.39.0", nonce = "a1", want = false, profs = "", rel = true }))
+	check(B.ns.Versions.Heard().version == "0.41.0", "an older release heard later changes nothing")
+	B:hear("Mira Vale", P.Encode("H", { ver = "beta", nonce = "a2", want = false, profs = "", rel = true }))
+	check(B.ns.Versions.Heard().version == "0.41.0" and not B.ns.Versions.HeardRelease("not a version", "Mira Vale"), "what is not a version is not taken")
+	-- the next release : heard and passed on the same way
+	C.ns.VERSION = "0.41.1"
+	C.ns.Roster.Hello(false)
+	sim.advance(30)
+	check(B:said("0.41.1 is on CurseForge (Mira Vale runs it)") and B.ns.Versions.Release().version == "0.41.1", "the next release asks again, and the officers' word follows")
+	B:slash("/dw diag")
+	check(B:said("Versions: this is " .. mine .. " (not a release zip); 0.41.1 is on CurseForge, said by "), "the self-check says where the word came from")
+	-- kept across a reload, before anyone repeats it
+	B:reload()
+	sim.advance(1)
+	check(B.ns.Versions.Heard().version == "0.41.1" and B.ns.Versions.Behind() == "0.41.1", "the release heard is kept across a reload")
+	-- the officers' Versions page shows the newest
+	A:slash("/dw settings")
+	A:click("Developer mode: everyone's Dawnwatch version")
+	A:slash("/dw versions")
+	check(A:sees("On CurseForge: 0.41.1, said by "), "the Versions page shows the version on CurseForge")
+	sim.advance(20)
+	local errors = {}
+	for _, client in ipairs({ A, B, C, D, E }) do for _, e in ipairs(client.errors) do errors[#errors + 1] = e end end
+	check(#errors == 0, "none of it raised an error", errors[1])
 end)
