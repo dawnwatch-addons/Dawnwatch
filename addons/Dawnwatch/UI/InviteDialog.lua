@@ -3,15 +3,20 @@
 --
 -- This client refuses a guild invite to addon code. KinFolk's author saw the game's "only available to the Blizzard
 -- UI" message for a call from an addon, and a /ginvite line an addon had written into the chat box was refused too (a
--- lead : docs\FINDINGS.md, Dawnwatch 0.25.1). What the game does run is a macro the player clicks : the Invite button
--- here is the game's own secure action button (SecureActionButtonTemplate ; its macro action is
--- Blizzard_FrameXML\SecureTemplates.lua:450-462) with "/ginvite <name>" for its macro, laid over a button of
--- Dawnwatch's look. Dawnwatch writes the name into it before the click and never calls the invite itself. The name
--- is the whole name, first name and surname with a space : the form this game's own /ginvite takes from a target
--- (Blizzard_FrameXMLUtil\Camelot\NameUtil.lua:4-12, Blizzard_ChatFrameBase\Shared\SlashCommands.lua:1082-1091).
+-- lead : docs\FINDINGS.md, Dawnwatch 0.25.1). From 0.25.1 to 0.39.3 the Invite button was the game's secure action
+-- button with "/ginvite <name>" for its macro ; the user saw the game refuse that too (2026-12-17 : "A macro script
+-- has been blocked from an action only available to the Blizzard UI"). The source says why : /ginvite is not one of
+-- the game's secure slash commands (Blizzard_ChatFrameBase\Shared\SlashCommands.lua:1083, CheckAddSlashCommand ;
+-- /gpromote at 778 is CheckAddSecureSlashCommand), so no macro may run it. What the game takes is the line the
+-- player sends in chat themselves. So since 0.40.0 the window shows "/ginvite <name>" to type, or to copy (Copy the
+-- Line marks it for Ctrl+C) and paste into chat ; Dawnwatch never writes into the chat box for it. The game's answer
+-- ("You have invited ...", ERR_GUILD_INVITE_S) marks the invite sent : a guildmate's request is answered, a recruit's
+-- record says Invited. The name is the whole name, first name and surname with a space : the form this game's own
+-- /ginvite takes from a target (Blizzard_FrameXMLUtil\Camelot\NameUtil.lua:4-12, SlashCommands.lua:1082-1091).
 --
--- A secure button, and a window that holds it, cannot be shown, hidden or changed by addon code in a fight. So the
--- window does not open in a fight, and closes as one starts (the game still allows that at that moment).
+-- The name box suggests players who are not in the guild as you type (0.40.0, the user : "we should add autocomplete
+-- to that window") : Kit.Suggest with Invites.Suggest. Nothing of the game's own is in the window any more, so it
+-- opens in a fight too.
 local ADDON, ns = ...
 
 local U, Kit, Compat = ns.Util, ns.Kit, ns.Compat
@@ -20,15 +25,13 @@ local C = Kit.C
 local InviteDialog = ns.Part("InviteDialog")
 
 local WINDOW = "DawnwatchInvite"
-local WIDTH, HEIGHT = 440, 290
+local WIDTH, HEIGHT = 460, 318
+local WATCH = 600                -- seconds the game's answer is looked for after the line was last shown
 
-local window, intro, name, rankLine, note, invite, secure, ask, close, status, requests
-local onInvited                 -- what the opener wants done once the game was asked (a recruit's record says Invited)
-local clickedAt                 -- ns.Uptime() of the last click on Invite
-local waitFor                   -- { first = their first name, till = ns.Uptime() } : the game's answer to look for
-local message, messageColour    -- what the last click led to
-
-local function Fight() return Compat.InCombat() end
+local window, intro, name, rankLine, line, note, copy, ask, close, status, requests
+local onInvited, openedFor      -- what the opener wants done once the invite was sent, and for whom (a recruit)
+local pending                   -- { who, first, till, after } : the line shown, whose answer is looked for
+local message, messageColour    -- what the last click, or the game's last answer, led to
 
 local function Say(text, colour)
 	message, messageColour = text, colour
@@ -43,54 +46,60 @@ local function Typed()
 	return name and ns.Invites.Clean(name:GetText()) or ""
 end
 
--- The secure button's macro : the name in the box, or nothing (then a click does nothing). Out of a fight only.
-local function Aim(who)
-	if not secure or Fight() then return end
-	if who ~= "" then
-		secure:SetAttribute("type", "macro")
-		secure:SetAttribute("macrotext", "/ginvite " .. who)
-	else
-		secure:SetAttribute("type", nil)
-		secure:SetAttribute("macrotext", nil)
+-- The line the player sends for that name.
+local function Line(who) return "/ginvite " .. who end
+
+-- Look for the game's answer about them from now on : the window shows their line.
+local function Watch(who)
+	if pending and U.Fold(pending.who) == U.Fold(who) then
+		pending.till = ns.Uptime() + WATCH
+		return
 	end
-	secure:SetShown(who ~= "" and invite:IsShown())
+	pending = { who = who, first = U.FirstName(who), till = ns.Uptime() + WATCH,
+		after = (openedFor and U.Fold(openedFor) == U.Fold(who)) and onInvited or nil }
 end
 
--- The row of buttons and the line under it : under the note box when it shows (one who asks), else in its place.
-local function Place(can)
+-- The box with the line, or the note box : under the rank's line. The buttons under them, the status under those.
+local function Place()
 	local top, left = window.dwTop, 16
-	local row = can and 116 or 148
-	for _, button in ipairs({ invite, ask }) do
+	for _, box in ipairs({ line, note }) do
+		box:ClearAllPoints()
+		box:SetPoint("TOPLEFT", window, "TOPLEFT", left, -(top + 130))
+	end
+	for _, button in ipairs({ copy, ask }) do
 		button:ClearAllPoints()
-		button:SetPoint("TOPLEFT", window, "TOPLEFT", left, -(top + row))
+		button:SetPoint("TOPLEFT", window, "TOPLEFT", left, -(top + 162))
 	end
 	close:ClearAllPoints()
-	close:SetPoint("TOPRIGHT", window, "TOPRIGHT", -left, -(top + row))
+	close:SetPoint("TOPRIGHT", window, "TOPRIGHT", -left, -(top + 162))
 	status:ClearAllPoints()
-	status:SetPoint("TOPLEFT", window, "TOPLEFT", left, -(top + row + 38))
+	status:SetPoint("TOPLEFT", window, "TOPLEFT", left, -(top + 200))
 end
 
 local function Draw()
-	if not window or not window:IsShown() or Fight() then return end
+	if not window or not window:IsShown() then return end
 	local can, who = ns.Invites.Can(), Typed()
 	local member = who ~= "" and ns.Invites.InGuild(who)
 	local open = who ~= "" and ns.Invites.For(who) or nil
 	intro:SetText("Who should join " .. (ns.Guild() or "the guild") .. "? Their first name and surname, as the game writes them. "
 		.. "They must be online and in no guild.")
-	Place(can)
-	invite:SetShown(can)
+	Place()
+	copy:SetShown(can)
+	line:SetShown(can)
 	ask:SetShown(not can)
 	note:SetShown(not can)
 	if can then
-		rankLine:SetText(secure and "Your rank can invite. Invite to Guild asks the game to send the invitation; its answer shows in your chat."
-			or ("This client has no secure button for Dawnwatch: type /ginvite " .. (who ~= "" and who or "<name>") .. " in chat and press Enter."))
-		invite:SetOn(who ~= "" and not member and secure ~= nil)
+		rankLine:SetText("Your rank can invite. The game sends the invitation only when you send this line in chat yourself: "
+			.. "type it there, or Copy the Line and paste it with Ctrl+V. Then press Enter.")
+		local ready = who ~= "" and not member
+		line:SetLine(ready and Line(who) or "")
+		copy:SetOn(ready)
+		if ready then Watch(who) end
 	else
 		rankLine:SetText("Your rank cannot invite. Ask, and Dawnwatch puts your request on the bell of everyone whose rank can.")
 		ask:SetOn(who ~= "" and not member and open == nil)
 	end
 	Kit.Colour(rankLine, can and "good" or "dim")
-	Aim(can and not member and who or "")
 	if member then
 		Say(who .. " is in the guild already.", "warn")
 	elseif message then
@@ -105,28 +114,33 @@ local function Draw()
 end
 InviteDialog.Draw = Draw
 
--- After the click on Invite. The secure part has run the macro by now : what is left is Dawnwatch's own.
-local function Invited()
-	if clickedAt and ns.Uptime() - clickedAt < 0.5 then return end -- a click told twice (pressed and let go)
-	clickedAt = ns.Uptime()
+-- Copy the Line : the line marked in its box, for Ctrl+C.
+local function Copy()
 	local who = Typed()
-	if who == "" then return end
-	ns.Invites.Invited(who)
-	waitFor = { first = U.FirstName(who), till = ns.Uptime() + 15 }
-	message, messageColour = "The game was asked to invite " .. who .. ". Its answer is in your chat.", "good"
-	if onInvited then
-		ns.Safely(onInvited, who)
-		onInvited = nil
-	end
+	if who == "" or ns.Invites.InGuild(who) then return end
+	line:Select()
+	message, messageColour = "Press Ctrl+C to copy it, then Enter. Open chat with Enter, paste with Ctrl+V and press Enter to send it.", "good"
 	Draw()
 end
 
--- The game's answer to the invite, a system line naming them, shown in the window too.
+-- The game's answer to the invite : a system line naming them. "You have invited ..." : sent (the asker's request
+-- is answered, the opener's after() is called) ; any other (not found, in a guild already, declined) is shown.
 local function Heard(text)
-	if not waitFor or ns.Uptime() > waitFor.till or Compat.IsSecret(text) or type(text) ~= "string" then return end
-	if waitFor.first == "" or not text:find(waitFor.first, 1, true) then return end
-	waitFor = nil
-	message, messageColour = "The game: " .. U.Clean(text, 120), "text"
+	if Compat.IsSecret(text) or type(text) ~= "string" then return end
+	if not pending or ns.Uptime() > pending.till or pending.first == "" or not text:find(pending.first, 1, true) then return end
+	local who, after = pending.who, pending.after
+	local named = text:match(Compat.InvitedPattern() or "^You have invited (.-) to join your guild%.$")
+	if named and U.Fold(U.FirstName(named)) == U.Fold(pending.first) then
+		pending = nil
+		ns.Invites.Invited(who)
+		if after then
+			ns.Safely(after, who)
+			if openedFor and U.Fold(openedFor) == U.Fold(who) then onInvited, openedFor = nil, nil end
+		end
+		message, messageColour = "Sent: " .. U.Clean(text, 120), "good"
+	else
+		message, messageColour = "The game: " .. U.Clean(text, 120), "text"
+	end
 	Draw()
 end
 
@@ -157,50 +171,38 @@ local function Build()
 	intro:SetWordWrap(true)
 	intro:SetJustifyV("TOP")
 
-	name = Kit.Edit(window, inner, 24, "invite-name", "first name and surname", 48)
+	name = Kit.Edit(window, inner, 24, "invite-name", "first name and surname (names you may mean show as you type)", 48)
 	name:SetPoint("TOPLEFT", window, "TOPLEFT", left, -(top + 52))
 	name.dwOnChange = function(_, typed)
 		if typed then message = nil end
 		Draw()
 	end
 	name.dwOnEnter = function() if not ns.Invites.Can() then Ask() end end
+	Kit.Suggest(name, function(text) return ns.Invites.Suggest(text, 6) end, function()
+		message = nil
+		Draw()
+	end)
 
 	rankLine = Kit.Text(window, 11, "dim")
 	rankLine:SetPoint("TOPLEFT", window, "TOPLEFT", left, -(top + 84))
 	rankLine:SetWidth(inner)
-	rankLine:SetHeight(28)
+	rankLine:SetHeight(42)
 	rankLine:SetWordWrap(true)
 	rankLine:SetJustifyV("TOP")
 
+	line = Kit.CopyLine(window, inner, 24, "invite-line")
+	line.dwOnEnter = function()
+		message, messageColour = "Now press Enter to open chat, paste the line with Ctrl+V and press Enter to send it.", "good"
+		Draw()
+	end
+	Kit.Tip(line, "The line to send", "The game sends a guild invite only when you send this line in chat yourself. Click it and press Ctrl+C to copy it.")
+
 	note = Kit.Edit(window, inner, 22, "invite-note", "a word for whoever invites (optional)", 60)
-	note:SetPoint("TOPLEFT", window, "TOPLEFT", left, -(top + 116))
 	note.dwOnEnter = Ask
 
-	invite = Kit.Button(window, "Invite to Guild", 140, 28, "gold")
-	Kit.Tip(invite, "Invite to guild", "Type a name first.")
-	-- the game's own button over it : a click on it runs /ginvite with the name, as if the player had typed it
-	local made, native = Kit.Make("Button", nil, window, "SecureActionButtonTemplate")
-	if native then
-		secure = made
-		secure:SetAllPoints(invite)
-		secure:SetFrameLevel(invite:GetFrameLevel() + 5)
-		secure:RegisterForClicks("AnyUp")
-		-- the action on the button's release, whatever the game's "cast on key down" says (SecureTemplates.lua:792-800)
-		secure:SetAttribute("useOnKeyDown", false)
-		secure:SetScript("PostClick", Invited)
-		secure:HookScript("OnEnter", function()
-			invite.dwOver = true
-			invite.dwDress(invite)
-		end)
-		secure:HookScript("OnLeave", function()
-			invite.dwOver = false
-			invite.dwDress(invite)
-		end)
-		Kit.Tip(secure, "Invite to guild", function() return "Asks the game to invite " .. Typed() .. " to the guild: the game's own /ginvite, run by your click. They must be online and in no guild." end)
-		secure:Hide()
-	else
-		made:Hide()
-	end
+	copy = Kit.Button(window, "Copy the Line", 140, 28, "gold")
+	copy:SetScript("OnClick", Copy)
+	Kit.Tip(copy, "Copy the line", "Marks the /ginvite line for Ctrl+C. Paste it in chat and press Enter: the game sends a guild invite only when you send it, never an addon. Its answer shows here and in your chat.")
 
 	ask = Kit.Button(window, "Ask Someone Who Can", 190, 28, "gold")
 	ask:SetScript("OnClick", Ask)
@@ -225,8 +227,8 @@ local function Build()
 
 	window:SetScript("OnShow", Draw)
 	window:SetScript("OnHide", function()
-		onInvited = nil
 		if name then name:ClearFocus() end
+		if line then line:ClearFocus() end
 	end)
 	if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, WINDOW) end -- Escape closes it
 end
@@ -238,16 +240,15 @@ local function Suggestion()
 	return nil
 end
 
--- Open it, with that name (or the target's) in the box. `after(name)` : called once the game was asked to invite.
+-- Open it, with that name (or the target's) in the box. `after(name)` : called once the game says the invite was
+-- sent to that name.
 function InviteDialog.Open(who, after)
 	if not ns.Guild() then return ns.Print("You are not in a guild.") end
-	if Fight() then
-		return ns.Print("After the fight: the Add a Member window does not open in combat (the game's invite button cannot be shown then).")
-	end
 	if not window then Build() end
-	onInvited = after
-	message, waitFor = nil, nil
+	message = nil
 	name:SetText(ns.Invites.Clean(who or Suggestion() or ""))
+	openedFor, onInvited = Typed(), after
+	if pending and U.Fold(pending.who) == U.Fold(openedFor) then pending.after = after end
 	note:SetText("")
 	window:Show()
 	window:Raise()
@@ -256,24 +257,17 @@ function InviteDialog.Open(who, after)
 end
 
 function InviteDialog.Close()
-	if window and window:IsShown() and not Fight() then window:Hide() end
+	if window and window:IsShown() then window:Hide() end
 end
 
 function InviteDialog.IsOpen() return window ~= nil and window:IsShown() end
 function InviteDialog.Frame() return window end
-function InviteDialog.Secure() return secure end
-function InviteDialog.Has() return secure ~= nil end
+-- The line the window shows to send, "" when none.
+function InviteDialog.Line() return line and line:GetText() or "" end
 
 function InviteDialog.Login()
-	-- a fight starts : the window goes now, while the game still lets addon code hide it
-	ns.OnEvent("PLAYER_REGEN_DISABLED", function()
-		if window and window:IsShown() then
-			window:Hide()
-			ns.Print("The Add a Member window closed for the fight. /dw invite opens it again.")
-		end
-	end)
 	ns.OnEvent("CHAT_MSG_SYSTEM", Heard)
 	for _, signal in ipairs({ "INVITES_CHANGED", "ROSTER_CHANGED", "OFFICERS_CHANGED" }) do ns.Listen(signal, Draw) end
 	ns.Commands.Add("invite", function(rest) InviteDialog.Open(rest ~= "" and rest or nil) end,
-		"/dw invite [name] - add a member: invite them if your rank can, or ask the guildmates who can")
+		"/dw invite [name] - add a member: the /ginvite line to send if your rank can invite, or ask the guildmates who can")
 end

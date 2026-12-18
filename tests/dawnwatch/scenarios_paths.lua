@@ -264,10 +264,12 @@ scenario("guild info: officers set the message of the day by the game's /gmotd, 
 	check(not A:button("Set Message of the Day"):IsEnabled(), "an empty box sets nothing")
 	A:type("guildinfo-motd", "Raid Thursday at 8 | sign up on Discord")
 	A:click("Set Message of the Day")
-	local secure = A.ns.GameButton.Secure()
-	check(secure:GetAttribute("macrotext") == "/gmotd Raid Thursday at 8 sign up on Discord", "the game's button runs /gmotd with the text, cleaned",
-		tostring(secure:GetAttribute("macrotext")))
-	secure:Click()
+	-- 0.40.0 : no macro may run /gmotd : the window gives the line, the officer sends it in chat
+	check(A:box("game-line"):GetText() == "/gmotd Raid Thursday at 8 sign up on Discord" and not A.ns.GameButton.Secure():IsShown(),
+		"the window gives the /gmotd line with the text, cleaned, and no game button", A:box("game-line") and A:box("game-line"):GetText())
+	A:click("Copy the Line")
+	check(A:box("game-line"):HasFocus() and A:sees("Press Ctrl+C") and #A.macros == 0, "Copy the Line marks it for Ctrl+C; no macro is run")
+	A:typeInChat("/gmotd Raid Thursday at 8 sign up on Discord")
 	sim.advance(1)
 	check(B.motd == "Raid Thursday at 8 sign up on Discord", "the whole guild has the new message")
 	check(A:sees("Done: the game shows the new message."), "and the window says so when the game shows it")

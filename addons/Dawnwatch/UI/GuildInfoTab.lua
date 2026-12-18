@@ -1,8 +1,9 @@
 -- Dawnwatch: the Guild Info page (0.32.0), Officers section : what the game itself shows the whole guild, changed
 -- from Dawnwatch (the user, 2026-12-11 : "need somewhere for officers to change the MOTD, news, etc that are
 -- integrated in the default game").
---   * The message of the day : typed here, set by the game's own /gmotd in the window with the game's button
---     (UI\GameButton.lua). Addon code may not set it in this build (C_GuildInfo.SetMOTD is restricted).
+--   * The message of the day : typed here, set by the game's own /gmotd. Addon code may not set it in this build
+--     (C_GuildInfo.SetMOTD is restricted), and since 0.40.0 no macro runs it either (/gmotd is not one of the game's
+--     secure slash commands : UI\GameButton.lua) : the window gives the /gmotd line to copy and send in chat.
 --   * The guild's information : the game lets no addon and no slash command change it. Dawnwatch shows it, keeps a
 --     draft to work on, copies it out and opens the game's guild window, where it is pasted in.
 --   * The guild's news : the game's own list ; a piece of it pinned to the top, or taken off, as the game's news
@@ -112,26 +113,23 @@ local function SetMotd()
 	ns.GameButton.Open({
 		title = "Message of the Day",
 		draw = function()
-			local macro = "/gmotd " .. text
-			local view = { label = "Set the Message", typed = macro }
+			local view = { label = "Copy the Line", copy = "/gmotd " .. text }
 			view.text = "The guild's new message of the day:\n\"" .. text .. "\""
-				.. "\n\nThe button is the game's own: your click runs /gmotd, as if you typed it, and the whole guild sees it."
+				.. "\n\nThe game sets it only when you send this line in chat yourself: Copy the Line, press Ctrl+C, then "
+				.. "paste it in chat with Ctrl+V and press Enter. The whole guild sees it."
 			if shownMotd == text then
 				view.status, view.colour = "Done: the game shows the new message.", "good"
 			elseif sentMotd ~= nil then
-				view.status = "Asked the game. Waiting for the new message to show..."
-				view.macro = macro -- a second click asks again ; it sets the same text
-			else
-				view.macro = macro
+				view.status = "Press Ctrl+C, then Enter. Open chat with Enter, paste with Ctrl+V and send it. Waiting for the new message to show..."
 			end
 			return view
 		end,
 		clicked = function()
 			sentMotd, shownMotd = text, nil
-			ns.After(10, function()
+			-- the player pastes and sends it in their own time : looked for ten minutes, then let go quietly
+			ns.After(600, function()
 				if sentMotd == text then
 					sentMotd = nil
-					ns.Notify("asks", "The game has not shown the new message of the day yet: look in the game's guild window.")
 					ns.Fire("GUILD_TEXT_CHANGED")
 				end
 			end)
@@ -163,7 +161,7 @@ local function Build(frame)
 	motdSet:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -112)
 	motdSet:SetScript("OnClick", SetMotd)
 	Kit.Tip(motdSet, "Set the message of the day", function()
-		return (motdSet.dwWhy and (motdSet.dwWhy .. " ") or "") .. "Opens a window with the game's own button: your click there runs /gmotd with your text. The whole guild sees it at once."
+		return (motdSet.dwWhy and (motdSet.dwWhy .. " ") or "") .. "Opens a window with the /gmotd line to copy: the game sets the message only when you send it in chat yourself. The whole guild sees it at once."
 	end)
 	local fill = Kit.Button(page, "Edit Current", 110, 26, "plain")
 	fill:SetPoint("LEFT", motdSet, "RIGHT", 6, 0)
