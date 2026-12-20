@@ -1,4 +1,4 @@
-DAWNWATCH 0.40.0 (beta)
+DAWNWATCH 0.43.0 (beta)
 A guild hub for World of Warcraft: Forever (interface 16001)
 Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 
@@ -6,14 +6,13 @@ Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 INSTALL
 
 1. Close the game first. A version with new files needs the game started again: /reload is not
-   enough. (0.39.0 has new files and 0.39.1 a new picture: start the game again after unzipping;
-   from 0.39.1 a /reload is enough for 0.39.2, 0.39.3 and 0.40.0.)
+   enough. (0.41.0, 0.42.0 and 0.43.0 have new files: start the game again after unzipping.)
 2. Unzip so that these two folders are:
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch_Data
    (the folder that holds Dawnwatch.toc must be named exactly "Dawnwatch"). Dawnwatch_Data holds
-   every recipe and the Gear Guide; it is loaded only when one of those pages is opened, so it
-   costs no memory until then. Without it everything else works.
+   every recipe, the Gear Guide and the levelling gear (My Gear); it is loaded only when one of
+   those pages is opened, so it costs no memory until then. Without it everything else works.
 3. Start the game. Press J, type /dw, or click the sun crest on your minimap.
 
 Dawnwatch needs nothing else. It runs on its own, and reads TrueSpy, Attune, Bagnon, Auctionator,
@@ -111,12 +110,16 @@ counted beside the name).
  YOU
   Home       the guild at a glance: message of the day, open calls and camps, officers' notices and
              board posts, who is online, and a box to find who makes something.
-  Character  Gear Guide (/dw guide): raid and pre-raid best in slot for your spec (more below).
+  Character  My Gear (/dw mygear): what you wear, scored for your spec at your level, weak spots,
+             and easy upgrades: your bags and bank, your quest log, dungeons near your level,
+             guildmates' crafts, cheap auctions. Ctrl-click tries an item on.
+             Gear Guide (/dw guide): raid and pre-raid best in slot for your spec (more below).
              Gear: what you and your guildmates wear, with enchants and a 3D model.
              Attunements: who in the guild is attuned to each raid and key.
              Wishlist: the items you want most. Achievements: masters of each profession, Two
              Masteries, level 60. My Profile: your role, what you enjoy (PvP as your main interest,
-             Inquisitor service), which character is your main.
+             Inquisitor service), which character is your main. Your Characters (/dw alts): your
+             other characters on this account in the guild, linked as one player with a click.
  GUILD
   Chat       guild chat in the window. Type and press Enter; click a name to whisper, an item to
              see it (shift-click puts it in your chat line).
@@ -126,7 +129,10 @@ counted beside the name).
              News: who joined, left, changed rank or gained a level, with Congratulate and
              Welcome buttons.
              Nearby: guildmates who share their location on your zone map.
-             Activity: when guildmates are on, by day and hour. Classes & Roles: classes, levels,
+             Activity: when guildmates are on, by day and hour.
+             Speedruns (/dw speedruns): fastest to 60 and to each ten levels by time played, and
+             who is levelling now; shared only with "Share my levelling times".
+             Classes & Roles: classes, levels,
              roles. Invites: adding someone to the guild (Add Member, bottom right; see ADD A
              MEMBER below).
              Paths & Promotions: the guild's ranks; click one for what it means, who holds it, how
@@ -409,19 +415,22 @@ PATHS AND PROMOTIONS (0.32.0)
      your own. A tick on the roster (and Ready, beside its filters) shows who meets a step.
 
 
-ADD A MEMBER (0.25.1; 0.40.0)
+ADD A MEMBER (0.25.1; 0.40.0; 0.40.2)
 
   1. Add Member, bottom right of the window (or /dw invite [name]), opens the Add a Member window
      with your target's name, a guildmate's request or a recruit's in it. As you type a name, the
      players you may mean show under the box: guildmates' invite requests, the officers' recruits,
      players /who found without a guild, and the game's own names (online players it knows who are
      in no guild of yours). Up and Down (or Tab) mark one, Enter or a click takes it.
-  2. If your rank can invite: the game sends a guild invite only when you send /ginvite in chat
-     yourself. No addon may, and since 0.40.0 it is known that no macro may either (until then
-     Invite to Guild ran it as a macro, and the game said "A macro script has been blocked").
-     So the window gives the line, /ginvite and the name: type it in chat, or Copy the Line, press
-     Ctrl+C, then in chat Ctrl+V and Enter. When the game answers "You have invited ...", Dawnwatch
-     counts it as sent: a guildmate's request is answered, a recruit's record says Invited.
+  2. If your rank can invite: Invite (since 0.40.2). The game takes a guild invite only from its
+     own buttons or a /ginvite line you send in chat yourself, never from an addon or a macro. So
+     Invite presses the game's own Invite Members button for you: the game's Add Member box opens
+     with the name in it, and you press its Accept. That button works while the game's guild window
+     is open on the guild: until it is, Dawnwatch's button says Open the Guild Window (the game's
+     own, as Shift+J), and Invite comes next. In a fight, or if the game turns the press down, send
+     the line under it, /ginvite and the name: type it in chat, or Copy the Line, press Ctrl+C,
+     then in chat Ctrl+V and Enter. When the game answers "You have invited ...", Dawnwatch counts
+     it as sent: a guildmate's request is answered, a recruit's record says Invited.
   3. If your rank cannot invite: Ask Someone Who Can puts your request on the bell of everyone
      whose rank can.
 
@@ -435,7 +444,8 @@ GUILD INFO (0.32.0, officers)
     game shows the new one.
   * Guild information: the game lets no addon change it, and has no slash command for it. Dawnwatch
     shows it and keeps a draft: Start From Current, edit, Copy (then Ctrl+C), and Open the Game's
-    Guild Window: there, Info, Edit, paste over the text and Accept.
+    Guild Window (it presses the game's own guild button, as Shift+J: 0.40.2): there, Info, Edit,
+    paste over the text and Accept.
   * The game's guild news: pin a piece to the top for everyone, or unpin it (ranks that may set the
     message of the day).
 

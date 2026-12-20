@@ -129,7 +129,11 @@ sim.extend(function(client, env)
 		if item then item.isSticky = value == 1 end
 		Guildmates(client, function(other) if other.online then other:fire("GUILD_NEWS_UPDATE") end end)
 	end
-	env.ToggleGuildFrame = function() client.guildFrameOpened = (client.guildFrameOpened or 0) + 1 end
+	-- an addon's call : since 0.40.2 Dawnwatch makes none (the window would run as the addon's : mock_invites.lua)
+	env.ToggleGuildFrame = function()
+		client.guildFrameOpened = (client.guildFrameOpened or 0) + 1
+		if client.toggleGuildWindow then client.toggleGuildWindow(false) end
+	end
 
 	env.IsMounted = function() return client.mounted == true end
 	env.GetUnitSpeed = function()

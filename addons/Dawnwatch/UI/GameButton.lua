@@ -164,8 +164,144 @@ function GameButton.For() return window ~= nil and window:IsShown() and spec or 
 function GameButton.Secure() return secure end
 function GameButton.Frame() return window end
 
+------------------------------------------------------------------------------------------------------------
+-- 0.40.2 : one of the game's own buttons, pressed for the player. The game refuses a guild invite to addon code, to a
+-- macro, and to its own Add Member box when an addon opened it : the box's Accept reads `which`, written by whoever
+-- showed the box (Blizzard_StaticPopup\StaticPopup.lua:695-731), so an addon's showing makes the Accept the addon's.
+-- What stays the game's is what its own buttons open. A secure action button of the "click" kind presses one of them
+-- for the player's click, from the game's own code (SECURE_ACTIONS.click, Blizzard_FrameXML\SecureTemplates.lua:557-
+-- 564) : the guild window's Invite Members button (UI\InviteDialog.lua), the guild micro button that opens that
+-- window (here, and UI\GuildInfoTab.lua). Whether this client lets such a click through is unproven until the user
+-- tries it (2026-12-18) ; the game may refuse scripted clicks on a button (HasAnyForbiddenAspects, ScriptedInput).
+--
+-- An overlay is such a button laid over a button of Dawnwatch's look (`over`). It hangs from UIParent, not from the
+-- window that holds `over`, so that window (the hub, Add a Member) can still be shown and hidden in a fight. As a
+-- fight starts it goes and lets go of `over` (the game still allows that in PLAYER_REGEN_DISABLED) ; in a fight a
+-- click falls through to `over`, whose own OnClick says what to do then. Out of a fight it follows `over` : shown
+-- when `over` is visible, on and aimed at one of the game's buttons, a little above it. It looks every tenth of a
+-- second (its own OnUpdate while shown, a watcher's in `over` while that is visible) : hooks on the frames `over` hangs
+-- from would be lost to their own SetScript, and a raised window lifts `over` above it. The watcher's look also
+-- brings it back after a fight.
+
+local overlays = {}
+local LOOK = 0.1 -- seconds between an overlay's looks at `over`
+
+local function Wanted(o)
+	return o.target ~= nil and o.over:IsVisible() and o.over:IsEnabled() and true or false
+end
+
+local function Sync(o)
+	if Fight() then return end
+	local over, button = o.over, o.button
+	local show = Wanted(o)
+	if show then
+		button:ClearAllPoints()
+		button:SetAllPoints(over)
+		button:SetFrameStrata(over:GetFrameStrata())
+		button:SetFrameLevel(math.min(10000, over:GetFrameLevel() + 5))
+	end
+	button:SetShown(show)
+end
+
+-- 0.40.2 : the game's guild window opens in its middle layer, below the hub (HIGH), so a press that opened it
+-- closes the hub, and the window can be seen ; Add a Member (DIALOG) stays.
+local function StepAside()
+	if Compat.GuildWindowShown() and ns.Hub and ns.Hub.IsOpen() then ns.Hub.Close() end
+end
+
+-- The last presses, kept in the saved file for the self-check and for reading after a /reload : when, what was
+-- pressed, and what the game showed after it.
+local KEPT = 6
+local function Remember(o)
+	local store = ns.Store and ns.Store.db
+	if type(store) ~= "table" then return end
+	local list = type(store.gamePresses) == "table" and store.gamePresses or {}
+	local name = o.target and type(o.target.GetName) == "function" and o.target:GetName() or "?"
+	table.insert(list, 1, { at = ns.Now(), aim = tostring(o.aim), pressed = tostring(name),
+		window = Compat.GuildWindowShown(), box = Compat.GuildInviteBox() ~= nil })
+	while #list > KEPT do table.remove(list) end
+	store.gamePresses = list
+end
+
+-- over : a Kit.Button. clicked(aim) : called after the player's click pressed the game's button, with the aim it was
+-- given. Returns a handle, nil when this client has no secure button :
+--   handle:Aim(frame, aim) : the game's button a click presses (nil : none) and a word for it ; out of a fight only.
+--   handle:Sync() : after `over` was turned on or off.  handle:Aimed() : the aim now.  handle.button : the secure button.
+function GameButton.Overlay(over, clicked)
+	local made, native = Kit.Make("Button", nil, UIParent, "SecureActionButtonTemplate")
+	if not native then
+		made:Hide()
+		return nil
+	end
+	made:Hide()
+	made:RegisterForClicks("AnyUp")
+	made:SetAttribute("useOnKeyDown", false) -- on the release, whatever "cast on key down" says
+	local o = { over = over, button = made }
+	made:SetScript("PostClick", function()
+		if not o.target then return end
+		Remember(o)
+		if o.aim == "window" then StepAside() end
+		if clicked then ns.Safely(clicked, o.aim) end
+	end)
+	made:HookScript("OnEnter", function()
+		over.dwOver = true
+		over.dwDress(over)
+	end)
+	made:HookScript("OnLeave", function()
+		over.dwOver = false
+		over.dwDress(over)
+	end)
+	function o:Aim(target, aim)
+		if Fight() then return end
+		self.target, self.aim = target, target and aim or nil
+		made:SetAttribute("type", target and "click" or nil)
+		made:SetAttribute("clickbutton", target)
+		Sync(self)
+	end
+	function o:Sync() Sync(self) end
+	function o:Aimed() return self.aim end
+	-- shown : it goes when `over` does, or is turned off
+	local waited = 0
+	made:SetScript("OnUpdate", function(_, elapsed)
+		waited = waited + (elapsed or 0)
+		if waited < LOOK then return end
+		waited = 0
+		if not Wanted(o) then Sync(o) end
+	end)
+	-- `over` visible : the overlay comes back, and stays above it
+	local watcher = Kit.Make("Frame", nil, over)
+	local looked = 0
+	watcher:SetScript("OnUpdate", function(_, elapsed)
+		looked = looked + (elapsed or 0)
+		if looked < LOOK then return end
+		looked = 0
+		if not Wanted(o) then return end
+		if not made:IsShown() or made:GetFrameStrata() ~= over:GetFrameStrata() or made:GetFrameLevel() <= over:GetFrameLevel() then Sync(o) end
+	end)
+	overlays[#overlays + 1] = o
+	return o
+end
+
+-- For the self-check : the game's guild button, the overlays, and the last press.
+function GameButton.Describe()
+	local shown = 0
+	for _, o in ipairs(overlays) do
+		if o.button:IsShown() then shown = shown + 1 end
+	end
+	local list = ns.Store and ns.Store.db and ns.Store.db.gamePresses
+	local last = type(list) == "table" and list[1] or nil
+	return Compat.GuildWindowButtonFacts() .. "; " .. #overlays .. " overlay(s) made, " .. shown .. " shown"
+		.. (last and ("; last press " .. math.max(0, ns.Now() - (tonumber(last.at) or 0)) .. " s ago: " .. tostring(last.pressed)
+			.. " (" .. tostring(last.aim) .. "), then the guild window " .. (last.window and "open" or "closed")
+			.. ", the Add Member box " .. (last.box and "open" or "closed")) or "; no press yet")
+end
+
 function GameButton.Login()
 	ns.OnEvent("PLAYER_REGEN_DISABLED", function()
+		for _, o in ipairs(overlays) do
+			o.button:Hide()
+			o.button:ClearAllPoints()
+		end
 		if window and window:IsShown() then
 			window:Hide()
 			ns.Print("Dawnwatch's window with the game's button closed for the fight.")

@@ -1001,12 +1001,90 @@ end
 
 function Compat.CanPinNews() return type(GuildNewsSetSticky) == "function" end
 
--- The game's own guild window (Shift+J's), opened from a click : true when the client has a way to.
-function Compat.OpenGuildWindow()
-	for _, open in ipairs({ ToggleGuildFrame, GuildFrame_Toggle }) do
-		if type(open) == "function" and pcall(open) then return true end
+-- 0.40.2 : the game's own guild window, and its Add Member box, for Dawnwatch's secure button to press its buttons
+-- (UI\GameButton.lua, Overlay). Dawnwatch never opens the window from its own code (until 0.40.1 Guild Info did, with
+-- ToggleGuildFrame) : what an addon's call shows runs as the addon's, and the window's own Invite Members would then
+-- be refused too.
+--
+-- The game's guild micro button, which opens its guild window as Shift+J does (Blizzard_MicroMenu\Mainline\
+-- MainMenuBarMicroButtons.lua:1317-1325, ToggleGuildFrame) ; nil when this client has none, or it is off.
+function Compat.GuildWindowButton()
+	local button = GuildMicroButton
+	if type(button) ~= "table" or type(button.IsEnabled) ~= "function" then return nil end
+	local ok, on = pcall(button.IsEnabled, button)
+	if not ok or not on then return nil end
+	return button
+end
+
+-- Whether the game's guild window is open. It opens in the game's middle layer (no strata of its own :
+-- Blizzard_Communities\CommunitiesFrame.xml:303), below the hub's HIGH, so an open hub may hide it.
+function Compat.GuildWindowShown()
+	local frame = CommunitiesFrame
+	if type(frame) ~= "table" or type(frame.IsVisible) ~= "function" then return false end
+	local ok, shown = pcall(frame.IsVisible, frame)
+	return ok and shown and true or false
+end
+
+-- The guild micro button in words, for the self-check : what a secure "click" needs of it (SECURE_ACTIONS.click,
+-- Blizzard_FrameXML\SecureTemplates.lua:557-564).
+function Compat.GuildWindowButtonFacts()
+	local button = GuildMicroButton
+	if type(button) ~= "table" then return "the game's guild button: none on this client" end
+	local function Ask(method, ...)
+		if type(button[method]) ~= "function" then return "not known" end
+		local ok, answer = pcall(button[method], button, ...)
+		if not ok then return "not known" end
+		return answer and "yes" or "no"
 	end
-	return false
+	local scripted = "not known"
+	if Enum and Enum.ForbiddenAspect and Enum.ForbiddenAspect.ScriptedInput then
+		scripted = Ask("HasAnyForbiddenAspects", Enum.ForbiddenAspect.ScriptedInput)
+	end
+	return "the game's guild button: shown " .. Ask("IsVisible") .. ", on " .. Ask("IsEnabled") .. ", held back "
+		.. Ask("HasAccessConstraints") .. ", scripted clicks refused " .. scripted .. "; the guild window "
+		.. (Compat.GuildWindowShown() and "open" or "closed")
+end
+
+-- The guild window's own Invite Members button (Blizzard_Communities\CommunitiesFrame.xml:582,
+-- CommunitiesInvitationFrame.lua:111-117), when the window is open on the guild and the button is on ; else nil and
+-- why : "closed" (the window is not open), "other" (it shows another community), "off" (the game turned the button
+-- off : the rank may not invite, or the guild is full : CommunitiesFrame.lua:1520-1540), "missing" (no such window).
+function Compat.GuildInviteButton()
+	local frame = CommunitiesFrame
+	if type(frame) ~= "table" or type(frame.InviteButton) ~= "table" or type(frame.GetSelectedClubId) ~= "function" then return nil, "missing" end
+	if not frame:IsVisible() then return nil, "closed" end
+	local ok, chosen = pcall(frame.GetSelectedClubId, frame)
+	local guild
+	if C_Club and type(C_Club.GetGuildClubId) == "function" then
+		local found, id = pcall(C_Club.GetGuildClubId)
+		if found then guild = id end
+	end
+	if not ok or chosen == nil or guild == nil or IsSecret(chosen) or IsSecret(guild) or chosen ~= guild then return nil, "other" end
+	if not frame.InviteButton:IsEnabled() then return nil, "off" end
+	return frame.InviteButton
+end
+
+-- The name box of the game's own Add Member box, when it is open (ADD_GUILDMEMBER, or ADD_GUILDMEMBER_WITH_FINDER_LINK
+-- when the guild has a Guild Finder listing : Blizzard_FrameXMLUtil\CommunitiesUtil.lua:240-251) ; nil when it is not.
+-- The game fills it so itself, when a player's name is Shift-clicked in chat (Blizzard_UIPanels_Game\Mainline\
+-- ItemRefHandlers.lua:24-28). Writing into it leaves its Accept the game's : the box's OnTextChanged, run by that
+-- writing, writes nothing the Accept reads (Blizzard_StaticPopup\SharedTemplates.lua:69-79, AutoComplete.lua's
+-- AutoCompleteEditBox_OnTextChanged), and the Accept takes the name from the box itself (GameDialogDefs.lua:945).
+function Compat.GuildInviteBox()
+	if type(StaticPopup_Visible) ~= "function" then return nil end
+	for _, which in ipairs({ "ADD_GUILDMEMBER", "ADD_GUILDMEMBER_WITH_FINDER_LINK" }) do
+		local ok, name, dialog = pcall(StaticPopup_Visible, which)
+		if ok and type(name) == "string" then
+			local box
+			if type(dialog) == "table" and type(dialog.GetEditBox) == "function" then
+				local found, edit = pcall(dialog.GetEditBox, dialog)
+				if found then box = edit end
+			end
+			box = box or _G[name .. "EditBox"]
+			if type(box) == "table" and type(box.SetText) == "function" then return box end
+		end
+	end
+	return nil
 end
 
 ------------------------------------------------------------------------------------------------------------

@@ -154,6 +154,11 @@ local function Build(frame)
 	mainBox = Kit.Edit(page, 260, 22, "profile-main", "your main's name, as the roster shows it", 40)
 	mainBox:SetPoint("TOPLEFT", page, "TOPLEFT", 2, -180)
 	mainBox.dwOnChange = MainTyped
+	-- 0.42.0 : the account's other characters in the guild, found by Dawnwatch, linked with a click
+	local family = Kit.Button(page, "Your Characters", 120, 22, "plain")
+	family:SetPoint("LEFT", mainBox, "RIGHT", 8, 0)
+	family:SetScript("OnClick", function() ns.Fire("ALTS_ASK", true) end)
+	Kit.Tip(family, "Your Characters", "Your other characters in this guild that have run Dawnwatch on this account: link them as one player (a main and its alts) without typing, or unlink them.")
 	Kit.Tip(mainBox, "Alt of", "Type the name of your main as the guild roster shows it; capitals do not matter. Leave it empty on your main. Guildmates then see your characters together.")
 	mainLine = Kit.Text(page, 11, "dim")
 	mainLine:SetPoint("TOPLEFT", page, "TOPLEFT", 2, -208)

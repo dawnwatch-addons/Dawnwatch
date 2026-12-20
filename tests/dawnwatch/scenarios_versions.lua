@@ -109,21 +109,23 @@ scenario("versions 0.40.1: a guildmate's copy from CurseForge asks older copies 
 		end
 		return count
 	end
-	C.ns.VERSION, C.ns.RELEASED = "0.41.0", true
+	-- releases newer than any version this workspace will reach soon (until 0.43.0 : 0.41.0, 0.41.1, 0.42.0)
+	local NEW, NEXT, BUILT = "9.1.0", "9.1.1", "9.2.0"
+	C.ns.VERSION, C.ns.RELEASED = NEW, true
 	C.ns.Roster.Hello(false)
 	sim.advance(5)
 	check(LastHello(C).rel == true, "a release copy's hello says so")
-	check(B.ns.Versions.Heard().version == "0.41.0" and B.ns.Versions.Heard().by == "Mira Vale", "Brann's copy keeps the newest release heard, and whose it is")
-	check(B:said("Your Dawnwatch is out of date:") and B:said("you have " .. mine .. ", 0.41.0 is on CurseForge (Mira Vale runs it). Update it in the CurseForge app, then restart the game."),
+	check(B.ns.Versions.Heard().version == NEW and B.ns.Versions.Heard().by == "Mira Vale", "Brann's copy keeps the newest release heard, and whose it is")
+	check(B:said("Your Dawnwatch is out of date:") and B:said("you have " .. mine .. ", " .. NEW .. " is on CurseForge (Mira Vale runs it). Update it in the CurseForge app, then restart the game."),
 		"an older copy asks its player to update, naming who runs the new one")
 	B:slash("/dw home")
-	check(B:sees("Update Dawnwatch: 0.41.0 is on CurseForge, you have " .. mine .. "."), "Home says it")
+	check(B:sees("Update Dawnwatch: " .. NEW .. " is on CurseForge, you have " .. mine .. "."), "Home says it")
 	check(not C:said("Your Dawnwatch is out of date"), "Mira's own copy is not behind")
 	-- the officers : one of them passes it on as the officers' word, which copies from 0.18.2 on read
 	sim.advance(30)
-	check(DVs(A, "0.41.0") + DVs(D, "0.41.0") == 1, "one officer passes it on, not both", DVs(A, "0.41.0") .. " + " .. DVs(D, "0.41.0"))
+	check(DVs(A, NEW) + DVs(D, NEW) == 1, "one officer passes it on, not both", DVs(A, NEW) .. " + " .. DVs(D, NEW))
 	local word = B.ns.Versions.Release()
-	check(word.version == "0.41.0" and (word.by == "Song Sky" or word.by == "Tolen Ash"), "as the officers' word, heard by everyone", word.version, word.by)
+	check(word.version == NEW and (word.by == "Song Sky" or word.by == "Tolen Ash"), "as the officers' word, heard by everyone", word.version, word.by)
 	local beforeChat = #B.chat
 	B.ns.Versions.Tell()
 	check(#B.chat == beforeChat, "told once a session, not again for the officers' word on the same version")
@@ -131,34 +133,34 @@ scenario("versions 0.40.1: a guildmate's copy from CurseForge asks older copies 
 	local E = sim.client("Varn Holloway", { guild = GUILD, class = "ROGUE" })
 	E.rankIndex = 3
 	sim.advance(60)
-	check(E.ns.Versions.Release().version == "0.41.0" and E:said("0.41.0 is on CurseForge"), "someone who logs in later hears it from an officer")
+	check(E.ns.Versions.Release().version == NEW and E:said(NEW .. " is on CurseForge"), "someone who logs in later hears it from an officer")
 	-- what does not count
-	B.ns.VERSION = "0.42.0"
+	B.ns.VERSION = BUILT
 	B.ns.Roster.Hello(false)
 	sim.advance(30)
-	check(A.ns.Versions.Heard().version == "0.41.0" and not C:said("0.42.0") and DVs(A, "0.42.0") + DVs(D, "0.42.0") == 0,
+	check(A.ns.Versions.Heard().version == NEW and not C:said(BUILT) and DVs(A, BUILT) + DVs(D, BUILT) == 0,
 		"a newer copy that is not a release (built from the workspace) asks nobody to update")
 	B.ns.VERSION = mine
 	B:hear("Mira Vale", P.Encode("H", { ver = "0.39.0", nonce = "a1", want = false, profs = "", rel = true }))
-	check(B.ns.Versions.Heard().version == "0.41.0", "an older release heard later changes nothing")
+	check(B.ns.Versions.Heard().version == NEW, "an older release heard later changes nothing")
 	B:hear("Mira Vale", P.Encode("H", { ver = "beta", nonce = "a2", want = false, profs = "", rel = true }))
-	check(B.ns.Versions.Heard().version == "0.41.0" and not B.ns.Versions.HeardRelease("not a version", "Mira Vale"), "what is not a version is not taken")
+	check(B.ns.Versions.Heard().version == NEW and not B.ns.Versions.HeardRelease("not a version", "Mira Vale"), "what is not a version is not taken")
 	-- the next release : heard and passed on the same way
-	C.ns.VERSION = "0.41.1"
+	C.ns.VERSION = NEXT
 	C.ns.Roster.Hello(false)
 	sim.advance(30)
-	check(B:said("0.41.1 is on CurseForge (Mira Vale runs it)") and B.ns.Versions.Release().version == "0.41.1", "the next release asks again, and the officers' word follows")
+	check(B:said(NEXT .. " is on CurseForge (Mira Vale runs it)") and B.ns.Versions.Release().version == NEXT, "the next release asks again, and the officers' word follows")
 	B:slash("/dw diag")
-	check(B:said("Versions: this is " .. mine .. " (not a release zip); 0.41.1 is on CurseForge, said by "), "the self-check says where the word came from")
+	check(B:said("Versions: this is " .. mine .. " (not a release zip); " .. NEXT .. " is on CurseForge, said by "), "the self-check says where the word came from")
 	-- kept across a reload, before anyone repeats it
 	B:reload()
 	sim.advance(1)
-	check(B.ns.Versions.Heard().version == "0.41.1" and B.ns.Versions.Behind() == "0.41.1", "the release heard is kept across a reload")
+	check(B.ns.Versions.Heard().version == NEXT and B.ns.Versions.Behind() == NEXT, "the release heard is kept across a reload")
 	-- the officers' Versions page shows the newest
 	A:slash("/dw settings")
 	A:click("Developer mode: everyone's Dawnwatch version")
 	A:slash("/dw versions")
-	check(A:sees("On CurseForge: 0.41.1, said by "), "the Versions page shows the version on CurseForge")
+	check(A:sees("On CurseForge: " .. NEXT .. ", said by "), "the Versions page shows the version on CurseForge")
 	sim.advance(20)
 	local errors = {}
 	for _, client in ipairs({ A, B, C, D, E }) do for _, e in ipairs(client.errors) do errors[#errors + 1] = e end end

@@ -5,7 +5,10 @@
 --     (C_GuildInfo.SetMOTD is restricted), and since 0.40.0 no macro runs it either (/gmotd is not one of the game's
 --     secure slash commands : UI\GameButton.lua) : the window gives the /gmotd line to copy and send in chat.
 --   * The guild's information : the game lets no addon and no slash command change it. Dawnwatch shows it, keeps a
---     draft to work on, copies it out and opens the game's guild window, where it is pasted in.
+--     draft to work on, copies it out and opens the game's guild window, where it is pasted in. Since 0.40.2 that
+--     button presses the game's own guild micro button (UI\GameButton.lua, Overlay) : until 0.40.1 Dawnwatch called
+--     ToggleGuildFrame itself, so the window ran as Dawnwatch's, and the game could then refuse its own Invite
+--     Members (Core\Compat.lua, GuildWindowButton). In a fight the click says to press Shift+J.
 --   * The guild's news : the game's own list ; a piece of it pinned to the top, or taken off, as the game's news
 --     menu does (GuildNewsSetSticky), when the player's rank may set the message of the day.
 local ADDON, ns = ...
@@ -17,7 +20,7 @@ local GuildInfo = ns.Part("GuildInfoTab")
 
 local MOTD_LETTERS, INFO_LETTERS = 128, 500
 
-local page, motdNow, motdBox, motdSet, infoNow, draft, count, copy, openGame, news, pin, newsNote
+local page, motdNow, motdBox, motdSet, infoNow, draft, count, copy, openGame, openSecure, news, pin, newsNote
 local sentMotd -- what the player last set, until the game shows it
 local shownMotd -- and what the game then showed
 
@@ -93,6 +96,7 @@ local function Draw()
 	local letters = #(draft:GetText() or "")
 	count:SetText(letters .. " / " .. INFO_LETTERS .. " letters" .. (letters > INFO_LETTERS and ": the game keeps the first " .. INFO_LETTERS or ""))
 	Kit.Colour(count, letters > INFO_LETTERS and "bad" or "dim")
+	if openSecure then openSecure:Aim(Compat.GuildWindowButton(), "window") end
 
 	-- the news
 	local items = NewsItems()
@@ -201,8 +205,17 @@ local function Build(frame)
 	openGame = Kit.Button(page, "Open the Game's Guild Window", 210, 24, "gold")
 	openGame:SetPoint("LEFT", copy, "RIGHT", 6, 0)
 	openGame:SetScript("OnClick", function()
-		if not Compat.OpenGuildWindow() then ns.Print("The game's guild window would not open from here: press Shift+J.") end
+		-- only when the game's button is not laid over it : in a fight, or when this client gives none
+		ns.Print((Compat.InCombat() and "In a fight Dawnwatch cannot press the game's buttons" or "The game's guild window cannot be opened from here")
+			.. ": press Shift+J for it.")
 	end)
+	-- the press closes the hub when the window opened (UI\GameButton.lua, StepAside) ; else it says so
+	openSecure = ns.GameButton.Overlay(openGame, function()
+		if not Compat.GuildWindowShown() then ns.Print("The game did not open its guild window for Dawnwatch's button: press Shift+J for it.") end
+	end)
+	if openSecure then
+		Kit.Tip(openSecure.button, "The game's guild window", "Opens it, as Shift+J does. There: the Info tab, then the guild information's Edit, paste over its text with Ctrl+V, and Accept. The game lets no addon change it, and has no slash command for it.")
+	end
 	Kit.Tip(openGame, "The game's guild window", "There: the Info tab, then the guild information's Edit, paste over its text with Ctrl+V, and Accept. The game lets no addon change it, and has no slash command for it.")
 	local why = Kit.Text(page, 10, "dim")
 	why:SetPoint("TOPLEFT", current, "BOTTOMLEFT", 2, -6)

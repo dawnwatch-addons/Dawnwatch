@@ -3,7 +3,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "0.40.1"
+ns.VERSION = "0.43.0"
 -- 0.40.1 : false in the workspace. tools\dawnwatch_package.py --release (the release workflow) writes true into the
 -- zip that goes to GitHub and CurseForge, so a copy from there can tell guildmates so (Features\Versions.lua).
 ns.RELEASED = false
@@ -294,6 +294,7 @@ ns.DefaultSettings = {
 	deathAsk = "never",           -- ask whether to call after a death : never / seen (only when hostile players were seen) / always
 	shareLocation = false,        -- opt-in
 	shareProfile = false,         -- opt-in
+	sharePlayed = false,          -- opt-in (0.43.0) : levelling times by time played, beside the hello
 	shareRecipes = true,          -- recipes read from the player's own profession book are told to the guild
 	requestNotice = true,         -- a chat line when a crafting request is asked of the player, or is one the player can make
 	eventNotice = true,           -- a chat line when a guildmate posts an event

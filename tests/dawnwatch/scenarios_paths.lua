@@ -287,7 +287,16 @@ scenario("guild info: officers set the message of the day by the game's /gmotd, 
 	A:click("Copy")
 	check(A:said("press Ctrl+C"), "Copy selects it for Ctrl+C")
 	A:click("Open the Game's Guild Window")
-	check(A.guildFrameOpened == 1, "the game's guild window opens, where it is pasted in")
+	check(A.guildWindow.shown and not A.guildWindow.tainted and (A.guildFrameOpened or 0) == 0,
+		"the game's guild window opens, where it is pasted in: by the game's own guild button (0.40.2), Dawnwatch calls nothing itself")
+	check(not A.ns.Hub.IsOpen(), "the hub closed, so the game's window (in a lower layer) can be seen")
+	A.toggleGuildWindow(true) -- the player closes it
+	A:slash("/dw guildinfo")
+	sim.frames(1)
+	A.scriptedClicksRefused = true
+	A:click("Open the Game's Guild Window")
+	check(not A.guildWindow.shown and A.ns.Hub.IsOpen() and A:said("did not open its guild window"), "the game refused the press: the hub stays, and says to press Shift+J")
+	A.scriptedClicksRefused = nil
 
 	A:click("Ask Again")
 	sim.advance(1)
