@@ -17,6 +17,18 @@
 --   CanGuildInvite : client.canInvite (true unless a scenario sets it false).
 --   A secure button, and every frame that holds it, refuses to be shown, hidden, moved or changed by addon code in a
 --   fight (client.combat), as the game does ("ADDON_ACTION_BLOCKED") : an error, which fails the scenario.
+--   0.40.2 : the "click" action presses the button its clickbutton attribute names, from the game's own code
+--   (SecureTemplates.lua:557-564) : what that press opens is the game's (sim.trusted while it runs).
+--   client.scriptedClicksRefused : the game refuses such presses (a button's ScriptedInput forbidden aspect).
+--   The game's guild window (CommunitiesFrame : open or not, the community chosen in it), its Invite Members button,
+--   its guild micro button (GuildMicroButton : toggles the window) and its Add Member box (StaticPopup_Visible).
+--   client.toggleGuildWindow(trusted) : the window opened or closed by the game's own code (the micro button, Shift+J)
+--   or by an addon's call (then all it opens runs as the addon's). Opened, it shows client.lastClub when set (another
+--   community, chosen last), else the guild ; client.guildWindow = { shown, selectedClubId, tainted }.
+--   The Invite Members button is on while the window shows the guild and the rank may invite (client.guildFull : off).
+--   Pressed, it opens the Add Member box (client.guildBox = { shown, which, text, trusted } ; which is
+--   ADD_GUILDMEMBER_WITH_FINDER_LINK when client.guildListed). client:acceptGuildBox() : the player presses its
+--   Accept : the game invites the name in it when the box is the game's, and refuses an addon's (an error).
 local sim = ...
 
 local GUARDED = { "Show", "Hide", "SetShown", "SetPoint", "ClearAllPoints", "SetAllPoints", "SetSize", "SetWidth", "SetHeight",
@@ -77,6 +89,14 @@ sim.templates.SecureActionButtonTemplate = function(widget, client, env)
 			end
 			-- the game's secure guild slash command (0.32.0 : /gpromote) : mock_paths.lua
 			for _, act in ipairs(sim.macroActs or {}) do act(client, macro) end
+		elseif Modified("type", button) == "click" then
+			local delegate = Modified("clickbutton", button)
+			if delegate and not client.scriptedClicksRefused then
+				sim.trusted = (sim.trusted or 0) + 1
+				local ok, err = pcall(delegate.Click, delegate, button)
+				sim.trusted = sim.trusted - 1
+				if not ok then error(err, 0) end
+			end
 		end
 	end)
 	-- the mouse pressed and let go on it : each half that it was registered for
@@ -122,6 +142,69 @@ sim.extend(function(client, env)
 		end
 		return out
 	end }
+	-- 0.40.2 : the game's guild window, its buttons and its Add Member box (plain tables : nothing of them is drawn)
+	local function GuildClub() return client.guild and 7001 or nil end
+	local function Trusted() return (sim.trusted or 0) > 0 end
+	env.C_Club = env.C_Club or {}
+	env.C_Club.GetGuildClubId = GuildClub
+	local guildWindow = { shown = false, selectedClubId = nil, tainted = false }
+	client.guildWindow = guildWindow
+	client.toggleGuildWindow = function(trusted)
+		if guildWindow.shown then
+			guildWindow.shown = false
+			return
+		end
+		guildWindow.shown = true
+		guildWindow.selectedClubId = client.lastClub or GuildClub()
+		if not trusted then guildWindow.tainted = true end
+	end
+	local box = { shown = false, text = "", trusted = false }
+	client.guildBox = box
+	local editBox = {
+		SetText = function(_, text) box.text = text end,
+		GetText = function() return box.text end,
+	}
+	local dialog = { GetEditBox = function() return editBox end }
+	env.StaticPopup_Visible = function(which)
+		if box.shown and which == box.which then return "StaticPopup1", dialog end
+		return nil
+	end
+	local inviteButton = {}
+	function inviteButton:IsEnabled()
+		return guildWindow.shown and guildWindow.selectedClubId ~= nil and guildWindow.selectedClubId == GuildClub()
+			and client.canInvite ~= false and not client.guildFull
+	end
+	-- CommunitiesInviteButton_OnClick -> CommunitiesUtil.OpenInviteDialog -> StaticPopup_Show ; a hidden or disabled
+	-- button does nothing when clicked (as Methods:Click in mock.lua)
+	function inviteButton:Click()
+		if not self:IsEnabled() then return end
+		box.shown, box.text = true, ""
+		box.which = client.guildListed and "ADD_GUILDMEMBER_WITH_FINDER_LINK" or "ADD_GUILDMEMBER"
+		box.trusted = Trusted() and not guildWindow.tainted
+	end
+	env.CommunitiesFrame = {
+		InviteButton = inviteButton,
+		IsVisible = function() return guildWindow.shown end,
+		GetSelectedClubId = function() return guildWindow.selectedClubId end,
+	}
+	env.GuildMicroButton = {
+		GetName = function() return "GuildMicroButton" end,
+		IsVisible = function() return true end,
+		IsEnabled = function() return client.noGuildMicroButton ~= true end,
+		Click = function() client.toggleGuildWindow(Trusted()) end,
+	}
+	client.acceptGuildBox = function(self)
+		if not box.shown then error("the game's Add Member box is not open", 2) end
+		box.shown = false
+		if not box.trusted then
+			self.errors[#self.errors + 1] = "ADDON_ACTION_FORBIDDEN: the Add Member box was opened by addon code; the game refuses its Accept (C_GuildInfo.Invite)"
+			return
+		end
+		if box.text == "" then return end
+		local who = box.text
+		self.invited[#self.invited + 1] = who
+		sim.after(0.3, function() self:fire("CHAT_MSG_SYSTEM", env.ERR_GUILD_INVITE_S:format(who)) end)
+	end
 	-- the player sends a line in chat themselves : the game's own code runs it
 	client.typeInChat = function(self, text)
 		local who = text:match("^/ginvite (.+)$")

@@ -63,7 +63,7 @@ local function Prune()
 	local now, names = ns.Now(), {}
 	for name, line in pairs(kept) do
 		local entry = Unpack(name, line)
-		if not entry or now - entry.last > Config.PROSPECTS_DAYS * 86400 or ns.Roster.Get(name) then
+		if not entry or now - entry.last > Config.PROSPECTS_DAYS * 86400 or ns.Roster.Get(name) or (ns.Alts and ns.Alts.IsMine(name)) then
 			kept[name] = nil
 		else
 			names[#names + 1] = entry
@@ -88,7 +88,7 @@ local function Take(results)
 		if name and name ~= ns.Me() then
 			if player.guild ~= "" then
 				kept[name] = nil -- found a guild of their own since
-			elseif not ns.Roster.Get(name) and player.level >= lowest then
+			elseif not ns.Roster.Get(name) and player.level >= lowest and not (ns.Alts and ns.Alts.IsMine(name)) then -- (0.42.0 : nor the account's own)
 				guildless = guildless + 1
 				local entry = Unpack(name, kept[name])
 				if entry then

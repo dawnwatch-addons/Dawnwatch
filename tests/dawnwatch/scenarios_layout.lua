@@ -6,9 +6,9 @@
 -- Every page in its section, in the sidebar's order.
 local PLACES = {
 	{ "home", "home" },
-	{ "character", "guide", "gear", "attunements", "wishlist", "achievements", "profile", "uniforms" },
+	{ "character", "mygear", "guide", "gear", "attunements", "wishlist", "achievements", "profile", "uniforms" },
 	{ "chat", "chat" },
-	{ "guild", "roster", "news", "nearby", "activity", "makeup", "invites", "paths" },
+	{ "guild", "roster", "news", "nearby", "activity", "speedruns", "makeup", "invites", "paths" },
 	{ "board", "board", "polls", "needs" },
 	{ "rally", "muster", "watch", "patrols", "overlordreport", "leaderboard", "camps", "enemies", "watchwindow", "places" },
 	{ "crafting", "artisans", "plan", "requests", "coverage" },
@@ -55,7 +55,7 @@ scenario("layout: every page in its place, the sidebar in three groups, Leading 
 		for index = 2, #place do want[#want + 1] = place[1] .. ":" .. place[index] end
 	end
 	check(table.concat(keys, " ") == table.concat(want, " "), "every page in its section, in order", table.concat(keys, " "))
-	check(#keys == 58, "58 pages including the dev features and three test tabs", #keys)
+	check(#keys == 60, "60 pages including the dev features and three test tabs (0.41.0: My Gear, 0.43.0: Speedruns)", #keys)
 
 	-- an officer : the three groups, every section
 	A:slash("/dw home")
@@ -63,8 +63,8 @@ scenario("layout: every page in its place, the sidebar in three groups, Leading 
 		"an officer's sidebar: You, Guild and Leading, with Settings at the foot", Sidebar(sim, A))
 	check(A.env.DawnwatchHub.side and A:button("Leading").state:GetText() == "Fold", "an officer's Leading is open, and can be folded")
 	A:click("Character")
-	check(A.ns.Hub.Current() == "guide" and A:button("Gear") ~= nil and A:button("Attunements") ~= nil and A:button("Wishlist") ~= nil
-		and A:button("Achievements") ~= nil and A:button("My Profile") ~= nil, "Character opens on the Gear Guide, with Gear, Attunements, Wishlist, Achievements and My Profile beside it")
+	check(A.ns.Hub.Current() == "mygear" and A:button("Gear Guide") ~= nil and A:button("Gear") ~= nil and A:button("Attunements") ~= nil and A:button("Wishlist") ~= nil
+		and A:button("Achievements") ~= nil and A:button("My Profile") ~= nil, "Character opens on My Gear (0.41.0), with the Gear Guide, Gear, Attunements, Wishlist, Achievements and My Profile beside it")
 	A:click("Gear")
 	check(A.ns.Hub.Current() == "gear", "Gear is one click from Character")
 	A:click("Events & Loot")

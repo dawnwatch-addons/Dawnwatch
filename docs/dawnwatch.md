@@ -714,6 +714,21 @@ thats easily visible to all members on the bottom right of the window"). New fil
     asked, shows the game's answer (a system line naming the player within 15 seconds), and answers a request for
     that player. A guildmate's name, or none: no macro, the button greyed.
   - **Ask Someone Who Can**, for a rank that may not: an invite request with a word (60 letters).
+  - **Invite** (0.40.2; the user, 2026-12-18: "i didnt mean to literally make people copy/paste it"): 0.40.0's
+    `/ginvite` line to type or copy stays under it. The game takes an invite from its own Add Member box only when
+    its own code opened the box: the Accept reads the box's `which`, written by whoever showed it
+    (`StaticPopup.lua:695-731`), so an addon's `StaticPopup_Show` would make the Accept the addon's. Invite is
+    Dawnwatch's button with the game's secure action button of the "click" kind laid over it
+    (`GameButton.Overlay`; `SECURE_ACTIONS.click`, `SecureTemplates.lua:557-564`): the player's click presses the
+    guild window's own Invite Members (`CommunitiesFrame.InviteButton`), and the game's code opens its box. After
+    the click (`PostClick`) Dawnwatch writes the name into the box (`Compat.GuildInviteBox`: the box's
+    `OnTextChanged` writes nothing the Accept reads) and steps aside; the player presses Accept, and the game's
+    "You have invited" answer counts as before. Invite Members is on only while the guild window is open on the
+    guild (`CommunitiesFrame.lua:1520-1540`): until then the same button says Open the Guild Window and presses
+    the game's guild micro button (`GuildMicroButton`, as Shift+J); on another community the window says to choose
+    the guild. The window looks at the game's guild window four times a second while it is open. The overlay hangs
+    from UIParent, so the window still opens in a fight; it goes as a fight starts and Invite waits. When the game
+    turns the press down (no box, or no guild window, after the click), the window says so and points at the line.
   - A fight: the window does not open (a line says to wait) and closes at `PLAYER_REGEN_DISABLED`, because a frame
     that holds a secure button cannot be shown, hidden or changed by addon code in combat. Nothing in it is touched
     while hidden or in a fight.
@@ -1724,12 +1739,82 @@ message of the day or the guild information (`CanEditMOTD`, `CanEditGuildInfo`).
   the game's button running `/gmotd text`. It is called done when `GUILD_MOTD` brings the same text ; after ten
   seconds without it a chat line says to look in the game's guild window.
 - **The guild information**: `GetGuildInfoText` shown ; a draft box (500 letters counted), Copy (selects it for
-  Ctrl+C), and Open the Game's Guild Window (`ToggleGuildFrame`). Neither an addon nor a slash command may change
-  it here.
+  Ctrl+C), and Open the Game's Guild Window: until 0.40.1 `ToggleGuildFrame` called by Dawnwatch, so the window ran
+  as Dawnwatch's and its own Invite Members could then be refused; since 0.40.2 the game's guild micro button,
+  pressed by a secure "click" button laid over it (`GameButton.Overlay`; in a fight a chat line says Shift+J).
+  Neither an addon nor a slash command may change it here.
 - **The game's guild news**: `GetNumGuildNews`, `C_GuildInfo.GetGuildNewsInfo` (headers left out ; the game's
   `GUILD_NEWS_FORMAT<kind>` sentence where it has one ; an item's link kept for its name), `QueryGuildNews`,
   `GUILD_NEWS_UPDATE`. Pin / Unpin is the game's `GuildNewsSetSticky(index, 1/0)`, offered only where
   `CanEditMOTD` says yes, as in the game's own news menu.
+
+## My Gear (0.41.0)
+
+The user, 2026-12-19: "instead of 'bis and pre-bis' being the first thing that comes up, i want current gear to be
+the first thing that comes up, and then i want there to be a potential/easy upgrades section, that is dynamic and
+based on the players level/talents/situation". Character opens on **My Gear** (`/dw mygear`); the Gear Guide and the
+guild's Gear page follow it.
+
+- **Left:** what the player wears, slot by slot, each scored for the spec at the level: 100 is the best item the
+  data holds that the character may wear now in that slot. A red `!` marks a weak spot (an empty slot an easy
+  upgrade fills, or from level 15 an item more than 6 item levels below the level; from level 50 a missing
+  enchant is marked too); a gold
+  `+` marks a slot with an easy upgrade. A click on a slot shows it alone with all of its upgrades.
+- **Right:** the easy upgrades by where to get them, easiest first: **Already yours** (bags, and the bank as last
+  seen), **Your quest log** (choices and rewards of the quests in it), **Dungeons near your level** (bosses' drops
+  of required level up to ten below; inside a dungeon its own drops come first; trash drops are left out),
+  **A guildmate crafts it** (only with a guildmate whose recipe list has it), **Cheap on the auction house**
+  (bind on equip, green or blue, a price Auctionator saw at or under level² × 50 copper, a gain of 20 (10 from
+  level 40), one per slot, at most 3/5/8 by level). World drops are never offered.
+- The spec: the one chosen, else the talents', else the class's usual levelling spec (Arms, Retribution, Beast
+  Mastery, Combat, Shadow, Enhancement, Frost, Affliction, Feral). Weights are the Gear Guide's level-60 ones with
+  stamina, armour and (for casters) spirit and intellect raised for levelling.
+- Proficiencies: mail for hunters and shamans and plate for warriors and paladins from level 40; Dual Wield for
+  rogues from 10, warriors and hunters from 20. "Next 2 levels too" (on as installed) adds items marked "at N".
+- Data: `addons\Dawnwatch_Data\Levelling.lua`, written by `tools\dawnwatch_levelling.py` from the Gear Guide's
+  sources (AtlasLoot, the game's item tables of build 71427): 4457 items of quality 2 to 4 up to level 60, about
+  330 KB in the load-on-demand data addon. Quest rewards come only from the player's own quest log: a quest
+  reward that binds on pickup has no source in AtlasLoot, so it is not in the data.
+- The draft's paper doll and 3D model were left out: with the upgrades beside it the page has not the room. The
+  Gear page shows the player in 3D; Ctrl-click (or the menu's Try It On) puts an item on in the game's dressing room.
+
+## Alts linked by Dawnwatch (0.42.0)
+
+The user, 2026-12-19: "automatic alt tracking/linking (if they have dawnwatch and it is detected that they are an alt
+in the same guild)". DawnwatchDB is one file for every character of a WoW account: each character writes itself into
+`DawnwatchDB.characters` (name, guild, class, level, when; forgotten after 180 days). When another of the account's
+characters is in the same guild, a window asks once a session (never in a fight): **Link** (the main chosen;
+suggested: the most time played, else the highest level), **Not Now**, **Never**. `/dw alts` and My Profile's
+**Your Characters** open it any time; once linked it offers **Unlink**.
+
+- A link is the same claim a player types on My Profile: each alt says "I am an alt of ..." of itself, on its own
+  next login, and the guild hears it with that alt's profile while "Share my profile" is on. No account is named or
+  sent, and nobody's Dawnwatch says it of another character.
+- A claim typed by hand that differs from the link is not overwritten: the window asks which stands. Unlinking takes
+  back only the claims the link set.
+- The family's choices live per guild in the account's file (`guilds[guild].family`); the claim the link set, per
+  character (`DawnwatchCharDB.alts.auto`).
+- The account's own characters are never recruiting prospects.
+- Only alts on the same WoW account are found: others are still claimed by hand.
+
+## Levelling speedruns (0.43.0)
+
+The user, 2026-12-19: "speedrunning leaderboards based on user's /played". **Members > Speedruns**
+(`/dw speedruns`): fastest to 60 and to each ten levels, and **Levelling now** (time played per level since first
+seen, below 60, heard from in two weeks); by class; all time or the officers' season.
+
+- Dawnwatch asks the game for the time played (RequestTimePlayed) 8 seconds after login and 2 seconds after each
+  level up. The answer's total less its time at this level is the time played when the level was reached: exact,
+  read at that level. Levels reached before Dawnwatch watched have no time: a character is on the boards from the
+  first level it was seen at ("seen from level N"), never with a guess.
+- The game's "Total time played" line stays out of the chat for Dawnwatch's own questions only: the chat windows
+  stop listening for that one answer (their TIME_PLAYED_MSG) and listen again right after it, or after 10 seconds
+  without one. A /played the player types shows as always.
+- Shared only with **Share my levelling times** (on the page; off as installed), beside the hello (`TP`). The
+  player's own line shows on the boards either way, marked "only you see this" while not shared.
+- Seasons: an officer starts one (Start a Season) and ends it; its boards hold only characters Dawnwatch first saw
+  at level 1 or 2 within it. Times are each player's own Dawnwatch's word, like every other shared stat; times
+  beyond the total played are refused.
 
 ## Wire protocol, version 1
 
@@ -1766,6 +1851,8 @@ end of a kind is read by older clients as before. A kind a client does not know 
 | `PF` | an officer | the officers' word on one member (0.32.0): `w=` the member, `f=` facts `letter:value:by:at` (base 36) |
 | `PK` | an officer | KinFolk's records imported (0.34.0), a sheet `kin1`..`kin8`: `t=` the import's stamp, `n=` its parts, `m=` members, `x=` inviters and rank changes (0.36.0; see Paths and promotions) |
 | `PN` / `PD` | a member / an officer | promotion request (…, status `O`/`D`/`X`, rank asked from, a word) ; verdict `P` promoted / `N` not this time, a word |
+| `TP` | anyone with "Share my levelling times" (0.43.0), beside the hello | level, time played in seconds, the time played when it reached each of 10, 20 ... 60 and the first level Dawnwatch saw (`level:seconds`, joined by `,`), the moment it was first seen at level 1 or 2 |
+| `SN` | an officer (0.43.0) | the levelling season: revision, name, from, to (0 while it runs); repeated by officers to a newcomer's `Q` with `O` |
 
 An id is `owner:time36:count36`, for example `Song Sky:t2k9xa:3`.
 
@@ -2099,6 +2186,12 @@ Run `/reload` first on both. Errors are in `/bugsack`.
 | 254 | 0.40.0: in that window, type two letters of someone you whispered or grouped with lately, or a prospect or recruit | A list under the box with their names and where each comes from ("online, known to the game", "recruit", "asked by ..."); Down and Enter, or a click, puts the name in. No guildmate is listed. **Say if the game's own names never show.** |
 | 255 | 0.40.0: an officer, Officers › Guild Info: type a message of the day, Set Message of the Day | A window with "/gmotd <text>" to copy; sent in chat, the guild's message changes and the window says Done. |
 | 256 | After 0.40.1 is released: a guildmate updates from the CurseForge app and logs in while someone on 0.40.0 and an officer with 0.40.1 are online | The 0.40.0 copy prints "Your Dawnwatch is out of date: you have 0.40.0, 0.40.1 is on CurseForge. Update it ..." (an officer's Dawnwatch passed it on); `/dw diag` on the guildmate's copy says "this is 0.40.1 (released)". Copies deployed from the workspace say "(not a release zip)" and never ask anyone to update. |
+| 257 | 0.40.2, `/reload`: Add Member, a rank that can invite, the game's guild window closed; type the name of a player online and in no guild | The button says Open the Guild Window: a click opens the game's guild window on the guild, Dawnwatch's main window closes so it can be seen (Add a Member stays), and the button says Invite. Click Invite: the game's own Add Member box opens with the name in it, and Dawnwatch's window goes. Press its Accept: the game invites them, with no "blocked" box, and the chat says "You have invited ...". **Say if nothing opens, if a "blocked" box shows at either click or at Accept, or if the name is not in the box.** If something fails: `/dw diag`, then `/reload`; its line "The game's buttons" says what the guild button allows and what the last press did (also kept in DawnwatchDB.gamePresses). |
+| 258 | 0.43.0, full restart (new files): Character | Character opens on **My Gear**: what you wear on the left with a score each, red `!` and gold `+` marks; on the right "Easy upgrades" with Already yours / Your quest log / Dungeons near your level. The info line names your spec and why ("from your talents" or "the class's usual levelling spec"). Click a slot: that slot alone; All Slots goes back. Ctrl-click an upgrade: the game's dressing room puts it on. **Say if an upgrade is offered that your class cannot wear, or one that is plainly worse.** |
+| 259 | 0.43.0: at a bank, open it, close it; My Gear | Something in the bank that beats what you wear shows under Already yours, "in your bank". |
+| 260 | 0.43.0: log in on another character of the same WoW account that is in the guild | About 12 seconds after login a window "Your Characters" names the other character(s) and asks Link / Not Now / Never. Link: chat says "Linked: this character is an alt of ..."; with Share my profile on, a guildmate's roster shows this character under the main. **Say if the window comes in a fight or more than once a session.** |
+| 261 | 0.43.0: after login, wait 10 seconds | No "Total time played" line in chat. `/dw diag`: "Speedruns: yours level N, ... played" and "asked the game 1 times". Type `/played`: the game's line shows as always. **Say if the line shows by itself after login or after a level up, or if `/played` stops showing it.** |
+| 262 | 0.43.0: Members › Speedruns, tick Share my levelling times; a guildmate with 0.43.0 opens Speedruns › Levelling now | Your character listed with time per level, "seen from level N". After your next level up, Fastest to <that level> (if a ten) lists it. |
 | 246 | 0.39.2, `/reload`: `/dw guide`, Raid BiS, Guide: "Wowhead: True BiS" (a feral druid; another spec shows its own sets) | The doll and the model wear Wowhead's set; the line under the choices reads "Raid BiS: Wowhead's True BiS (Wowhead, Lexolas, 14 Dec 2026, read on 16 December 2026)"; a slot's list: "Wowhead's True BiS", then the next 5 by score. Choose Pre-raid and back: each keeps its own guide. **Say if a set's item shows a red question mark or no name** (the game has not sent it yet; it should fill in within seconds). |
 | 151 | 0.23.0, `/reload`: right-click a chat tab, Create New Window, name it Dawnwatch; then `/dw chatbox` | A Chat Box page between Look and Automatic: six kinds, each "Show in" General (the main tab), every tab you have but the combat log, Nowhere. The row of pages fits the window. |
 | 152 | Send Calls for help to Dawnwatch; `/dw test` | The call's line in the Dawnwatch tab, and "That was a test call" in the tab you are reading. **Say if a line lands in the wrong tab.** |
@@ -2167,6 +2260,7 @@ After the tests, `/reload` once more: the self-check and saved data are then on 
 | Recruiting's Post for every rank that may invite (0.40.0): the officers' ads read only, posted with a click; only officers write, change, move and remove them | passed (the mock's `CanGuildInvite` answers per client) | **to do** (step 252): who the guild's rank settings let invite |
 | Add a Member (0.40.0): no macro (the game refused /ginvite from one); the /ginvite line to type or copy; the game's "You have invited" answer counts as sent (request answered, recruit Invited); names suggested as typed (requests, recruits, prospects, the game's own) | passed (the mock refuses /ginvite and /gmotd in a macro, as the game did) | **to do** (steps 253, 254): whether the game's own names come (`C_AutoComplete`) |
 | Message of the day (0.40.0): the /gmotd line to copy and send, no macro | passed | **to do** (step 255) |
+| Add Member's Invite (0.40.2): the game's own Invite Members pressed by a secure "click" button over Dawnwatch's, the guild window opened first by the game's guild button, the name written into the game's box, the player's Accept; the line kept for a fight or a refusal; Guild Info opens the guild window by the game's button | passed (the mock refuses the Accept of a box an addon opened, and anything opened from a guild window an addon opened) | **to do** (step 257): whether this client lets a secure button press its Invite Members and guild button |
 | Update notice from released copies (0.40.1): a copy from the release zip says so in its hello; older copies are told, an officer passes it on as `DV` | passed (the packer refuses a workspace marked as a release) | **to do** (step 256), once 0.40.1 is released |
 | Wowhead's raid sets as guides with the raids (0.39.2): each set a choice, its items on the doll, the next by score, a guide kept per phase, scores over 100 for unconfirmed drops; the Princess rings' sides | passed with the real data | **to do** (step 246) |
 | The player's race and its racials in the picks; only the side's races | passed (the mock's `UnitRace` answers as the game's) | **to do** (step 213): whether `UnitRace` gives the race's number here |

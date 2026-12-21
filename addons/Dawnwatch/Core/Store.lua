@@ -118,6 +118,13 @@ function Store.Guild()
 	return guild
 end
 
+-- One part of the account's own data, made if it is not there : Store.AccountPart("characters") (0.42.0 : every
+-- character of the account that ran Dawnwatch). Never sent anywhere.
+function Store.AccountPart(key)
+	if type(Store.db[key]) ~= "table" then Store.db[key] = {} end
+	return Store.db[key]
+end
+
 -- One part of the guild's data, made if it is not there : Store.GuildPart("polls"). nil without a guild.
 function Store.GuildPart(key)
 	local guild = Store.Guild()

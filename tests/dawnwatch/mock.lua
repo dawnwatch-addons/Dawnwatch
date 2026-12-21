@@ -238,6 +238,7 @@ function Methods:RegisterUnitEvent(event, unit)
 	self._unitEvents[event] = unit
 end
 function Methods:UnregisterEvent(event) self._events[event], self._unitEvents[event] = nil, nil end
+function Methods:IsEventRegistered(event) return self._events[event] == true or self._unitEvents[event] ~= nil end
 
 function Methods:CreateTexture(name, layer, template)
 	Need(layer == nil or LAYERS[layer], "CreateTexture: unknown layer " .. tostring(layer))
@@ -1427,6 +1428,15 @@ function Client:click(label)
 	local button = self:button(label)
 	if not button then error("no visible button \"" .. label .. "\"", 2) end
 	if not button._enabled then error("the button \"" .. label .. "\" is disabled", 2) end
+	-- the mouse lands on what lies on top : a visible button laid over this one (SetAllPoints, a higher level), such
+	-- as the game's secure button over one of Dawnwatch's (0.40.2, UI\GameButton.lua Overlay), takes the click
+	for _, widget in ipairs(self.widgets) do
+		local all = widget ~= button and widget._kind == "Button" and widget._points and widget._points.ALL
+		if all and all[1] == button and Visible(widget) and widget._enabled and (widget._level or 1) > (button._level or 1) then
+			button = widget
+			break
+		end
+	end
 	button:Click()
 	sim.layout(self)
 end

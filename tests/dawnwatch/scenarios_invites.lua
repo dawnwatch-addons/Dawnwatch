@@ -2,7 +2,9 @@
 -- rank cannot invite, on the bell and the Invites page of those who can. 0.40.0 : the game refuses /ginvite run from
 -- a macro (the user saw it), so the window gives the /ginvite line for the player to send in chat (client:typeInChat in
 -- mock_invites.lua, which also refuses C_GuildInfo.Invite to addon code and /ginvite in a macro), and suggests names
--- as they are typed. Joined to scenarios.lua by run.py.
+-- as they are typed. 0.40.2 : Invite presses the game's own Invite Members button in its guild window (opening that
+-- window first when it is closed), so the game's own Add Member box opens with the name in it, and the player
+-- presses its Accept (mock_invites.lua : the guild window, its buttons, the box). Joined to scenarios.lua by run.py.
 
 local function Joins(sim, client, name)
 	sim.extras[#sim.extras + 1] = { guild = GUILD, name = name, class = "MAGE", level = 30 }
@@ -123,7 +125,7 @@ scenario("invites: a member whose rank cannot invite asks; the request is on the
 	check(B.ns.Invites.Get(record.id).status == "D" and A.ns.Invites.StateOf(A.ns.Invites.Get(record.id)) == "joined", "joining closes it for all")
 end)
 
-scenario("invites: since 0.40.0 the window holds nothing of the game's own, so it stays open in a fight and opens in one", function(sim, check)
+scenario("invites: since 0.40.0 the window holds nothing of the game's own (0.40.2 : its secure button hangs from UIParent), so it stays open in a fight and opens in one", function(sim, check)
 	local A, B = Guild(sim, 2)
 	A.rankIndex = 0
 	A:slash("/dw invite Kael Stormwind")
@@ -210,5 +212,113 @@ scenario("invites, names 0.40.0: the name box suggests players who are not in th
 	check(A.ns.Invites.Suggest("")[1].name == "Lysa Brightwater" and A:sees("your target"), "the target first")
 	A.ns.InviteDialog.Close()
 	check(not Suggested("Lysa Brightwater"), "closing the window hides the names")
+	check(#A.errors == 0, "no errors", A.errors[1])
+end)
+
+scenario("invites 0.40.2: Invite opens the game's own Add Member box with the name in it, through the game's guild window; the player's Accept there invites", function(sim, check)
+	local A, B = Guild(sim, 2)
+	A.rankIndex = 0
+	A:fire("GUILD_ROSTER_UPDATE")
+	sim.advance(2)
+	local Dialog = A.ns.InviteDialog
+	A.ns.Hub.Open()
+	A:slash("/dw invite Kael Stormwind")
+	check(A:button("Open the Guild Window") ~= nil and A:sees("Open the Guild Window first"), "the game's guild window closed: the button opens it first")
+	check(Dialog.Secure() ~= nil and Dialog.Secure():IsVisible(), "the game's secure button lies over it")
+	check(A:button("Copy the Line") ~= nil and Dialog.Line() == "/ginvite Kael Stormwind", "the /ginvite line stays, under it")
+	A:click("Open the Guild Window")
+	check(A.guildWindow.shown and not A.guildWindow.tainted and (A.guildFrameOpened or 0) == 0,
+		"the game's own guild button opened its guild window, as the game's: Dawnwatch called nothing itself")
+	check(A:sees("The game's guild window is open"), "the window says what comes next")
+	check(not A.ns.Hub.IsOpen() and Dialog.IsOpen(), "the hub closed, so the game's window (in a lower layer) can be seen; Add a Member stays")
+	local press = A.ns.Store.db.gamePresses and A.ns.Store.db.gamePresses[1]
+	check(press and press.pressed == "GuildMicroButton" and press.aim == "window" and press.window == true and press.box == false,
+		"the press is kept in the saved file, with what the game showed after it")
+	local said = table.concat(A.ns.Diag.Lines(), "\n")
+	check(said:find("The game's buttons: the game's guild button: shown yes, on yes", 1, true) and said:find("last press 0 s ago: GuildMicroButton (window), then the guild window open", 1, true),
+		"the self-check says what the guild button allows and what the last press did")
+	sim.frames(1)
+	check(A:button("Invite") ~= nil and A:button("Invite"):IsEnabled() and A:sees("Invite opens the game's own Add Member box"), "now the button says Invite")
+	check(#A.invited == 0, "nothing sent yet")
+	A:click("Invite")
+	check(A.guildBox.shown and A.guildBox.which == "ADD_GUILDMEMBER" and A.guildBox.trusted, "the game's own Add Member box opened, as the game's")
+	check(A.guildBox.text == "Kael Stormwind", "with the name in it", A.guildBox.text)
+	check(not Dialog.IsOpen() and not Dialog.Secure():IsShown(), "Dawnwatch's window steps aside, its secure button with it")
+	check(#A.invited == 0, "nothing is sent before the player's Accept")
+	A:acceptGuildBox()
+	sim.frames(1)
+	check(A.invited[1] == "Kael Stormwind" and A.ns.Invites.AskedThisSession("Kael Stormwind"), "the player's Accept invites; Dawnwatch hears the game's answer")
+	check(#A.macros == 0 and A.chatBox.text == "", "no macro, nothing written into the chat box")
+
+	-- the guild window still open on the guild : Invite at once
+	A:slash("/dw invite Rhea Dunmoor")
+	check(A:button("Invite") ~= nil and A:button("Invite"):IsEnabled(), "with the game's guild window still open, Invite at once")
+	-- it closes while the window is open : noticed
+	A.toggleGuildWindow(true)
+	sim.frames(1)
+	check(A:button("Open the Guild Window") ~= nil, "the game's guild window closed: Open the Guild Window again")
+	-- another community chosen in it
+	A.lastClub = 9999
+	A:click("Open the Guild Window")
+	sim.frames(1)
+	check(A:sees("shows another community") and not A:button("Invite"):IsEnabled() and not Dialog.Secure():IsShown(),
+		"the game's window on another community: Invite off, and the window says to choose the guild")
+	A.guildWindow.selectedClubId = A.env.C_Club.GetGuildClubId()
+	sim.frames(1)
+	check(A:button("Invite"):IsEnabled() and Dialog.Secure():IsVisible(), "the guild chosen in it: Invite")
+
+	-- a fight : the game's button goes, the window stays ; after it, back
+	A:fire("PLAYER_REGEN_DISABLED")
+	A.combat = true
+	check(Dialog.IsOpen() and not Dialog.Secure():IsShown(), "a fight: the secure button goes, the window stays")
+	sim.frames(1)
+	check(A:sees("In a fight") and not A:button("Invite"):IsEnabled(), "Invite waits for the end of the fight")
+	A.combat = false
+	A:fire("PLAYER_REGEN_ENABLED")
+	sim.frames(1)
+	check(A:button("Invite"):IsEnabled() and Dialog.Secure():IsVisible(), "after it, Invite again")
+
+	-- a guild with a Guild Finder listing : the game's other Add Member box
+	A.guildListed = true
+	A:type("invite-name", "Tolen Ash")
+	A:click("Invite")
+	check(A.guildBox.shown and A.guildBox.which == "ADD_GUILDMEMBER_WITH_FINDER_LINK" and A.guildBox.text == "Tolen Ash", "the box with the Guild Finder link is filled too")
+	A:acceptGuildBox()
+	sim.frames(1)
+	check(A.invited[2] == "Tolen Ash", "and its Accept invites")
+
+	-- a rank that cannot invite : no Invite, no secure button
+	B.canInvite = false
+	B:fire("GUILD_ROSTER_UPDATE")
+	sim.advance(2)
+	B:slash("/dw invite Kael Stormwind")
+	check(B:button("Ask Someone Who Can") ~= nil and B:button("Invite") == nil and not (B.ns.InviteDialog.Secure() and B.ns.InviteDialog.Secure():IsShown()),
+		"a rank that cannot invite: Ask, and nothing of the game's")
+	check(#A.errors == 0 and #B.errors == 0, "no errors", A.errors[1] or B.errors[1])
+end)
+
+scenario("invites 0.40.2: when the game refuses Dawnwatch's press of its buttons, the window says so and the /ginvite line still works", function(sim, check)
+	local A = Guild(sim, 1)
+	A.rankIndex = 0
+	A:fire("GUILD_ROSTER_UPDATE")
+	sim.advance(2)
+	A.scriptedClicksRefused = true
+	A:slash("/dw invite Kael Stormwind")
+	A:click("Open the Guild Window")
+	check(not A.guildWindow.shown and A:sees("did not open its guild window") and A:sees("Shift+J"), "the guild window refused: press Shift+J")
+	A.toggleGuildWindow(true) -- the player presses Shift+J
+	sim.frames(1)
+	A:click("Invite")
+	check(not A.guildBox.shown and A:sees("did not open its Add Member box") and A.ns.InviteDialog.IsOpen(), "the box refused: the window stays and says to send the line")
+	A:click("Copy the Line")
+	A:typeInChat(A.ns.InviteDialog.Line())
+	sim.frames(1)
+	check(A.invited[1] == "Kael Stormwind", "the line sent in chat invites")
+	-- a client with no guild micro button : the line only
+	A.scriptedClicksRefused, A.noGuildMicroButton = nil, true
+	A.toggleGuildWindow(true) -- closed
+	A:slash("/dw invite Rhea Dunmoor")
+	sim.frames(1)
+	check(not A:button("Invite"):IsEnabled() and A:sees("cannot reach the game's Add Member box"), "no way to the game's box: the window says to send the line")
 	check(#A.errors == 0, "no errors", A.errors[1])
 end)
