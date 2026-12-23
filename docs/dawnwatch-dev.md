@@ -218,6 +218,11 @@ ns.Hub.AddTab({ key = "polls", title = "Polls", section = "board", order = 2,
   worked out again after `Touch()` (call it wherever `vault.tabs` changes) or a fresh KinFolk read.
   `Bridges.KinFolkBank()` reads KinFolk's bank every 30 s at most; KinFolk's tables are found in `community` first,
   then `guilds`. Page keys: `bank` is the Vault, `bankstock` the Item List.
+- **Since 0.44.0**: scope letter `A` and kind `KB` (the kill-on-sight board, `Features\KosBoard.lua`: one record per
+  player that never expires, `alive` always true, `maxOwn` 1); signals `KOSBOARD_CHANGED`, `KOSBOARD_SCORED (enemy,
+  points)`, `OPEN_KOSBOARD`. Its view (`UI\KosBoardTab.lua`, `ns.KosBoardView.Build(parent, top)` and `.Draw()`) lives
+  in the Guild Leaderboard (Rank by, Kill on sight): **Rally's nine tabs fill the window's first width**, so a page
+  for Rally needs a place in an existing one, or another section.
 - **Since 0.19.0**: scope letter `G` (the officers' recruiting texts, `RT`), kind `RP` (where an ad was posted); signal
   `MEMBER_JOINED (name)` from News for a join seen live; `Compat.Channels`, `SendChannelChat`, `DraftChannelChat`,
   `WhoState`, `AskWho`, `WhoResults`, `SetKeys`, `KeyAction`; the global `DawnwatchKeyButton` (a key binding names a

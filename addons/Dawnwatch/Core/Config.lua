@@ -3,7 +3,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "0.43.0"
+ns.VERSION = "0.44.0"
 -- 0.40.1 : false in the workspace. tools\dawnwatch_package.py --release (the release workflow) writes true into the
 -- zip that goes to GitHub and CurseForge, so a copy from there can tell guildmates so (Features\Versions.lua).
 ns.RELEASED = false
@@ -70,6 +70,12 @@ ns.Config = {
 	KOS_MAX = 300,                -- names on the player's own kill-on-sight list
 	KOS_SHARED = 25,              -- of which this many, the newest, are told to the guild
 	KOS_REASON = 48,
+	-- 0.44.0, the kill-on-sight board (the user, 2026-12-23 : "this can probably be abused, but maybe we can make the
+	-- points worth less for people who mark their own kos")
+	KOS_POINTS = 3,               -- a kill of someone a guildmate put on the kill-on-sight list
+	KOS_POINTS_OWN = 1,           -- of someone only the killer (or one of their alts) put there : marking to score pays little
+	KOS_SCORE_GAP = 3600,         -- the same enemy scores for a player once in this long, so a willing victim is no farm
+	KOS_NEWS = 120,               -- a guildmate's kill heard within this long of it is said in chat ; older ones arrive quietly
 	SCANNER_ROWS = 8, SCANNER_WIDTH = 236,
 	-- Neutral places, where the watch and the calls that go out by themselves rest : the list a player starts
 	-- with (theirs to change on the Places page of Settings). Names as an English client writes them.
@@ -129,6 +135,10 @@ ns.Config = {
 	PRICE_KEEP_MAX = 3000,
 	MASTER_SKILL = 300,           -- a profession at this skill makes a master (the top of this game's skills)
 	MAX_LEVEL = 60,
+	-- 0.43.1 (the user, 2026-12-22 : "lets disabel add member button and invite buttons sicne they are broken, and then
+	-- maybe state that you must do /ginvite 'name'") : Add Member and every Invite button are off ; each place says to
+	-- type /ginvite Name. true brings the Add a Member window (0.40.2's click invite) back once it works in the game.
+	CLICK_INVITE = false,
 	CUSTOM_PROFESSION = 999999,   -- the number recipes written by hand travel under
 	CUSTOM_MAX = 40,
 
@@ -272,6 +282,7 @@ ns.DefaultSettings = {
 	kosAuto = true,               -- killed twice by the same player : they go on the list
 	kosSayGroup = false,          -- say in party or raid chat when one of them is seen (a chat line by itself : opt-in)
 	kosSayGuild = false,          -- the same in guild chat
+	kosBoardChat = true,          -- a guildmate's kill-on-sight kill is said in chat (0.44.0)
 	spyOffBattleground = true,    -- the watch rests in battlegrounds and arenas : no list, no sound, nothing told
 	spyOffNeutral = true,         -- and in neutral places : the player's list of them, and sanctuaries
 	rallyOffSafe = true,          -- no call goes out by itself there, and a death there counts towards none

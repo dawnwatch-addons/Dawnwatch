@@ -51,13 +51,17 @@ local function Draw()
 		if openA ~= openB then return openA end
 		return a.record.created > b.record.created
 	end)
-	list:SetItems(items, ns.Guild() and "Nobody is asking to invite anyone.\n\nAdd Member, at the bottom right of this window, invites a player or asks the guildmates who can."
-		or "You are not in a guild.")
+	list:SetItems(items, ns.Guild() and (ns.Config.CLICK_INVITE and "Nobody is asking to invite anyone.\n\nAdd Member, at the bottom right of this window, invites a player or asks the guildmates who can."
+		or "Nobody is asking to invite anyone.\n\nTo invite a player, type /ginvite Name in chat.") or "You are not in a guild.")
 	if not list:Selected() and items[1] then list:Select(items[1].key) end
 
 	local can = ns.Invites.Can()
-	rank:SetText(can and "Your rank can invite: Invite Them opens the Add a Member window with the name; your click on Invite to Guild there sends the invitation."
-		or "Your rank cannot invite. Add Member asks the guildmates who can; your requests show here, with their answers.")
+	if ns.Config.CLICK_INVITE then
+		rank:SetText(can and "Your rank can invite: Invite Them opens the Add a Member window with the name; your click on Invite to Guild there sends the invitation."
+			or "Your rank cannot invite. Add Member asks the guildmates who can; your requests show here, with their answers.")
+	else
+		rank:SetText(ns.InviteDialog.HowTo())
+	end
 	local record = Selected()
 	for _, widget in ipairs({ meta, words, said, state }) do widget:SetShown(record ~= nil) end
 	for _, widget in ipairs({ inviteThem, decline, word, withdraw, whisper }) do widget:Hide() end
@@ -79,7 +83,9 @@ local function Draw()
 	state:SetText("This request is " .. STATE[key][1] .. ".")
 	Kit.Colour(state, STATE[key][2])
 	if open and key ~= "joined" then
-		if can then
+		if not ns.Config.CLICK_INVITE then
+			if can then rank:SetText(ns.InviteDialog.HowTo(record.who)) end
+		elseif can then
 			inviteThem:Show()
 			inviteThem:SetLabel(ns.Invites.AskedThisSession(record.who) and "Invite Again" or "Invite Them")
 		end
@@ -173,10 +179,17 @@ local function Build(frame)
 	Kit.Tip(add, "Add a member", function() return ns.Invites.Tip() end)
 	local hint = Line(11, "dim", -346, 44)
 	hint:SetText("A request stays three days, and is done when the player joins. The same button is at the bottom right of this window on every page.")
+	if not ns.Config.CLICK_INVITE then
+		-- 0.43.1 : the button is off ; a request is answered when the game says "You have invited ..."
+		add:Hide()
+		hint:SetPoint("TOPLEFT", right, "TOPLEFT", 10, -308)
+		hint:SetText("A request stays three days. When you type /ginvite and the game says \"You have invited ...\", the request is marked as invited.")
+	end
 end
 
 ns.Hub.AddTab({ key = "invites", title = "Invites", section = "guild", order = 6, build = Build, refresh = Draw,
-	about = "Adding someone to the guild: invite them, or ask the guildmates whose rank can; everyone's requests.",
+	about = ns.Config.CLICK_INVITE and "Adding someone to the guild: invite them, or ask the guildmates whose rank can; everyone's requests."
+		or "Adding someone to the guild: the /ginvite line to type, and guildmates' requests to invite someone.",
 	tick = function() if list and (ns.Uptime() % 20) < 1 then Draw() end end,
 	badge = function()
 		local waiting = ns.Invites.Waiting()

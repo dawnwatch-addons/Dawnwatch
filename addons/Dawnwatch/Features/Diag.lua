@@ -55,6 +55,7 @@ function Diag.Lines()
 	if ns.Upgrades then Add("My Gear", ns.Upgrades.Describe()) end
 	if ns.Alts then Add("Alts", ns.Alts.Describe()) end
 	if ns.Speedrun then Add("Speedruns", ns.Speedrun.Describe()) end
+	if ns.KosBoard then Add("Kill-on-sight board", ns.KosBoard.Describe()) end
 	if ns.Paths then Add("Paths", ns.Paths.Describe() .. (ns.GameButton and ("; the game's button: " .. (ns.GameButton.Secure() and "made" or (ns.GameButton.Frame() and "missing" or "not made yet"))) or "")) end
 	if ns.Invites then Add("Invites", ns.Invites.Describe() .. (ns.InviteDialog and ("; the Add a Member window: " .. (ns.InviteDialog.Frame() and "made" or "not made yet") .. " (the /ginvite line to send)") or "")) end
 	if ns.GameButton and ns.GameButton.Describe then Add("The game's buttons", ns.GameButton.Describe()) end

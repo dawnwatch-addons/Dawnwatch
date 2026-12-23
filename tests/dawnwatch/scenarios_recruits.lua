@@ -32,13 +32,13 @@ scenario("recruits: officers keep records together, notes are never lost, a recr
 	sim.advance(5)
 	local mine, theirs = A.ns.Recruits.Get(sheet.id).fields.notes, B.ns.Recruits.Get(sheet.id).fields.notes
 	check(#mine == 2 and #theirs == 2, "both notes kept on both sides", #mine .. " / " .. #theirs)
-	-- Invite (0.25.1 : the Add a Member window ; 0.40.0 : the player sends its /ginvite line in chat), and the interview
-	A:click("Invite")
-	check(A.ns.InviteDialog.IsOpen() and A.ns.Recruits.Get(sheet.id).fields.status ~= "V", "Invite opens the Add a Member window ; not Invited yet")
-	A:typeInChat(A.ns.InviteDialog.Line())
+	-- Invite (0.25.1 : the Add a Member window ; 0.40.0 : the player sends its /ginvite line in chat ; 0.43.1 : no Invite
+	-- button, the record says what to type), and the interview
+	check(A:button("Invite") == nil and A:sees("Invite: /ginvite Kael Stormwind") and A.ns.Recruits.Get(sheet.id).fields.status ~= "V",
+		"no Invite button : the record says what to type ; not Invited yet")
+	A:typeInChat("/ginvite Kael Stormwind")
 	sim.advance(1)
-	check(A.invited[1] == "Kael Stormwind" and A.chatBox.text == "" and A.ns.Recruits.Get(sheet.id).fields.status == "V", "the line sent invites, nothing is written into the chat box ; the record says Invited")
-	A.ns.InviteDialog.Close()
+	check(A.invited[1] == "Kael Stormwind" and A.chatBox.text == "" and A.ns.Recruits.Get(sheet.id).fields.status == "V", "the typed line invites ; the record says Invited when the game answers")
 	A:slash("/dw interview")
 	check(A:button("Kael Stormwind  v") ~= nil and A:sees("1. What are you looking for in a guild?"), "the interview page has the recruit and the guild's questions")
 	local question = nil

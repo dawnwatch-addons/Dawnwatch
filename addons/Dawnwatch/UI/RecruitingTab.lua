@@ -726,7 +726,7 @@ local function BuildWho(frame)
 	whoList.menuTitle = function(item) return item.entry.name end
 	whoList.onMenu = function(item, entries)
 		local name = item.entry.name
-		entries[#entries + 1] = { text = "Invite to the Guild", func = function() ns.InviteDialog.Open(name) end }
+		entries[#entries + 1] = { text = ns.Config.CLICK_INVITE and "Invite to the Guild" or "How to Invite", func = function() ns.InviteDialog.Open(name) end }
 		if item.entry.state ~= "" then entries[#entries + 1] = { text = "Mark as New", func = function() ns.Prospects.Mark(name, "") end } end
 		entries[#entries + 1] = { text = "Forget Them", func = function() ns.Prospects.Forget(name) end }
 	end

@@ -7,6 +7,7 @@ local U, Kit, Compat, RaidUI = ns.Util, ns.Kit, ns.Compat, ns.RaidUI
 local C = Kit.C
 
 local page, list, search, nameBox, right, parts, status
+local inviteHow -- 0.43.1 : "/ginvite Name" while the Invite button is off
 local title, statusChoice, who, roleChoice, boxes, trialText, trialButton, checkButton, flagsText, flagBox, notes, noteBox
 
 local function Say(text, colour)
@@ -99,6 +100,7 @@ local function Draw()
 	right.empty:SetShown(sheet == nil)
 	if not sheet then return end
 	local fields = sheet.fields
+	if inviteHow then inviteHow:SetText("Invite: /ginvite " .. fields.name) end
 	title:SetText(U.ClassText(fields.class, fields.name))
 	statusChoice:Set(fields.status)
 	who:SetText((fields.level > 0 and ("Level " .. fields.level .. " ") or "") .. (U.ClassName(fields.class) or "class not known") .. (fields.joined > 0 and ("   joined " .. Day(fields.joined)) or ""))
@@ -312,9 +314,15 @@ local function Build(frame)
 	end
 	local whisper = Action("Whisper", 74, function(sheet) ns.Roster.Whisper(sheet.fields.name, "") end, "Opens a whisper to them. Nothing is sent until you press Enter.")
 	whisper:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 8)
-	local invite = Action("Invite", 74, function(sheet) Done(ns.Recruits.Invite(sheet.id), nil, "Click Invite to Guild in the Add a Member window: the record says Invited then.") end,
-		"Opens the Add a Member window with their name; your click on Invite to Guild there sends the invitation. They must be online.")
-	invite:SetPoint("LEFT", whisper, "RIGHT", 6, 0)
+	local invite = whisper
+	if ns.Config.CLICK_INVITE then
+		invite = Action("Invite", 74, function(sheet) Done(ns.Recruits.Invite(sheet.id), nil, "Click Invite to Guild in the Add a Member window: the record says Invited then.") end,
+			"Opens the Add a Member window with their name; your click on Invite to Guild there sends the invitation. They must be online.")
+		invite:SetPoint("LEFT", whisper, "RIGHT", 6, 0)
+	else
+		-- 0.43.1 : the Invite button is off ; the record says Invited when the game answers a typed /ginvite
+		inviteHow = Part(Kit.Text(right, 11, "gold"))
+	end
 	local export = Kit.Paste(right, inner, 120, "recruit-export", "")
 	export:SetPoint("BOTTOMLEFT", right, "BOTTOMLEFT", 10, 36)
 	export:SetFrameLevel(right:GetFrameLevel() + 30)
@@ -346,6 +354,16 @@ local function Build(frame)
 	end, "Removes the recruit and their notes for every officer. Click twice.")
 	remove:SetStyle("danger")
 	remove:SetPoint("BOTTOMRIGHT", right, "BOTTOMRIGHT", -10, 8)
+	if inviteHow then
+		-- between Copy Record and Delete Record
+		inviteHow:SetPoint("LEFT", copy, "RIGHT", 10, 0)
+		inviteHow:SetPoint("RIGHT", remove, "LEFT", -8, 0)
+		inviteHow:SetWordWrap(false)
+		local tip = CreateFrame("Frame", nil, right)
+		tip:SetAllPoints(inviteHow)
+		Part(tip)
+		Kit.Tip(tip, "Inviting them", function() local sheet = Picked() return ns.InviteDialog.HowTo(sheet and sheet.fields.name) end)
+	end
 
 	-- what an action did : under the list, on the left
 	status = Kit.Text(page, 11, "dim")
