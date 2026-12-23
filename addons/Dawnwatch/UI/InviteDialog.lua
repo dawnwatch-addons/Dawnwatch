@@ -214,9 +214,20 @@ end
 
 -- The game's answer to the invite : a system line naming them. "You have invited ..." : sent (the asker's request
 -- is answered, the opener's after() is called) ; any other (not found, in a guild already, declined) is shown.
+-- 0.43.1 : an invite the player typed (/ginvite) : the asker's request is answered, a recruit's record says Invited.
+local function InvitedByHand(named)
+	ns.Invites.Invited(named)
+	local recruit = ns.Recruits and ns.Recruits.Find and ns.Recruits.Find(named)
+	if recruit and (recruit.fields.status == "C" or recruit.fields.status == "I") then ns.Recruits.Set(recruit.id, { status = "V" }) end
+end
+
 local function Heard(text)
 	if Compat.IsSecret(text) or type(text) ~= "string" then return end
-	if not pending or ns.Uptime() > pending.till or pending.first == "" or not text:find(pending.first, 1, true) then return end
+	if not pending or ns.Uptime() > pending.till or pending.first == "" or not text:find(pending.first, 1, true) then
+		local named = text:match(Compat.InvitedPattern() or "^You have invited (.-) to join your guild%.$")
+		if named then InvitedByHand(named) end
+		return
+	end
 	local who, after = pending.who, pending.after
 	local named = text:match(Compat.InvitedPattern() or "^You have invited (.-) to join your guild%.$")
 	if named and U.Fold(U.FirstName(named)) == U.Fold(pending.first) then
@@ -357,8 +368,20 @@ end
 
 -- Open it, with that name (or the target's) in the box. `after(name)` : called once the game says the invite was
 -- sent to that name.
+-- 0.43.1 : what to type instead, while the window is off (Config.CLICK_INVITE) : "To invite Kael Dawn, type
+-- /ginvite Kael Dawn in chat and press Enter. ..." ; for a rank that cannot invite, who can.
+function InviteDialog.HowTo(who)
+	who = ns.Invites.Clean(who or "")
+	local line = "/ginvite " .. (who ~= "" and who or "Name")
+	if not ns.Invites.Can() then
+		return "Your rank cannot invite to the guild: ask an officer (or anyone whose rank can) to type " .. line .. " in chat."
+	end
+	return "To invite " .. (who ~= "" and who or "someone") .. ", type " .. line .. " in chat and press Enter. The game takes a guild invite only when you type it yourself."
+end
+
 function InviteDialog.Open(who, after)
 	if not ns.Guild() then return ns.Print("You are not in a guild.") end
+	if not ns.Config.CLICK_INVITE then return ns.Print(InviteDialog.HowTo(who)) end
 	if not window then Build() end
 	message = nil
 	name:SetText(ns.Invites.Clean(who or Suggestion() or ""))

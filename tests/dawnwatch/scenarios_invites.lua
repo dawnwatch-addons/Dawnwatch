@@ -6,6 +6,13 @@
 -- window first when it is closed), so the game's own Add Member box opens with the name in it, and the player
 -- presses its Accept (mock_invites.lua : the guild window, its buttons, the box). Joined to scenarios.lua by run.py.
 
+-- 0.43.1 : Add Member and the Invite buttons are off as shipped (Config.CLICK_INVITE) ; these scenarios try the window
+-- with it turned back on, the way it comes back once it works in the game.
+local function ClickInvite(...)
+	for _, client in ipairs({ ... }) do client.ns.Config.CLICK_INVITE = true end
+	return ...
+end
+
 local function Joins(sim, client, name)
 	sim.extras[#sim.extras + 1] = { guild = GUILD, name = name, class = "MAGE", level = 30 }
 	client:fire("GUILD_ROSTER_UPDATE")
@@ -13,7 +20,7 @@ local function Joins(sim, client, name)
 end
 
 scenario("invites: Add Member is at the bottom right of the hub for everyone in a guild, and its window gives the /ginvite line the player sends in chat", function(sim, check)
-	local A, B = Guild(sim, 2)
+	local A, B = ClickInvite(Guild(sim, 2))
 	A.rankIndex = 0
 	A:slash("/dw roster")
 	sim.advance(1)
@@ -52,7 +59,7 @@ scenario("invites: Add Member is at the bottom right of the hub for everyone in 
 	A:fire("CHAT_MSG_SYSTEM", "Rhea Dunmoor is already in a guild.")
 	check(A:sees("The game: Rhea Dunmoor is already in a guild.") and not A.ns.Invites.AskedThisSession("Rhea Dunmoor"), "the game's other answers show, and count as nothing sent")
 	A:fire("CHAT_MSG_SYSTEM", "You have invited Tolen Ash to join your guild.")
-	check(not A.ns.Invites.AskedThisSession("Tolen Ash"), "a line about someone else is not taken")
+	check(A.ns.Invites.AskedThisSession("Tolen Ash"), "since 0.43.1 an invite the player typed for someone else counts too (the game says it went out)")
 
 	-- someone in the guild already
 	Joins(sim, A, "Kael Stormwind")
@@ -67,7 +74,7 @@ scenario("invites: Add Member is at the bottom right of the hub for everyone in 
 end)
 
 scenario("invites: a member whose rank cannot invite asks; the request is on the bell and the Invites page of whoever can; the invite answers it; joining closes it", function(sim, check)
-	local A, B, C = Guild(sim, 3)
+	local A, B, C = ClickInvite(Guild(sim, 3))
 	A.rankIndex, B.canInvite, C.canInvite = 0, false, false
 	A:fire("GUILD_ROSTER_UPDATE")
 	B:fire("GUILD_ROSTER_UPDATE")
@@ -126,7 +133,7 @@ scenario("invites: a member whose rank cannot invite asks; the request is on the
 end)
 
 scenario("invites: since 0.40.0 the window holds nothing of the game's own (0.40.2 : its secure button hangs from UIParent), so it stays open in a fight and opens in one", function(sim, check)
-	local A, B = Guild(sim, 2)
+	local A, B = ClickInvite(Guild(sim, 2))
 	A.rankIndex = 0
 	A:slash("/dw invite Kael Stormwind")
 	check(A.ns.InviteDialog.IsOpen(), "open before the fight")
@@ -146,7 +153,7 @@ scenario("invites: since 0.40.0 the window holds nothing of the game's own (0.40
 end)
 
 scenario("invites: a recruit is invited through the Add a Member window, and the record says Invited after the click", function(sim, check)
-	local A = Guild(sim, 1)
+	local A = ClickInvite(Guild(sim, 1))
 	A.rankIndex = 0
 	A:fire("GUILD_ROSTER_UPDATE")
 	sim.advance(5)
@@ -163,7 +170,7 @@ scenario("invites: a recruit is invited through the Add a Member window, and the
 end)
 
 scenario("invites, names 0.40.0: the name box suggests players who are not in the guild as you type: requests, recruits, the game's own; arrows, Enter and a click take one", function(sim, check)
-	local A, B = Guild(sim, 2)
+	local A, B = ClickInvite(Guild(sim, 2))
 	A.rankIndex, B.canInvite = 0, false
 	A:fire("GUILD_ROSTER_UPDATE")
 	sim.advance(3)
@@ -216,7 +223,7 @@ scenario("invites, names 0.40.0: the name box suggests players who are not in th
 end)
 
 scenario("invites 0.40.2: Invite opens the game's own Add Member box with the name in it, through the game's guild window; the player's Accept there invites", function(sim, check)
-	local A, B = Guild(sim, 2)
+	local A, B = ClickInvite(Guild(sim, 2))
 	A.rankIndex = 0
 	A:fire("GUILD_ROSTER_UPDATE")
 	sim.advance(2)
@@ -298,7 +305,7 @@ scenario("invites 0.40.2: Invite opens the game's own Add Member box with the na
 end)
 
 scenario("invites 0.40.2: when the game refuses Dawnwatch's press of its buttons, the window says so and the /ginvite line still works", function(sim, check)
-	local A = Guild(sim, 1)
+	local A = ClickInvite(Guild(sim, 1))
 	A.rankIndex = 0
 	A:fire("GUILD_ROSTER_UPDATE")
 	sim.advance(2)
@@ -321,4 +328,34 @@ scenario("invites 0.40.2: when the game refuses Dawnwatch's press of its buttons
 	sim.frames(1)
 	check(not A:button("Invite"):IsEnabled() and A:sees("cannot reach the game's Add Member box"), "no way to the game's box: the window says to send the line")
 	check(#A.errors == 0, "no errors", A.errors[1])
+end)
+
+scenario("invites 0.43.1: Add Member and the Invite buttons are off ; every place says to type /ginvite Name ; a typed invite still answers", function(sim, check)
+	local A, B = Guild(sim, 2)
+	A.rankIndex, B.rankIndex, B.canInvite = 0, 3, false
+	for _, client in ipairs({ A, B }) do client:fire("GUILD_ROSTER_UPDATE", false) end
+	sim.advance(5)
+	A:slash("/dw home")
+	sim.advance(1)
+	check(A:button("Add Member") == nil and A:sees("To invite: type /ginvite Name in chat"), "no Add Member at the bottom right : the line to type in its place")
+	A:slash("/dw invite Kael Dawn")
+	sim.advance(1)
+	check(not A.ns.InviteDialog.IsOpen() and A:said("To invite Kael Dawn, type /ginvite Kael Dawn in chat and press Enter"), "/dw invite says what to type, no window")
+	A:slash("/dw invites")
+	sim.advance(1)
+	check(A:button("Add Member") == nil and A:button("Invite Them") == nil and A:sees("type /ginvite Name in chat"), "the Invites page : no buttons, the line to type")
+	-- a guildmate's request : answered when the game says the typed invite went out
+	local id = B.ns.Invites.Ask("Kael Dawn", "met in Goldshire")
+	sim.advance(10)
+	A.ns.Hub.Refresh("invites")
+	sim.advance(1)
+	check(id and A:sees("To invite Kael Dawn, type /ginvite Kael Dawn in chat"), "a request : the line with its name")
+	A:typeInChat("/ginvite Kael Dawn")
+	sim.advance(10)
+	check(A.invited[#A.invited] == "Kael Dawn", "the typed line invites")
+	check(B.ns.Invites.StateOf(B.ns.Invites.Get(id)) == "invited", "the asker's request is answered", B.ns.Invites.StateOf(B.ns.Invites.Get(id)))
+	B:slash("/dw invite Wren Ash")
+	sim.advance(1)
+	check(B:said("Your rank cannot invite to the guild: ask an officer"), "a rank that cannot invite is told whom to ask")
+	check(A.ns.InviteDialog.HowTo():find("/ginvite Name", 1, true) ~= nil, "the line without a name")
 end)

@@ -1778,6 +1778,42 @@ guild's Gear page follow it.
 - The draft's paper doll and 3D model were left out: with the upgrades beside it the page has not the room. The
   Gear page shows the player in 3D; Ctrl-click (or the menu's Try It On) puts an item on in the game's dressing room.
 
+## Kill-on-sight board (0.44.0)
+
+The user, 2026-12-23: "I want a scoreboard of people who kill kos marks, this can probably be abused, but maybe we can
+make the points worth less for people who mark their own kos". **Rally > Guild Leaderboard, Rank by: Kill on sight**
+(`/dw kosboard`), `Features\KosBoard.lua` and `UI\KosBoardTab.lua`.
+
+- A kill is Dawnwatch's usual win (`SPY_WIN`: a hostile player the player attacked lies dead as their target) against
+  someone on a kill-on-sight list: the player's own, TrueSpy's on their computer, or a guildmate's shared entry (`KS`).
+  Every guildmate whose Dawnwatch saw the win scores: the combat log is closed, so the killing blow is unknown.
+- Points: `Config.KOS_POINTS` (3) on a guildmate's mark; `Config.KOS_POINTS_OWN` (1) when the only marks are the
+  killer's own or an alt's (same WoW account, or a main claimed on My Profile or by the alt link). Marked by an alt
+  and by someone else: the other's mark stands.
+- The same enemy scores for the player once in `Config.KOS_SCORE_GAP` (an hour), all of an account's characters
+  together (`guilds[guild].kosscore`), so a willing victim is no farm. The kill is still a win on the Watch list.
+- Shared: one ledger record per player (`KB`, scope `A`, never expires): kills, own-mark kills, the last kill (whom,
+  whose mark, when). Points are worked out from the counts by every copy. A record is taken only from its writer;
+  one with more own kills than kills, or a kill dated ahead, is refused. The board leaves out who left the guild
+  and adds alts to their main's line; two records of one owner (saved data lost) count the bigger.
+- Chat: the player's own kill with its points; a guildmate's kill heard within two minutes of it (switch
+  `kosBoardChat`, on: "Say guildmates' kills in chat" on the board). Older ones arrive quietly.
+- Not done: officers striking a cheat's count, seasons, a mark needing to be some minutes old. A count is each
+  player's own Dawnwatch's word, like every shared figure here.
+- Why a view and not a page: Rally's nine tabs only just fit the window's first width; a tenth ran past its edge.
+
+## Add Member off (0.43.1)
+
+The user, 2026-12-22: "lets disabel add member button and invite buttons sicne they are broken, and then maybe state
+that you must do /ginvite 'name'". `Config.CLICK_INVITE = false`: the hub's Add Member button, the Invites page's Add
+Member and Invite Them, a recruit's Invite and the Prospects menu's Invite to the Guild are gone; each place says to
+type `/ginvite Name` (`InviteDialog.HowTo`), and `InviteDialog.Open` (also `/dw invite`) prints that line instead of
+opening the window. A `/ginvite` the player types still counts when the game answers "You have invited ...": the
+request for that name is answered and a recruit's record says Invited. The window's code (0.40.2's secure press of the
+game's Invite Members) stays: its scenarios run with the switch on. Why it failed in the game is not known: the saved
+file held no `gamePresses` on 2026-12-22, so the secure overlay never took a click. Members whose rank cannot invite
+can no longer send an invite request from Dawnwatch (the Ask button was in the window).
+
 ## Alts linked by Dawnwatch (0.42.0)
 
 The user, 2026-12-19: "automatic alt tracking/linking (if they have dawnwatch and it is detected that they are an alt
@@ -1853,6 +1889,7 @@ end of a kind is read by older clients as before. A kind a client does not know 
 | `PN` / `PD` | a member / an officer | promotion request (…, status `O`/`D`/`X`, rank asked from, a word) ; verdict `P` promoted / `N` not this time, a word |
 | `TP` | anyone with "Share my levelling times" (0.43.0), beside the hello | level, time played in seconds, the time played when it reached each of 10, 20 ... 60 and the first level Dawnwatch saw (`level:seconds`, joined by `,`), the moment it was first seen at level 1 or 2 |
 | `SN` | an officer (0.43.0) | the levelling season: revision, name, from, to (0 while it runs); repeated by officers to a newcomer's `Q` with `O` |
+| `KB` | anyone who killed someone on a kill-on-sight list (0.44.0), a ledger record (scope `A`), its writer's own | kills, own-mark kills, the last kill's enemy, whose mark (empty: the killer's own), when |
 
 An id is `owner:time36:count36`, for example `Song Sky:t2k9xa:3`.
 
@@ -2192,6 +2229,10 @@ Run `/reload` first on both. Errors are in `/bugsack`.
 | 260 | 0.43.0: log in on another character of the same WoW account that is in the guild | About 12 seconds after login a window "Your Characters" names the other character(s) and asks Link / Not Now / Never. Link: chat says "Linked: this character is an alt of ..."; with Share my profile on, a guildmate's roster shows this character under the main. **Say if the window comes in a fight or more than once a session.** |
 | 261 | 0.43.0: after login, wait 10 seconds | No "Total time played" line in chat. `/dw diag`: "Speedruns: yours level N, ... played" and "asked the game 1 times". Type `/played`: the game's line shows as always. **Say if the line shows by itself after login or after a level up, or if `/played` stops showing it.** |
 | 262 | 0.43.0: Members › Speedruns, tick Share my levelling times; a guildmate with 0.43.0 opens Speedruns › Levelling now | Your character listed with time per level, "seen from level N". After your next level up, Fastest to <that level> (if a ten) lists it. |
+| 263 | 0.43.1, `/reload`: the window's bottom right; Members › Invites; type `/ginvite <name>` in chat for a player online and in no guild | No Add Member button: "To invite: type /ginvite Name in chat" in its place; the Invites page has no Add Member or Invite Them and says what to type. The typed line invites ("You have invited ..."), and a guildmate's request for that name is marked invited. |
+| 264 | 0.44.0, full restart (new files): a guildmate puts a Horde player on their kill-on-sight list; you fight that player and kill them | Chat: "Kill on sight: <name>, on <guildmate>'s list: 3 points (3 in all)." The guildmate's chat: "<you> killed <name> (kill on sight, your list): 3 points." Rally > Guild Leaderboard, Rank by: Kill on sight lists you with 3 points. **Say if a kill you made shows nothing, or a kill shows twice.** |
+| 265 | 0.44.0: put someone on your own list (`/dw kos Name Surname: reason`) and kill them; kill them again within the hour | First kill: "on your own list: 1 point ... On a guildmate's list they are worth 3." Second: "... scored for you less than 60 minutes ago, so this kill scores nothing." |
+| 266 | 0.44.0: `/dw kosboard` | The Guild Leaderboard opens on Kill on sight; the rules line, "Yours: ..." and the board; Rank by another choice brings the points list back. Every Rally tab still fits the window. |
 | 246 | 0.39.2, `/reload`: `/dw guide`, Raid BiS, Guide: "Wowhead: True BiS" (a feral druid; another spec shows its own sets) | The doll and the model wear Wowhead's set; the line under the choices reads "Raid BiS: Wowhead's True BiS (Wowhead, Lexolas, 14 Dec 2026, read on 16 December 2026)"; a slot's list: "Wowhead's True BiS", then the next 5 by score. Choose Pre-raid and back: each keeps its own guide. **Say if a set's item shows a red question mark or no name** (the game has not sent it yet; it should fill in within seconds). |
 | 151 | 0.23.0, `/reload`: right-click a chat tab, Create New Window, name it Dawnwatch; then `/dw chatbox` | A Chat Box page between Look and Automatic: six kinds, each "Show in" General (the main tab), every tab you have but the combat log, Nowhere. The row of pages fits the window. |
 | 152 | Send Calls for help to Dawnwatch; `/dw test` | The call's line in the Dawnwatch tab, and "That was a test call" in the tab you are reading. **Say if a line lands in the wrong tab.** |

@@ -146,7 +146,7 @@ end
 -- started, so after an update taken in with /reload they are missing until the game is started again.
 function Commands.Missing()
 	local missing = {}
-	for _, part in ipairs({ "Sounds", "Spy", "Scanner", "Plan", "Prices", "Achievements", "Attunements", "Gear", "Sheets", "Wishlist", "LootLog", "Recruits", "Activity", "Versions", "Posting", "Prospects", "Welcome", "Keys", "Invites", "InviteDialog", "Guide", "History", "Drops", "Patrols", "Overlord", "Heraldry", "Forming", "NativeGroups", "VaultLedger", "RaidPlanner" }) do
+	for _, part in ipairs({ "Sounds", "Spy", "Scanner", "Plan", "Prices", "Achievements", "Attunements", "Gear", "Sheets", "Wishlist", "LootLog", "Recruits", "Activity", "Versions", "Posting", "Prospects", "Welcome", "Keys", "Invites", "InviteDialog", "Guide", "History", "Drops", "Patrols", "Overlord", "Heraldry", "Forming", "NativeGroups", "VaultLedger", "RaidPlanner", "KosBoard", "KosBoardView" }) do
 		if not ns[part] then missing[#missing + 1] = part end
 	end
 	return missing

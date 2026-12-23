@@ -1,4 +1,4 @@
-DAWNWATCH 0.43.0 (beta)
+DAWNWATCH 0.44.0 (beta)
 A guild hub for World of Warcraft: Forever (interface 16001)
 Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 
@@ -6,7 +6,7 @@ Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 INSTALL
 
 1. Close the game first. A version with new files needs the game started again: /reload is not
-   enough. (0.41.0, 0.42.0 and 0.43.0 have new files: start the game again after unzipping.)
+   enough. (0.41.0, 0.42.0, 0.43.0 and 0.44.0 have new files: start the game again after unzipping.)
 2. Unzip so that these two folders are:
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch_Data
@@ -133,8 +133,8 @@ counted beside the name).
              Speedruns (/dw speedruns): fastest to 60 and to each ten levels by time played, and
              who is levelling now; shared only with "Share my levelling times".
              Classes & Roles: classes, levels,
-             roles. Invites: adding someone to the guild (Add Member, bottom right; see ADD A
-             MEMBER below).
+             roles. Invites: guildmates' requests to invite someone (to invite, type /ginvite
+             Name in chat; see ADD A MEMBER below).
              Paths & Promotions: the guild's ranks; click one for what it means, who holds it, how
              it is reached and where it leads; how far along you are, and asking the officers for
              your next rank (see PATHS AND PROMOTIONS below).
@@ -328,6 +328,19 @@ A MEMBER'S RECORD, AND GUILD HISTORY (0.36.0)
      line and Their Record opens that member on Promotions.
 
 
+THE KILL-ON-SIGHT BOARD (0.44.0)
+
+  1. Rally > Guild Leaderboard, Rank by: Kill on sight (/dw kosboard): who in the guild kills the
+     enemies on its kill-on-sight lists, the most points first, alts counted with their main.
+  2. A kill counts when you fought someone on a list and saw them fall (Dawnwatch's usual win).
+     On a guildmate's list: 3 points. Only on your own list, or one of your alts': 1 point, so
+     marking someone just to score pays little. The same enemy scores for you once an hour.
+     Everyone who fought them and saw them fall scores: the game tells no addon who struck last.
+  3. Your kills are said in chat with what they scored; guildmates' kills too, unless you untick
+     "Say guildmates' kills in chat" on the board.
+  4. A count is each player's own Dawnwatch's word, like every shared figure in Dawnwatch.
+
+
 THE WATCH WINDOW: CLICK TO TARGET (0.35.0)
 
   1. Click a name in the watch window: they become your target, as if you had clicked them.
@@ -415,24 +428,19 @@ PATHS AND PROMOTIONS (0.32.0)
      your own. A tick on the roster (and Ready, beside its filters) shows who meets a step.
 
 
-ADD A MEMBER (0.25.1; 0.40.0; 0.40.2)
+ADD A MEMBER (0.25.1; 0.40.0; 0.40.2; off since 0.43.1)
 
-  1. Add Member, bottom right of the window (or /dw invite [name]), opens the Add a Member window
-     with your target's name, a guildmate's request or a recruit's in it. As you type a name, the
-     players you may mean show under the box: guildmates' invite requests, the officers' recruits,
-     players /who found without a guild, and the game's own names (online players it knows who are
-     in no guild of yours). Up and Down (or Tab) mark one, Enter or a click takes it.
-  2. If your rank can invite: Invite (since 0.40.2). The game takes a guild invite only from its
-     own buttons or a /ginvite line you send in chat yourself, never from an addon or a macro. So
-     Invite presses the game's own Invite Members button for you: the game's Add Member box opens
-     with the name in it, and you press its Accept. That button works while the game's guild window
-     is open on the guild: until it is, Dawnwatch's button says Open the Guild Window (the game's
-     own, as Shift+J), and Invite comes next. In a fight, or if the game turns the press down, send
-     the line under it, /ginvite and the name: type it in chat, or Copy the Line, press Ctrl+C,
-     then in chat Ctrl+V and Enter. When the game answers "You have invited ...", Dawnwatch counts
-     it as sent: a guildmate's request is answered, a recruit's record says Invited.
-  3. If your rank cannot invite: Ask Someone Who Can puts your request on the bell of everyone
-     whose rank can.
+  To invite someone, type /ginvite and their name in chat and press Enter, for instance
+  /ginvite Kael Dawn. The game takes a guild invite only when you type it yourself, never from
+  an addon or a macro. Your rank must be allowed to invite (the game's own rank setting).
+
+  The Add Member button, the Add a Member window and the Invite buttons on the Invites page,
+  on recruits and in the Prospects menu are off since 0.43.1: Dawnwatch's press of the game's
+  Invite Members button did not work in the game. Their places say what to type instead, and
+  /dw invite [name] says it in chat. When the game answers "You have invited ...", Dawnwatch
+  still counts it: a guildmate's request is answered, a recruit's record says Invited.
+
+  Requests already made still show on Members > Invites, with Say No for officers.
 
 
 GUILD INFO (0.32.0, officers)
@@ -522,7 +530,9 @@ WHAT YOU SHARE
                               that moment, and a backup call from where you fell when the same
                               player has killed you twice (/dw automatic).
   Always:                     which version of Dawnwatch you run, and how many guildmates were
-                              online each hour (a count, never names).
+                              online each hour (a count, never names); your kill-on-sight board
+                              count (kills, how many on your own marks, the last one) once you
+                              kill someone on a list.
   Never shared:               your Watch list, the potential members a /who found, the notes you
                               write about members, the recipes your own book lists as not learned,
                               your plan and farm list, where you found things, the Vault
@@ -560,6 +570,7 @@ COMMANDS
   /dw home | character | guide | gear | attunements | wishlist | achievements | profile
   /dw chat | roster | news | nearby | activity | makeup | invites | board | polls | needs
   /dw watch | camps | enemies | places | artisans | plan | requests | coverage
+  /dw kosboard         the kill-on-sight board (Guild Leaderboard, Kill on sight)
   /dw bank (the vault) | stock | bankrequests | events | myloot (rolls) | loothistory (loot, gargul, guildloot)
   /dw officers | versions (officers, developer mode) | settings | look | chatbox | notices | automatic | sounds
   /dw paths (ranks)    the guild's ranks and your path; /dw promotions, /dw pathrules (officers)

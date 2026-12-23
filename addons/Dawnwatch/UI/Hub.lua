@@ -516,8 +516,9 @@ local function Footer()
 	window.footer:SetText(text)
 	Kit.Colour(window.footer, colour)
 	-- Add Member : for everyone in a guild ; it says when guildmates are waiting for the player to invite someone
+	if window.inviteHow then window.inviteHow:SetShown(ns.Guild() ~= nil) end
 	if window.addMember and ns.Invites then
-		window.addMember:SetShown(ns.Guild() ~= nil)
+		window.addMember:SetShown(ns.Guild() ~= nil and Config.CLICK_INVITE == true)
 		local waiting = ns.Invites.Waiting()
 		window.addMember:SetLabel(waiting > 0 and ("Add Member (" .. waiting .. ")") or "Add Member")
 	end
@@ -954,12 +955,25 @@ local function Build()
 	end)
 	Kit.Tip(add, "Add a member", function() return ns.Invites.Tip() end)
 	window.addMember = add
+	-- 0.43.1 : while Add Member is off (Config.CLICK_INVITE), what to type in its place
+	local how
+	if not Config.CLICK_INVITE then
+		add:Hide()
+		how = Kit.Text(window, 11, "gold", "RIGHT")
+		how:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -26, 10)
+		how:SetText("To invite: type /ginvite Name in chat")
+		window.inviteHow = how
+		local tip = CreateFrame("Frame", nil, window)
+		tip:SetPoint("TOPLEFT", how, "TOPLEFT", 0, 2)
+		tip:SetPoint("BOTTOMRIGHT", how, "BOTTOMRIGHT", 0, -2)
+		Kit.Tip(tip, "Adding a member", function() return { ns.InviteDialog.HowTo(), { "The Add Member button is off for now: the game refused its invite.", "dim" } } end)
+	end
 
 	window.footer = Kit.Text(window, 11, "dim")
 	window.footer:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", PAGE_LEFT, 8)
 	window.footer:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -(RIGHT_GAP + 250), 8)
 	local version = Kit.Text(window, 11, "off", "RIGHT")
-	version:SetPoint("RIGHT", add, "LEFT", -10, -1)
+	version:SetPoint("RIGHT", how or add, "LEFT", -10, how and 0 or -1)
 	version:SetText("Dawnwatch " .. ns.VERSION)
 
 	window:SetScript("OnShow", function() Draw() end)
