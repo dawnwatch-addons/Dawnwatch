@@ -218,6 +218,8 @@ ns.Hub.AddTab({ key = "polls", title = "Polls", section = "board", order = 2,
   worked out again after `Touch()` (call it wherever `vault.tabs` changes) or a fresh KinFolk read.
   `Bridges.KinFolkBank()` reads KinFolk's bank every 30 s at most; KinFolk's tables are found in `community` first,
   then `guilds`. Page keys: `bank` is the Vault, `bankstock` the Item List.
+- **Since 0.45.0**: `Dawnwatch_Data\Consumables.lua` is written by `tools\dawnwatch_consumables.py` (it shares the tables,
+  weights and racials of `tools\dawnwatch_gear.py`, so run it again after changing those; `--check` compares).
 - **Since 0.44.0**: scope letter `A` and kind `KB` (the kill-on-sight board, `Features\KosBoard.lua`: one record per
   player that never expires, `alive` always true, `maxOwn` 1); signals `KOSBOARD_CHANGED`, `KOSBOARD_SCORED (enemy,
   points)`, `OPEN_KOSBOARD`. Its view (`UI\KosBoardTab.lua`, `ns.KosBoardView.Build(parent, top)` and `.Draw()`) lives

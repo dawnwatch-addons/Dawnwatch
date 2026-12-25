@@ -12,9 +12,9 @@ local HELP = {
 	"/dw muster (or calls) - the board of calls and who rides",
 	"/dw patrols, overlordreport, leaderboard - field assignments and guild points",
 	"/dw raidplanner - open the private officer raid lineup planner",
-	"/dw uniforms - Crimson Dawn dress-up guide",
+	"/dw uniforms - Crimson Dawn dress-up guide, on your own character in 3D",
 	"/dw secure - mark your own call secured",
-	"/dw home; character: guide, gear, attunements, wishlist, achievements, profile - open that page",
+	"/dw home; character: guide, consumables, gear, attunements, wishlist, achievements, profile - open that page",
 	"/dw chat; guild (Members): roster, news, nearby, activity, makeup, invites; board, polls, needs",
 	"/dw rally section: watch, camps, enemies, watchwindow, places - the enemy watch and field camps",
 	"/dw crafting: artisans, plan, requests, coverage; bank (the vault, slot by slot), stock (one list), bankrequests, bankledger (officers and bankers)",
@@ -44,6 +44,7 @@ local ALIAS = { standing = "leaderboard", campaigns = "patrols", crafts = "artis
 	insights = "activity", roles = "makeup", helpwanted = "needs", char = "character", me = "character",
 	members = "guild", general = "settings", enemy = "enemies", scanner = "watchwindow", targets = "watchwindow",
 	gearguide = "guide", bis = "guide",
+	consumable = "consumables", consumes = "consumables", flasks = "consumables", flask = "consumables", elixirs = "consumables", food = "consumables", potions = "consumables",
 	-- 0.32.0 : the guild's paths, and what the game shows the guild
 	ranks = "paths", rank = "paths", promotion = "paths", path = "paths", promote = "promotions", pathsetup = "pathrules",
 	rules = "pathrules", info = "guildinfo", ginfo = "guildinfo", guildnews = "guildinfo",
@@ -146,7 +147,7 @@ end
 -- started, so after an update taken in with /reload they are missing until the game is started again.
 function Commands.Missing()
 	local missing = {}
-	for _, part in ipairs({ "Sounds", "Spy", "Scanner", "Plan", "Prices", "Achievements", "Attunements", "Gear", "Sheets", "Wishlist", "LootLog", "Recruits", "Activity", "Versions", "Posting", "Prospects", "Welcome", "Keys", "Invites", "InviteDialog", "Guide", "History", "Drops", "Patrols", "Overlord", "Heraldry", "Forming", "NativeGroups", "VaultLedger", "RaidPlanner", "KosBoard", "KosBoardView" }) do
+	for _, part in ipairs({ "Sounds", "Spy", "Scanner", "Plan", "Prices", "Achievements", "Attunements", "Gear", "Sheets", "Wishlist", "LootLog", "Recruits", "Activity", "Versions", "Posting", "Prospects", "Welcome", "Keys", "Invites", "InviteDialog", "Guide", "Consumables", "History", "Drops", "Patrols", "Overlord", "Heraldry", "Forming", "NativeGroups", "VaultLedger", "RaidPlanner", "KosBoard", "KosBoardView" }) do
 		if not ns[part] then missing[#missing + 1] = part end
 	end
 	return missing

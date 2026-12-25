@@ -798,18 +798,7 @@ local function ItemMenu(id, slot, entries)
 			end
 		end
 	end
-	local entry = Guide.Makers(id)
-	if entry then
-		entries[#entries + 1] = { text = "Ask a Crafter to Make It", func = function()
-			ns.Fire("OPEN_REQUEST", { item = entry.name, recipe = (entry.custom or not entry.id) and 0 or entry.id, target = "" })
-		end }
-		if ns.Plan then
-			entries[#entries + 1] = { text = "Put Its Materials on My Plan", func = function()
-				local ok, count = ns.Plan.Add(entry, 1)
-				ns.Print(ok and ("On your plan: " .. entry.name .. ".") or tostring(count or "It could not go on your plan."))
-			end }
-		end
-	end
+	Guide.CraftMenu(id, entries)
 	local wearers = Guide.Wearers(id)
 	if wearers and wearers[1] then
 		entries[#entries + 1] = { text = "See " .. wearers[1] .. "'s Gear", func = function() ns.Fire("OPEN_GEAR", wearers[1]) end }

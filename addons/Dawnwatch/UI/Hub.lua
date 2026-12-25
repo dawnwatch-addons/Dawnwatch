@@ -43,7 +43,7 @@ local SECTIONS = {
 	{ key = "home", group = "you", title = "Home", icon = "Spell_Arcane_TeleportTheramore",
 		about = "The guild at a glance: the message of the day, open calls and camps, the newest posts, who is online." },
 	{ key = "character", group = "you", title = "Character", icon = "INV_Chest_Chain_05",
-		about = "Your character: what you wear with easy upgrades for your level, the Gear Guide's best in slot, what your guildmates wear, attunements, your wishlist, achievements and your profile." },
+		about = "Your character: what you wear with easy upgrades for your level, the Gear Guide's best in slot, the best consumables, what your guildmates wear, attunements, your wishlist, achievements and your profile." },
 	{ key = "chat", group = "guild", title = "Chat", icon = "INV_Letter_15",
 		about = "Guild chat inside the window." },
 	{ key = "guild", group = "guild", title = "Members", icon = "INV_Shirt_GuildTabard_01",
@@ -72,7 +72,7 @@ local SECTIONS = {
 -- "its not clear as to which tab achievements are under until you explore the whole interface by hand"). A page
 -- may say it itself (`about` in Hub.AddTab) ; a page with neither is caught by the tests.
 local ABOUT = {
-	uniforms = "Five optional Crimson Dawn uniforms with item sources and copyable preview links.",
+	uniforms = "Five optional Crimson Dawn uniforms on your own character in 3D, with item sources.",
 	forming = "Guild groups forming now, including guild listings visible in the native Group Finder.",
 	bankledger = "Read-only vault balance and native transactions, when accessible.",
 	home = "The guild at a glance, and a box to find who makes something.",
@@ -667,6 +667,8 @@ local function Strip(section, key)
 			pad = math.max(14, pad - over / several)
 			over = several * (pad + gap) + 7.4 * letters - room
 			if over > 0 then gap = math.max(8, gap - over / several) end
+			over = several * (pad + gap) + 7.4 * letters - room
+			if over > 0 then pad = math.max(4, pad - over / several) end -- (0.45.0 : a tenth page would run past the edge)
 		end
 		for _, def in ipairs(section.pages) do
 			if Seen(def) and not def.button then

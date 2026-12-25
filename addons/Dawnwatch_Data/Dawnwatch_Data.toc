@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Dawnwatch Data
-## Notes: Dawnwatch's big tables (every recipe, the Gear Guide, the levelling gear). Loaded by Dawnwatch only when one of its pages needs them; keep it turned on.
+## Notes: Dawnwatch's big tables (every recipe, the Gear Guide, the levelling gear, consumables). Loaded by Dawnwatch only when one of its pages needs them; keep it turned on.
 ## Author: Song
-## Version: 0.44.0
+## Version: 0.45.0
 ## LoadOnDemand: 1
 ## Dependencies: Dawnwatch
 ## Category: Guild
@@ -15,3 +15,5 @@ Recipes.lua
 GearGuide.lua
 # Every item a character may wear on the way to 60, for My Gear's easy upgrades
 Levelling.lua
+# Every kind of consumable with its items ranked for each spec and race
+Consumables.lua

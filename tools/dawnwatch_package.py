@@ -33,7 +33,7 @@ KINDS = {".lua", ".toc", ".tga", ".txt", ""}   # "" : LICENSE has no extension
 NEEDED = {
     ADDON: ["Dawnwatch.toc", "README.txt", "LICENSE", "LICENSE-ART.txt", "Media/crest.tga", "Media/icon.tga", "Media/header.tga", "Media/pin_rally.tga",
             "Media/pin_camp.tga", "Media/pin_site.tga", "Media/pin_mate.tga", "Media/pin_ring.tga"],
-    DATA: ["Dawnwatch_Data.toc", "README.txt", "Recipes.lua", "GearGuide.lua"],
+    DATA: ["Dawnwatch_Data.toc", "README.txt", "Recipes.lua", "GearGuide.lua", "Levelling.lua", "Consumables.lua"],
 }
 
 
