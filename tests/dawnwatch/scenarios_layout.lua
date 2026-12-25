@@ -6,7 +6,7 @@
 -- Every page in its section, in the sidebar's order.
 local PLACES = {
 	{ "home", "home" },
-	{ "character", "mygear", "guide", "gear", "attunements", "wishlist", "achievements", "profile", "uniforms" },
+	{ "character", "mygear", "guide", "consumables", "gear", "attunements", "wishlist", "achievements", "profile", "uniforms" },
 	{ "chat", "chat" },
 	{ "guild", "roster", "news", "nearby", "activity", "speedruns", "makeup", "invites", "paths" },
 	{ "board", "board", "polls", "needs" },
@@ -55,7 +55,7 @@ scenario("layout: every page in its place, the sidebar in three groups, Leading 
 		for index = 2, #place do want[#want + 1] = place[1] .. ":" .. place[index] end
 	end
 	check(table.concat(keys, " ") == table.concat(want, " "), "every page in its section, in order", table.concat(keys, " "))
-	check(#keys == 60, "60 pages including the dev features and three test tabs (0.41.0: My Gear, 0.43.0: Speedruns)", #keys)
+	check(#keys == 61, "61 pages including the dev features and three test tabs (0.41.0: My Gear, 0.43.0: Speedruns, 0.45.0: Consumables)", #keys)
 
 	-- an officer : the three groups, every section
 	A:slash("/dw home")

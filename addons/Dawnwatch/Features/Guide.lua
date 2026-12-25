@@ -727,6 +727,22 @@ function Guide.Makers(id)
 	return makers[U.Fold(name)]
 end
 
+-- A menu's entries for an item someone in the guild makes : ask for it, its materials on the player's plan.
+function Guide.CraftMenu(id, entries)
+	local entry = Guide.Makers(id)
+	if entry then
+		entries[#entries + 1] = { text = "Ask a Crafter to Make It", func = function()
+			ns.Fire("OPEN_REQUEST", { item = entry.name, recipe = (entry.custom or not entry.id) and 0 or entry.id, target = "" })
+		end }
+		if ns.Plan then
+			entries[#entries + 1] = { text = "Put Its Materials on My Plan", func = function()
+				local ok, count = ns.Plan.Add(entry, 1)
+				ns.Print(ok and ("On your plan: " .. entry.name .. ".") or tostring(count or "It could not go on your plan."))
+			end }
+		end
+	end
+end
+
 -- Guildmates (not the player) whose Dawnwatch says they wear an item : { names }, or nil.
 function Guide.Wearers(id)
 	if not wearers then

@@ -52,6 +52,7 @@ function Diag.Lines()
 	Add("Chat lines", ns.Chatbox.Describe())
 	Add("Notices", ns.Notices.Describe())
 	if ns.Guide then Add("Guide", ns.Guide.Describe()) end
+	if ns.Consumables then Add("Consumables", ns.Consumables.Describe()) end
 	if ns.Upgrades then Add("My Gear", ns.Upgrades.Describe()) end
 	if ns.Alts then Add("Alts", ns.Alts.Describe()) end
 	if ns.Speedrun then Add("Speedruns", ns.Speedrun.Describe()) end

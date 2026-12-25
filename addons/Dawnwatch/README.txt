@@ -1,4 +1,4 @@
-DAWNWATCH 0.44.0 (beta)
+DAWNWATCH 0.45.0 (beta)
 A guild hub for World of Warcraft: Forever (interface 16001)
 Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 
@@ -6,12 +6,12 @@ Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 INSTALL
 
 1. Close the game first. A version with new files needs the game started again: /reload is not
-   enough. (0.41.0, 0.42.0, 0.43.0 and 0.44.0 have new files: start the game again after unzipping.)
+   enough. (0.41.0 to 0.45.0 each have new files: start the game again after unzipping.)
 2. Unzip so that these two folders are:
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch_Data
    (the folder that holds Dawnwatch.toc must be named exactly "Dawnwatch"). Dawnwatch_Data holds
-   every recipe, the Gear Guide and the levelling gear (My Gear); it is loaded only when one of
+   every recipe, the Gear Guide, the levelling gear (My Gear) and the consumables; it is loaded only when one of
    those pages is opened, so it costs no memory until then. Without it everything else works.
 3. Start the game. Press J, type /dw, or click the sun crest on your minimap.
 
@@ -228,8 +228,8 @@ CLASS STYLES, CRIMSON HALL, UNIFORMS, FORMING NOW AND THE RAID PLANNER (0.39.0, 
      (0.39.3: the frame's top edge runs between the page's tabs and the page; before, it ran
      through the first row of every page, the search box and the check boxes on it.)
   3. Character, Uniforms (/dw uniforms): five Crimson Dawn uniforms, one for each kind of armour
-     and the Theramore Harbor Marshal, with where each piece comes from and a link to the look
-     in a dressing room on the web (copy it into your browser).
+     and the Theramore Harbor Marshal, on your own character in 3D (0.45.0), with where each
+     piece comes from and a link to the look on the web (copy it into your browser).
   4. Events & Loot, Forming Now (/dw forming): post a group for questing, a dungeon, world PvP or
      RP, with where, the role you need and the open spots. Guildmates ask to join, and you
      invite them through the game. A post ends after 30 minutes. Guild groups listed in the
@@ -326,6 +326,19 @@ A MEMBER'S RECORD, AND GUILD HISTORY (0.36.0)
   4. Officers > Guild History (/dw guildhistory): every join, invitation, rank change and departure,
      newest first; search by name, filter by kind; who brings members in and how many stay. Pick a
      line and Their Record opens that member on Promotions.
+
+
+CONSUMABLES (0.45.0)
+
+  1. Character, Consumables (/dw consumables): every kind of consumable your character can use
+     (flask, an elixir for each stat, food, drink, weapon oil or stone, scroll, potions, runes)
+     with the best of it for your class, spec and race, and how many you carry.
+  2. Click one: the next best for it, best first, with what each gives and where it comes from.
+     Shift-click links it in chat; a right click offers more.
+  3. The order comes from what each item gives in the game's own tables at level 60, weighed for
+     the spec. What Method.gg's guide for the spec names is marked. A race seldom changes the
+     order: few racials change what a stat is worth.
+  4. Any class, spec and race can be chosen: the same choice as in the Gear Guide.
 
 
 THE KILL-ON-SIGHT BOARD (0.44.0)
@@ -567,7 +580,7 @@ COMMANDS
   /dw farm             show or hide the farm list
   /dw forget Tailoring take a profession you no longer have off your list (it goes by itself too)
   /dw find <words>     find a page by its name, its old name or what it holds
-  /dw home | character | guide | gear | attunements | wishlist | achievements | profile
+  /dw home | character | guide | consumables | gear | attunements | wishlist | achievements | profile
   /dw chat | roster | news | nearby | activity | makeup | invites | board | polls | needs
   /dw watch | camps | enemies | places | artisans | plan | requests | coverage
   /dw kosboard         the kill-on-sight board (Guild Leaderboard, Kill on sight)

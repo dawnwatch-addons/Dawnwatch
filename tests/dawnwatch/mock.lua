@@ -367,6 +367,9 @@ function Methods:TryOn(link, hand, enchant)
 	Need(hand == nil or HAND_SLOTS[hand], "TryOn: unknown hand slot " .. tostring(hand))
 	Need(enchant == nil or (IsNumber(enchant) and enchant > 0), "TryOn: the enchant is a number")
 	Need(self._unit ~= nil, "TryOn: the model shows nobody yet")
+	-- an item the client has still to load (client.pendingItems[id]) : not put on, and the answer says so (DataPending)
+	local wanted = rawtype(link) == "string" and tonumber(link:match("^item:(%d+)"))
+	if self._client and self._client.pendingItems and self._client.pendingItems[wanted] then return 3 end
 	self._tried[#self._tried + 1] = { link = link, hand = hand, enchant = enchant }
 	return 0
 end

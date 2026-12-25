@@ -1778,6 +1778,29 @@ guild's Gear page follow it.
 - The draft's paper doll and 3D model were left out: with the upgrades beside it the page has not the room. The
   Gear page shows the player in 3D; Ctrl-click (or the menu's Try It On) puts an item on in the game's dressing room.
 
+## Consumables, and the uniforms in 3D (0.45.0)
+
+The user, 2026-12-24: "there's a problem with the uniform 3d preview. it's not working. We should also add a section for
+bis consumables for class, each consumable slot, and when clicked it should show the next best consumable for that slot
+for their class/spec/race combo".
+
+- **Uniforms**: the page never had a model, only links to dressing rooms on the web. Now each uniform is tried on the
+  player's own character (`GearModel`'s `Wear`, as in the Gear Guide) with the Guild Tabard; the links stay. The Dawn
+  Rider's mask is Defias Enforcer's Mask, the same model as the rogue-only Red Defias Mask.
+- **Late items** (`UI\GearModel.lua`, so the Gear and Gear Guide models too): `TryOn` answers `DataPending` for an item the
+  client has not loaded. The model is dressed again once a second, ten times at most, until every piece is there.
+- **Character > Consumables** (`/dw consumables`), `Features\Consumables.lua` and `UI\ConsumablesTab.lua`: left, every kind
+  with its best; right, the kind clicked, best first. Class, spec and race are the Gear Guide's choices. Nothing is
+  shared with the guild.
+- **The data** (`Dawnwatch_Data\Consumables.lua`, written by `tools\dawnwatch_consumables.py`, `--check` says whether it is
+  up to date): effects from the game's tables, weighed with the Gear Guide's spec weights and racials. An elixir kind
+  counts its own stat; crit counts on one elixir only, as two do not add up. Kinds without a number (poisons, runes,
+  potions of health and mana, bombs) are in a written order. Method.gg's picks are marks, and break ties only.
+- **Race** seldom changes an order: only racials that change a stat's worth or the hit needed count (Human, Gnome,
+  Tauren, Dwarf).
+- **Not certain**: that flasks and elixirs stack this way is players' knowledge, not a statement of Blizzard's; three
+  cooked foods are in the game's files but not confirmed in the game, and are listed last.
+
 ## Kill-on-sight board (0.44.0)
 
 The user, 2026-12-23: "I want a scoreboard of people who kill kos marks, this can probably be abused, but maybe we can
@@ -2233,6 +2256,9 @@ Run `/reload` first on both. Errors are in `/bugsack`.
 | 264 | 0.44.0, full restart (new files): a guildmate puts a Horde player on their kill-on-sight list; you fight that player and kill them | Chat: "Kill on sight: <name>, on <guildmate>'s list: 3 points (3 in all)." The guildmate's chat: "<you> killed <name> (kill on sight, your list): 3 points." Rally > Guild Leaderboard, Rank by: Kill on sight lists you with 3 points. **Say if a kill you made shows nothing, or a kill shows twice.** |
 | 265 | 0.44.0: put someone on your own list (`/dw kos Name Surname: reason`) and kill them; kill them again within the hour | First kill: "on your own list: 1 point ... On a guildmate's list they are worth 3." Second: "... scored for you less than 60 minutes ago, so this kill scores nothing." |
 | 266 | 0.44.0: `/dw kosboard` | The Guild Leaderboard opens on Kill on sight; the rules line, "Yours: ..." and the board; Rank by another choice brings the points list back. Every Rally tab still fits the window. |
+| 267 | 0.45.0, full restart (new files): `/dw uniforms`, choose each of the five | Your own character in 3D at the right, in that uniform with the guild's tabard; drag turns it, the wheel comes closer. **Say which piece is missing or wrong, and whether the tabard shows your guild's crest.** |
+| 268 | 0.45.0: `/dw consumables` | Your class, spec and race are chosen. Left: every kind with its best, and how many you carry. Click a few: the right side lists that kind best first. Names and icons fill in within seconds. **Say if an item keeps a red question mark, or if one does not exist in the game.** |
+| 269 | 0.45.0: on Consumables, choose another class, spec and race; then open the Gear Guide | The lists follow; the Gear Guide shows the same choice. Every Character tab still fits the window. |
 | 246 | 0.39.2, `/reload`: `/dw guide`, Raid BiS, Guide: "Wowhead: True BiS" (a feral druid; another spec shows its own sets) | The doll and the model wear Wowhead's set; the line under the choices reads "Raid BiS: Wowhead's True BiS (Wowhead, Lexolas, 14 Dec 2026, read on 16 December 2026)"; a slot's list: "Wowhead's True BiS", then the next 5 by score. Choose Pre-raid and back: each keeps its own guide. **Say if a set's item shows a red question mark or no name** (the game has not sent it yet; it should fill in within seconds). |
 | 151 | 0.23.0, `/reload`: right-click a chat tab, Create New Window, name it Dawnwatch; then `/dw chatbox` | A Chat Box page between Look and Automatic: six kinds, each "Show in" General (the main tab), every tab you have but the combat log, Nowhere. The row of pages fits the window. |
 | 152 | Send Calls for help to Dawnwatch; `/dw test` | The call's line in the Dawnwatch tab, and "That was a test call" in the tab you are reading. **Say if a line lands in the wrong tab.** |

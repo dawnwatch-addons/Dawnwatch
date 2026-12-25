@@ -20,6 +20,8 @@ GearModel.ROTATION = 0.4    -- radians : a little turned, as the game's own mode
 GearModel.DRAG = 0.010      -- radians a pixel of dragging (the game's MODELFRAME_DRAG_ROTATION_CONSTANT)
 GearModel.ZOOM_MAX, GearModel.ZOOM_STEP = 0.8, 0.15 -- the game's MODELFRAME_MAX_PLAYER_ZOOM and _ZOOM_STEP
 local HANDS = { [16] = "MAINHANDSLOT", [17] = "SECONDARYHANDSLOT" }
+-- (0.45.0) what TryOn answers for an item the client has still to load : that piece is not on the model yet
+local PENDING = Enum and Enum.ItemTryOnReason and Enum.ItemTryOnReason.DataPending or 3
 local RETRIES = 10           -- the player's own model may not be ready just after logging in : asked again, once a second
 
 local CAPTIONS = {
@@ -74,6 +76,7 @@ local function Dress(view, name, entry, again, as)
 	end
 	view.tries = 0
 	view.tried = {}
+	local pending = false
 	if mode == "unit" then
 		model:SetUnit(unit, false)
 	else
@@ -85,13 +88,25 @@ local function Dress(view, name, entry, again, as)
 				if item then
 					local hand = HANDS[slot[1]]
 					local enchant = hand and (item.enchant or 0) > 0 and item.enchant or nil
-					model:TryOn("item:" .. ns.Gear.ItemString(item), hand, enchant)
+					if Plain(model:TryOn("item:" .. ns.Gear.ItemString(item), hand, enchant)) == PENDING then
+						pending = true
+						Compat.ItemName(item.id) -- the game is asked for it when it has not the name
+					end
 					view.tried[#view.tried + 1] = slot[1]
 				end
 			end
 		end
 	end
 	Apply(view)
+	-- (0.45.0) dressed again once a second until every piece is loaded, while the same is shown
+	view.waits = pending and (again == "pending" and (view.waits or 0) + 1 or 1) or 0
+	if pending and view.waits <= RETRIES then
+		ns.After(1, function()
+			if view.signature ~= signature then return end
+			if view.frame:IsVisible() then return Dress(view, not as and name or nil, entry, "pending", as) end
+			view.signature = nil -- the page was left half dressed : dressed anew when it is back
+		end)
+	end
 end
 
 -- The model's frame in `parent` : view.frame (to place), view:Show(name, entry), view:Clear(), view:Reset().

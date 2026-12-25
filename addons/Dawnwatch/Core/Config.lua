@@ -3,7 +3,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "0.44.0"
+ns.VERSION = "0.45.0"
 -- 0.40.1 : false in the workspace. tools\dawnwatch_package.py --release (the release workflow) writes true into the
 -- zip that goes to GitHub and CurseForge, so a copy from there can tell guildmates so (Features\Versions.lua).
 ns.RELEASED = false

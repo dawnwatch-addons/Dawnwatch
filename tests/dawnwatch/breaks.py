@@ -2106,6 +2106,23 @@ BREAKS = [
      ' or not Store.Setting("kosBoardChat")', '', 'kosboard'),
     ('0.44.0: a kill on nobody\'s list scores', 'Features/KosBoard.lua',
      '\tif #marks == 0 then return 0, nil, "not marked" end\n', '\tif #marks == 0 then return Config.KOS_POINTS_OWN end\n', 'kosboard'),
+    # 0.45.0 : consumables, and the uniforms in 3D
+    ('0.45.0: a race has no consumable lists of its own', 'Features/Consumables.lua',
+     'Rows(own[kind.key] or spec.slots[kind.key])', 'Rows(spec.slots[kind.key])', '0.45.0'),
+    ('0.45.0: a click on a kind does not show its list', 'UI/ConsumablesTab.lua',
+     '\t\tpicked = item.key\n', '', '0.45.0'),
+    ('0.45.0: every elixir says its crit counts', 'UI/ConsumablesTab.lua',
+     'if kind.key == crit then', 'if true then', '0.45.0'),
+    ('0.45.0: the consumables ignore the spec chosen', 'UI/ConsumablesTab.lua',
+     'ns.Listen("GUIDE_CHANGED", Again)\n', '', '0.45.0'),
+    ('0.45.0: a uniform is only a link again', 'UI/UniformsTab.lua',
+     '\tview:Wear("uniform:" .. row[2], worn,', '\ttostring("uniform:" .. row[2], worn,', '0.45.0'),
+    ('0.45.0: a uniform comes without the tabard', 'UI/UniformsTab.lua',
+     '{ [19] = GUILD_TABARD }', '{}', '0.45.0'),
+    ('0.45.0: a piece that loads late never shows', 'UI/GearModel.lua',
+     'if pending and view.waits <= RETRIES then', 'if false then', '0.45.0'),
+    ('0.45.0: a page left half dressed stays so', 'UI/GearModel.lua',
+     '\t\t\tview.signature = nil -- the page was left', '\t\t\t-- the page was left', '0.45.0'),
 ]
 
 
