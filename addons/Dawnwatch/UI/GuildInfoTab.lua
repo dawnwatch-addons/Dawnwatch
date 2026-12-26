@@ -254,7 +254,7 @@ local function Build(frame)
 	Compat.AskGuildNews()
 end
 
-ns.Hub.AddTab({ key = "guildinfo", title = "Guild Info", section = "officers", order = 5, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "guildinfo", title = "Guild Info", section = "officers", order = 6, build = Build, refresh = Draw,
 	about = "What the game shows the whole guild: set the message of the day, draft the guild information, pin the game's guild news.",
 	visible = CanSee })
 

@@ -57,7 +57,7 @@ local function Build(frame)
 	Heading("The map, and other addons")
 	Check("mapPins", "Show Dawnwatch's pins on the world map", "Calls, camps and guildmates who share their place. Off: only a place you ask to be shown is pinned. With OpenMap, the same switch is in its menu.")
 	Check("useTrueSpy", "TrueSpy: mark enemies on its kill-on-sight list", "When TrueSpy is installed: Dawnwatch reads, and never changes, its kill-on-sight list and your wins and losses, and shows them on Watch, in the rally draft and on a call's banner.")
-	Check("useAttune", "Attune: who is attuned to what", "When Attune is installed: Character, Attunements lists who in the guild is attuned to each raid and key, as far as Attune knows. Read from Attune's saved data on this computer; never sent on.")
+	Check("useAttune", "Attune: who is attuned to what", "When Attune is installed: Me, Attunements lists who in the guild is attuned to each raid and key, as far as Attune knows. Read from Attune's saved data on this computer; never sent on.")
 	Check("useBagnon", "Bagnon: count my bank, and my other characters", "When Bagnon is installed: the plan and the Crafters page count your bank as Bagnon last saw it, even away from the bank, and the plan says what your other characters carry. Read from Bagnon's saved data on this computer; never sent on.")
 	Check("useAuctionator", "Auctionator: auction prices", "When Auctionator is installed: the plan and the Crafters page say what a material costs at the auction house, as Auctionator last saw it.")
 	Check("useKinFolk", "KinFolk: read what it knows of the guild", "When KinFolk is installed: Artisans also names crafters KinFolk knows of, from KinFolk's saved data on this computer, never sent on. Officers can also import its members' join dates and records for the whole guild (Officers, Paths Setup).")
@@ -68,8 +68,8 @@ local function Build(frame)
 	column, y = math.floor(width / 2) + 10, 0
 	Heading("What you share with the guild")
 	Check("shareRecipes", "My recipes (read from my profession book)", "On: recipes Dawnwatch reads when you open your own profession book are told to guildmates who ask for them. Off: they stay on this computer.")
-	Check("shareProfile", "My profile (role, interests, main)", "Off unless you turn it on. My Profile, in the Character section, says exactly what guildmates then see.")
-	Check("shareGear", "My gear (what I wear)", "On: guildmates with Dawnwatch see what you wear on Character, Gear, with the game's own tooltips. Off: your gear stays on this computer.")
+	Check("shareProfile", "My profile (role, interests, main)", "Off unless you turn it on. My Profile, in the Me section, says exactly what guildmates then see.")
+	Check("shareGear", "My gear (what I wear)", "On: guildmates with Dawnwatch see what you wear on Guild, Guild Gear, with the game's own tooltips. Off: your gear stays on this computer.")
 	Check("sharePrices", "Auction prices (from my Auctionator)", "On: Dawnwatch asks guildmates (and your group) on the same server type for fresher prices than yours, and answers their questions with what your Auctionator has seen. The freshest price is used. Off: neither.")
 	Check("shareLocation", "My location, while alive", "Off unless you turn it on. Sent only while you are alive and in the open world, and forgotten by others after two minutes.")
 	y = y - 10
@@ -299,7 +299,7 @@ local function BuildLook(frame)
 	end
 end
 
-ns.Hub.AddTab({ key = "look", title = "Look", section = "settings", order = 1.5, build = BuildLook, refresh = DrawLook })
+ns.Hub.AddTab({ key = "look", title = "Look", section = "settings", order = 2, build = BuildLook, refresh = DrawLook })
 ns.Listen("KEYS_CHANGED", function() ns.Hub.Refresh("look") end)
 
 ------------------------------------------------------------------------------------------------------------
@@ -415,7 +415,7 @@ local function BuildChatbox(frame)
 	help:SetText("A tab of Dawnwatch's own: right-click a chat tab, choose Create New Window, give it a name (Dawnwatch, say), then pick it above. A tab that is closed, or that another character does not have, sends its lines to the main tab.\nAnswers to what you click or type in Dawnwatch show in the chat tab in front.")
 end
 
-ns.Hub.AddTab({ key = "chatbox", title = "Chat Box", section = "settings", order = 1.7, build = BuildChatbox, refresh = DrawChatbox })
+ns.Hub.AddTab({ key = "chatbox", title = "Chat Box", section = "settings", order = 3, build = BuildChatbox, refresh = DrawChatbox })
 ns.OnEvent("UPDATE_CHAT_WINDOWS", function() ns.Hub.Refresh("chatbox") end)
 
 ------------------------------------------------------------------------------------------------------------
@@ -502,7 +502,7 @@ local function BuildNotices(frame)
 	Help("With the bell switched off, reminders come as a chat line instead (Chat Box: Requests and polls).", 2)
 end
 
-ns.Hub.AddTab({ key = "notices", title = "Notices", section = "settings", order = 1.8, build = BuildNotices, refresh = DrawNotices })
+ns.Hub.AddTab({ key = "notices", title = "Notices", section = "settings", order = 4, build = BuildNotices, refresh = DrawNotices })
 
 ------------------------------------------------------------------------------------------------------------
 -- The Automatic page : everything Dawnwatch does without being asked, each with its own switch.
@@ -553,7 +553,7 @@ local function BuildAuto(frame)
 	y = y - 4
 	-- (0.19.0) welcoming new members : a link in chat, one click says it
 	Heading("New members")
-	Check("welcomeOffer", "Offer to welcome new members", "When someone joins the guild, a line in chat with Welcome Them: one click says your welcome in guild chat. The same is a button on Members, News. Nothing is said without the click.")
+	Check("welcomeOffer", "Offer to welcome new members", "When someone joins the guild, a line in chat with Welcome Them: one click says your welcome in guild chat. The same is a button on Guild, News. Nothing is said without the click.")
 	autoWelcome = Kit.Edit(frame, math.floor(width / 2) - 24, 22, "welcome-line", "my welcome: " .. Config.WELCOME_LINE, 200)
 	autoWelcome:SetPoint("TOPLEFT", frame, "TOPLEFT", column + 4, y)
 	autoWelcome.dwOnEnter = function(text)
@@ -585,8 +585,8 @@ local function BuildAuto(frame)
 	Note("Read by itself as well: your recipes when you open your profession book, the guild bank when you open it at a vault.", 3)
 	y = y - 6
 	Heading("Loot")
-	Check("useGargul", "Record what Gargul hands out", "When Gargul is installed: each item it awards in a raid led by a guildmate goes into the guild's loot history (Events & Loot, Loot History), with who got it, when, and whether it was off spec. The loot master's Dawnwatch records it; when the loot master has no Dawnwatch, a raider's does. Gargul itself is never changed. Off: you still see what guildmates recorded.")
-	Check("shareLoot", "Share my finds with the guild", "Rare and better items you get in a dungeon or a raid go into the guild's loot history (Events & Loot, Guild Loot), with how you got them (Need 97, looted, from the loot master), where and from which boss. When a guildmate without Dawnwatch gets one in your group, your Dawnwatch may send theirs. Off: nothing is sent; your own My Loot page keeps everything as before.")
+	Check("useGargul", "Record what Gargul hands out", "When Gargul is installed: each item it awards in a raid led by a guildmate goes into the guild's loot history (Events & Groups, Guild Loot), with who got it, when, and whether it was off spec. The loot master's Dawnwatch records it; when the loot master has no Dawnwatch, a raider's does. Gargul itself is never changed. Off: you still see what guildmates recorded.")
+	Check("shareLoot", "Share my finds with the guild", "Rare and better items you get in a dungeon or a raid go into the guild's loot history (Events & Groups, Guild Loot), with how you got them (Need 97, looted, from the loot master), where and from which boss. When a guildmate without Dawnwatch gets one in your group, your Dawnwatch may send theirs. Off: nothing is sent; your own My Loot page keeps everything as before.")
 end
 
-ns.Hub.AddTab({ key = "automatic", title = "Automatic", section = "settings", order = 2, build = BuildAuto, refresh = DrawAuto })
+ns.Hub.AddTab({ key = "automatic", title = "Automatic", section = "settings", order = 5, build = BuildAuto, refresh = DrawAuto })

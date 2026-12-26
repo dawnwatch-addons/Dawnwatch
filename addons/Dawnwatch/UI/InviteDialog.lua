@@ -340,7 +340,7 @@ local function Build()
 		window:Hide()
 		ns.Hub.Open("invites")
 	end)
-	Kit.Tip(requests, "Invite requests", "Guildmates' requests to invite someone, and your own: Members, Invites.")
+	Kit.Tip(requests, "Invite requests", "Guildmates' requests to invite someone, and your own: Recruiting, Invites.")
 
 	window:SetScript("OnShow", Draw)
 	window:SetScript("OnHide", function()

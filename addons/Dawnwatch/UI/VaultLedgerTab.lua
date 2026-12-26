@@ -117,7 +117,7 @@ local function Build(frame)
 	list:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -102)
 end
 
-ns.Hub.AddTab({ key = "bankledger", title = "Vault Ledger", section = "bank", order = 4, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "bankledger", title = "Vault Ledger", section = "crafting", order = 8, build = Build, refresh = Draw,
 	about = "Private gold balance and bank transaction history observed at a vault.",
 	visible = ns.VaultLedger.Visible })
 ns.Listen("VAULT_LEDGER_CHANGED", function() ns.Hub.Refresh("bankledger") end)

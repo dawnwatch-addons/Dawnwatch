@@ -14,13 +14,14 @@ local HELP = {
 	"/dw raidplanner - open the private officer raid lineup planner",
 	"/dw uniforms - Crimson Dawn dress-up guide, on your own character in 3D",
 	"/dw secure - mark your own call secured",
-	"/dw home; character: guide, consumables, gear, attunements, wishlist, achievements, profile - open that page",
-	"/dw chat; guild (Members): roster, news, nearby, activity, makeup, invites; board, polls, needs",
-	"/dw rally section: watch, camps, enemies, watchwindow, places - the enemy watch and field camps",
-	"/dw crafting: artisans, plan, requests, coverage; bank (the vault, slot by slot), stock (one list), bankrequests, bankledger (officers and bankers)",
-	"/dw raids (Events & Loot): events, forming, myloot (also rolls), loothistory (also loot, guildloot) - guild events, groups forming now, your loot and rolls in dungeons and raids, the guild's",
-	"/dw officers, promotions, guildhistory, pathrules; recruiting: post (the guild's ads; also for the ranks that may invite), prospects (players without a guild), recruits, interview - for officers",
-	"/dw settings, look, chatbox, notices, automatic, sounds - the switches",
+	"/dw home; me: mygear, guide, consumables, wishlist, myloot (also rolls), attunements, profile, uniforms - open that page",
+	"/dw guild: roster, chat, board, polls, news, gear, activity, makeup, nearby, paths",
+	"/dw hiscores: leaderboard (also kosboard), speedruns, achievements - who is best at what",
+	"/dw war: muster, watch, koslist, avoid, camps, patrols, overlordreport - calls, enemies and field camps",
+	"/dw crafting: artisans, plan, requests, coverage, bank (the vault, slot by slot), stock (one list), bankrequests, bankledger (officers and bankers)",
+	"/dw raids (Events & Groups): events, forming, needs, loothistory (also loot, guildloot) - guild events, groups forming now, who wants help, the guild's loot",
+	"/dw officers, promotions, guildhistory, pathrules; recruiting: post (the guild's ads; also for the ranks that may invite), prospects (players without a guild), recruits, interview, invites - for officers",
+	"/dw settings, look, chatbox, notices, automatic, sounds, enemies, watchwindow, places - the switches",
 	"/dw camp - report a field camp where you stand, or update yours (a campfire you light reports itself)",
 	"/dw farm - show or hide the farm list of your plan on screen",
 	"/dw sound on|off - the sound of an incoming call",
@@ -34,7 +35,7 @@ local HELP = {
 }
 
 -- other words for a page ; every page and section also answers to its own key (/dw roster, /dw crafting)
-local ALIAS = { standing = "leaderboard", campaigns = "patrols", crafts = "artisans", options = "settings", calls = "muster", groups = "forming", lfg = "forming", vault = "bank", ledger = "bankledger", stock = "bankstock", items = "bankstock", raid = "raids",
+local ALIAS = { avoidlist = "avoid", blacklist = "avoid", ninjas = "avoid", kill = "koslist", standing = "leaderboard", campaigns = "patrols", crafts = "artisans", options = "settings", calls = "muster", groups = "forming", lfg = "forming", vault = "bank", ledger = "bankledger", stock = "bankstock", items = "bankstock", raid = "raids",
 	auto = "automatic", planner = "plan", mats = "plan", crafters = "artisans", craft = "artisans",
 	wish = "wishlist", loot = "loothistory", gargul = "loothistory", awards = "loothistory",
 	history = "loothistory", guildloot = "loothistory", rolls = "myloot", myrolls = "myloot", mydrops = "myloot", recruit = "recruits", version = "versions", dev = "versions", classes = "makeup", online = "activity", goals = "needs", window = "look",
@@ -42,7 +43,7 @@ local ALIAS = { standing = "leaderboard", campaigns = "patrols", crafts = "artis
 	bell = "notices", quiet = "notices", reminders = "notices",
 	-- 0.28.0 : the words of sections that went away, and of the new ones and new names
 	insights = "activity", roles = "makeup", helpwanted = "needs", char = "character", me = "character",
-	members = "guild", general = "settings", enemy = "enemies", scanner = "watchwindow", targets = "watchwindow",
+	members = "guild", war = "rally", highscores = "hiscores", hiscore = "hiscores", scores = "hiscores", leaderboards = "hiscores", general = "settings", enemy = "enemies", scanner = "watchwindow", targets = "watchwindow",
 	gearguide = "guide", bis = "guide",
 	consumable = "consumables", consumes = "consumables", flasks = "consumables", flask = "consumables", elixirs = "consumables", food = "consumables", potions = "consumables",
 	-- 0.32.0 : the guild's paths, and what the game shows the guild
@@ -147,7 +148,7 @@ end
 -- started, so after an update taken in with /reload they are missing until the game is started again.
 function Commands.Missing()
 	local missing = {}
-	for _, part in ipairs({ "Sounds", "Spy", "Scanner", "Plan", "Prices", "Achievements", "Attunements", "Gear", "Sheets", "Wishlist", "LootLog", "Recruits", "Activity", "Versions", "Posting", "Prospects", "Welcome", "Keys", "Invites", "InviteDialog", "Guide", "Consumables", "History", "Drops", "Patrols", "Overlord", "Heraldry", "Forming", "NativeGroups", "VaultLedger", "RaidPlanner", "KosBoard", "KosBoardView" }) do
+	for _, part in ipairs({ "Sounds", "Spy", "Scanner", "Plan", "Prices", "Achievements", "Attunements", "Gear", "Sheets", "Wishlist", "LootLog", "Recruits", "Activity", "Versions", "Posting", "Prospects", "Welcome", "Keys", "Invites", "InviteDialog", "Guide", "Consumables", "History", "Drops", "Patrols", "Overlord", "Heraldry", "Forming", "NativeGroups", "VaultLedger", "RaidPlanner", "KosBoard", "KosBoardView", "Avoid", "AvoidWarning" }) do
 		if not ns[part] then missing[#missing + 1] = part end
 	end
 	return missing

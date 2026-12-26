@@ -147,7 +147,7 @@ local function Build(frame)
 		end
 		kosWhy:ClearFocus()
 	end)
-	Kit.Tip(kosIt, "Kill on sight", "Puts the selected enemy on your kill-on-sight list, with the reason in the box. They are announced with their own sound wherever they turn up, and the newest of your list is told to the guild (Rally, Enemy Watch).")
+	Kit.Tip(kosIt, "Kill on sight", "Puts the selected enemy on your kill-on-sight list, with the reason in the box. They are announced with their own sound wherever they turn up, and the newest of your list is told to the guild (Settings, Enemy Watch).")
 	kosWhy = Kit.Edit(page, 118, 22, "kos-reason", "why (optional)", 48)
 	kosWhy:SetPoint("RIGHT", kosIt, "LEFT", -6, 0)
 

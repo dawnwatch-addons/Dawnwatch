@@ -411,7 +411,7 @@ local function Draw()
 	end
 	Arm(shown)
 	empty:SetShown(last == 0)
-	empty:SetText(not Store.Setting("spy") and "The watch is off (Rally, Enemy Watch)." or (resting and ("The watch rests here: " .. resting .. "."))
+	empty:SetText(not Store.Setting("spy") and "The watch is off (Settings, Enemy Watch)." or (resting and ("The watch rests here: " .. resting .. "."))
 		or (left and ("Quiet for " .. U.Span(left) .. " more.") or "No hostile player in sight."))
 	local t = Text()
 	-- the scroll mark : where the names shown stand in the whole list

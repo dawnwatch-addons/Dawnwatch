@@ -35,9 +35,9 @@ scenario("windows: menus, tooltips, scrolling and dragging", function(sim, check
 	local counted = false
 	for _, widget in ipairs(A.widgets) do
 		if widget._kind == "FontString" and widget._text == "1" and sim.visible(widget) and widget._parent and rawget(widget._parent, "dwLabel")
-			and widget._parent.dwLabel._text == "Rally" then counted = true end
+			and widget._parent.dwLabel._text == "Calls" then counted = true end
 	end
-	check(counted, "the Rally section counts the open calls beside its name")
+	check(counted, "the open calls are counted beside Calls")
 	for _, tab in ipairs({ "home", "muster", "watch", "roster", "artisans", "board", "camps", "settings" }) do
 		A:slash("/dw " .. tab)
 		tips = tips + A:hoverAll()

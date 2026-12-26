@@ -130,8 +130,7 @@ scenario("chat box: each kind of line goes to the tab chosen for it, or nowhere 
 			went.calls, went.enemies, went.asks, went.news, went.own, went.updates))
 	check(A.ns.Notify("something new", "probe") and A:saidIn(1, "probe") , "a kind it does not know goes to the main tab")
 
-	-- the officers' Versions page is under Officers since 0.28.0 (it was the Settings section's eighth page) ; the
-	-- longest row of tabs now, Character's, stays inside the window
+	-- the officers' Versions page is under Officers since 0.28.0 (it was the Settings section's eighth page)
 	sim.ranks["Song Sky"] = { "Officer", 1 }
 	A:fire("GUILD_ROSTER_UPDATE", false)
 	sim.advance(2)
@@ -140,16 +139,24 @@ scenario("chat box: each kind of line goes to the tab chosen for it, or nowhere 
 	check(A.ns.Versions.Shown() and select(2, A.ns.Hub.Current()) == "officers", "an officer in developer mode has the Versions page, under Officers")
 	A:slash("/dw chatbox")
 	check(A:button("Versions") == nil, "and not among Settings' pages")
-	A:slash("/dw guide")
-	local hub, last = sim.rect(A.env.DawnwatchHub), A:button("My Profile")
-	check(last ~= nil and sim.rect(last)[3] <= hub[3] - 4, "the longest row of tabs, Character's, stays inside the window",
-		last and (sim.rect(last)[3] .. " of " .. hub[3]))
-	-- one page more (made here) and the row is longer than the window : it is squeezed to fit, narrower buttons first
-	A.ns.Hub.AddTab({ key = "probe", title = "A Probe Page", section = "character", order = 99, build = function() end })
-	A:slash("/dw gear")
-	last = A:button("A Probe Page")
-	check(last ~= nil and sim.rect(last)[3] <= hub[3] - 4, "a row longer than the window is squeezed to stay inside it",
-		last and (sim.rect(last)[3] .. " of " .. hub[3]))
+	-- the longest section's pages stay above Settings ; more pages (made here) and the rows move closer together
+	local function Lowest()
+		local side, foot, low = A.env.DawnwatchHub.side, nil, nil
+		for _, widget in ipairs(A.widgets) do
+			if widget._parent == side and widget._kind == "Button" and sim.visible(widget) then
+				local rect = sim.rect(widget)
+				if widget.dwLabel._text == "Settings" then foot = rect elseif not low or rect[2] < low then low = rect[2] end
+			end
+		end
+		return low, foot[4]
+	end
+	A:slash("/dw roster")
+	local low, foot = Lowest()
+	check(A:button("Paths & Promotions") ~= nil and low >= foot, "Guild, the longest section, fits above Settings", low .. " / " .. foot)
+	for index = 1, 3 do A.ns.Hub.AddTab({ key = "probe" .. index, title = "Probe " .. index, section = "guild", order = 98 + index, build = function() end }) end
+	A:slash("/dw news")
+	low, foot = Lowest()
+	check(A:button("Probe 3") ~= nil and low >= foot, "with more pages than there is room for, the rows move closer together", low .. " / " .. foot)
 	A.ns.Store.Set("devMode", false)
 	sim.ranks["Song Sky"] = nil
 	A:fire("GUILD_ROSTER_UPDATE", false)

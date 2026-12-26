@@ -391,10 +391,10 @@ local function BuildWindow(frame)
 	windowNote = b.Note("", 3, 370)
 end
 
-ns.Hub.AddTab({ key = "sounds", title = "Sounds", section = "settings", order = 3, build = BuildSounds, refresh = DrawAll })
-ns.Hub.AddTab({ key = "watchwindow", title = "Watch Window", section = "rally", order = 4.5, build = BuildWindow, refresh = DrawWindow })
-ns.Hub.AddTab({ key = "places", title = "Places", section = "rally", order = 5, build = BuildPlaces, refresh = DrawPlaces })
-ns.Hub.AddTab({ key = "enemies", title = "Enemy Watch", was = "Enemies", section = "rally", order = 4, build = BuildEnemies, refresh = DrawAll })
+ns.Hub.AddTab({ key = "sounds", title = "Sounds", section = "settings", order = 6, build = BuildSounds, refresh = DrawAll })
+ns.Hub.AddTab({ key = "watchwindow", title = "Watch Window", section = "settings", order = 8, build = BuildWindow, refresh = DrawWindow })
+ns.Hub.AddTab({ key = "places", title = "Places", section = "settings", order = 9, build = BuildPlaces, refresh = DrawPlaces })
+ns.Hub.AddTab({ key = "enemies", title = "Enemy Watch", was = "Enemies", section = "settings", order = 7, build = BuildEnemies, refresh = DrawAll })
 ns.Listen("SETTING_CHANGED", function(key)
 	if key ~= "lastTab" then
 		ns.Hub.Refresh("sounds")

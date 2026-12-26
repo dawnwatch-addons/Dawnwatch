@@ -39,7 +39,7 @@ scenario("bank: the stock is read at the vault, tab by tab, and told to the guil
 	Vault(sim)
 	C:slash("/dw bank")
 	check(C:sees("Nobody has read the guild bank with Dawnwatch yet."), "before anyone has read the bank, the page says how it gets read")
-	check(C:button("Bank") ~= nil and C.ns.Hub.Current() == "bank", "the Bank section stands in the sidebar ; /dw bank opens its vault")
+	check(C:button("Vault").dwStyle == "crimson" and C.ns.Hub.Current() == "bank", "/dw bank opens the vault, marked in the sidebar")
 	C:slash("/dw stock")
 	check(C.ns.Hub.Current() == "bankstock" and C:sees("Nobody has read the guild bank with Dawnwatch yet."), "/dw stock opens the list, which says the same")
 

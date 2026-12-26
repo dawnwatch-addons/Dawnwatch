@@ -524,7 +524,7 @@ local function Build(frame)
 	status:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 0, 0)
 	DrawPublish()
 end
-ns.Hub.AddTab({key = "patrols", title = "Patrols", section = "rally", order = 2.5,
+ns.Hub.AddTab({key = "patrols", title = "Patrols", section = "rally", order = 6,
 	build = Build, refresh = Draw,
 	about = "Officer-published patrols, Overlord destinations, PvP campaigns, completion reports, Crimson Points and Dawn Points.",
 	badge = function() local own = ns.Patrols.Mine(); return own and own.state == "ready" and "!" or nil end})

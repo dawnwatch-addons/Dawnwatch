@@ -237,6 +237,7 @@ scenario("auto rally: the draft counts the enemies in view and picks the one aim
 	check(C.ns.RallyDraft.Enemy() == 1 and C:sees("1"), "and plus and minus work as before")
 	-- one click, for those who chose it
 	C.ns.Store.Set("rallyQuick", true)
+	sim.advance(10) -- the sighting told and what the login still had to say are out
 	local before = #C.sent
 	C:click("Send to Guild")
 	sim.advance(2)

@@ -85,7 +85,7 @@ local function BuildActivity(frame)
 	trendNote:SetWidth(400)
 end
 
-ns.Hub.AddTab({ key = "activity", title = "Activity", section = "guild", order = 4, build = BuildActivity, refresh = DrawActivity })
+ns.Hub.AddTab({ key = "activity", title = "Activity", section = "guild", order = 7, build = BuildActivity, refresh = DrawActivity })
 for _, signal in ipairs({ "ACTIVITY_CHANGED", "ROSTER_CHANGED", "NEWS_CHANGED" }) do
 	ns.Listen(signal, function() ns.Hub.Refresh("activity") end)
 end
@@ -192,7 +192,7 @@ local function BuildMakeup(frame)
 	classes:SetPoint("TOPRIGHT", frame, "TOPLEFT", 400, -50)
 end
 
-ns.Hub.AddTab({ key = "makeup", title = "Classes & Roles", was = "Makeup", section = "guild", order = 5, build = BuildMakeup, refresh = DrawMakeup })
+ns.Hub.AddTab({ key = "makeup", title = "Classes & Roles", was = "Makeup", section = "guild", order = 8, build = BuildMakeup, refresh = DrawMakeup })
 ns.Listen("ROSTER_CHANGED", function() ns.Hub.Refresh("makeup") end)
 
 ------------------------------------------------------------------------------------------------------------
@@ -381,7 +381,7 @@ local function BuildNeeds(frame)
 	needNote:SetText("Only what you tick here is told to the guild, with your hello.")
 end
 
-ns.Hub.AddTab({ key = "needs", title = "Help Wanted", was = "Needs", section = "board", order = 3, build = BuildNeeds, refresh = DrawNeeds })
+ns.Hub.AddTab({ key = "needs", title = "Help Wanted", was = "Needs", section = "raids", order = 3, build = BuildNeeds, refresh = DrawNeeds })
 for _, signal in ipairs({ "GOALS_CHANGED", "ROSTER_CHANGED", "ACHIEVEMENTS_CHANGED", "NEWS_CHANGED" }) do
 	ns.Listen(signal, function() ns.Hub.Refresh("needs") end)
 end

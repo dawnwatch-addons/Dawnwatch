@@ -24,6 +24,7 @@
 --       word = true,                                   -- optional : ids may also be short words
 --       keep = 30 * 86400,                             -- a deleted sheet is kept this long
 --       lapsed = function(sheet, now) end,             -- optional : drop a kept sheet whose time is over
+--       answers = 150,                                 -- optional : the most sheets one answer sends (30)
 --       merge = function(fields, other) end,           -- optional : add to ields what other holds that only grows
 --                                                      -- (notes) ; returns fields, and whether any was added
 --   })
@@ -328,7 +329,7 @@ function Book:Answer(data)
 		end
 		if #list == 0 then list = all end
 		table.sort(list, function(a, b) return a.rev > b.rev end)
-		for index = 1, math.min(#list, ANSWER_SHEETS) do self:Announce(list[index], 3) end
+		for index = 1, math.min(#list, self.def.answers or ANSWER_SHEETS) do self:Announce(list[index], 3) end
 	end)
 end
 

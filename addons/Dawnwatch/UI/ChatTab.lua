@@ -235,7 +235,7 @@ local function Build(frame)
 	end)
 end
 
-ns.Hub.AddTab({ key = "chat", title = "Guild Chat", section = "chat", order = 1, build = Build, refresh = Draw })
+ns.Hub.AddTab({ key = "chat", title = "Guild Chat", section = "guild", order = 2, build = Build, refresh = Draw })
 
 ns.Listen("CHAT_CHANGED", function(line)
 	if not line then

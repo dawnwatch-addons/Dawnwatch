@@ -112,11 +112,12 @@ book:List(keep, withClosed)   book:Get(id)   book:Answers(record)   book:MyAnswe
 ## Windows (`UI\Kit.lua`, `UI\Hub.lua`)
 
 ```lua
-ns.Hub.AddTab({ key = "polls", title = "Polls", section = "board", order = 2,
+ns.Hub.AddTab({ key = "polls", title = "Polls", section = "guild", order = 4,
 	build = function(page) ... end, refresh = Draw, tick = function() ... end, badge = function() return 2 end })
 ```
-- Sections (0.28.0), in their groups: YOU `home character`; GUILD `chat guild` (titled Members) `board rally crafting bank
-  raids` (Raids & Events); LEADING `raidtools` (Loot, Loot Master, Teams, Loot Rules, Discord Sign-ups) `officers recruiting`; and `settings` at the foot. `was = "Old Name"` keeps
+- Sections (0.47.0; `SECTIONS` in `UI\Hub.lua`): `home character` (Me) `guild hiscores raids` (Events & Groups) `crafting`
+  (Crafting & Bank) `rally` (War) `officers recruiting settings`. One is open at a time, its pages listed under it by
+  `order`; there is no tab row and there are no groups. The rows move closer together when a section has more pages than fit. `was = "Old Name"` keeps
   a renamed page's old name in its tooltip and for Find. `visible = function()
   return bool end` makes a page (and a section with no other page) show for some players only. A page is
   `ns.Hub.PAGE_WIDTH` x `ns.Hub.PAGE_HEIGHT`; build once, draw in `refresh`; call `ns.Hub.Refresh("key")` when data
@@ -218,13 +219,17 @@ ns.Hub.AddTab({ key = "polls", title = "Polls", section = "board", order = 2,
   worked out again after `Touch()` (call it wherever `vault.tabs` changes) or a fresh KinFolk read.
   `Bridges.KinFolkBank()` reads KinFolk's bank every 30 s at most; KinFolk's tables are found in `community` first,
   then `guilds`. Page keys: `bank` is the Vault, `bankstock` the Item List.
+- **Since 0.46.0**: scope letter `W` and kind `AV` (the guild's avoid list, `Features\Avoid.lua`: one sheet per name, written
+  by officers); signals `AVOID_CHANGED`, `AVOID_WARN (hits, "group" | "invite" | "test")`, `AVOID_GROUP (hits)`,
+  `AVOID_INVITE_GONE`, `OPEN_AVOID (kind, name, class)`. A sheet book may set `answers`, the most sheets one answer sends
+  (30 otherwise). `Compat.GroupUnits`, `GroupMember`, `Friend`, `ByGUID`, `OnUnitMenu(fill)` (the game's right-click
+  menus), `OnUnitTooltip(fill)`. `Spy.AllKos()` has every kill-on-sight mark, one entry per enemy.
 - **Since 0.45.0**: `Dawnwatch_Data\Consumables.lua` is written by `tools\dawnwatch_consumables.py` (it shares the tables,
   weights and racials of `tools\dawnwatch_gear.py`, so run it again after changing those; `--check` compares).
 - **Since 0.44.0**: scope letter `A` and kind `KB` (the kill-on-sight board, `Features\KosBoard.lua`: one record per
   player that never expires, `alive` always true, `maxOwn` 1); signals `KOSBOARD_CHANGED`, `KOSBOARD_SCORED (enemy,
   points)`, `OPEN_KOSBOARD`. Its view (`UI\KosBoardTab.lua`, `ns.KosBoardView.Build(parent, top)` and `.Draw()`) lives
-  in the Guild Leaderboard (Rank by, Kill on sight): **Rally's nine tabs fill the window's first width**, so a page
-  for Rally needs a place in an existing one, or another section.
+  in the Guild Leaderboard (Rank by, Kill on sight): (the pages of a section were tabs then, and Rally's row was full).
 - **Since 0.19.0**: scope letter `G` (the officers' recruiting texts, `RT`), kind `RP` (where an ad was posted); signal
   `MEMBER_JOINED (name)` from News for a join seen live; `Compat.Channels`, `SendChannelChat`, `DraftChannelChat`,
   `WhoState`, `AskWho`, `WhoResults`, `SetKeys`, `KeyAction`; the global `DawnwatchKeyButton` (a key binding names a

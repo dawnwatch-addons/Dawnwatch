@@ -134,7 +134,7 @@ local function Build(frame)
 	tally:SetJustifyV("BOTTOM")
 end
 
-ns.Hub.AddTab({ key = "nearby", title = "Nearby", section = "guild", order = 3, build = Build, refresh = Draw, tick = function()
+ns.Hub.AddTab({ key = "nearby", title = "Nearby", section = "guild", order = 9, build = Build, refresh = Draw, tick = function()
 	-- distances and ages move on
 	if near and (ns.Uptime() % 5) < 1 then Draw() end
 end })

@@ -1,5 +1,5 @@
--- Pictures for 0.28.0 : the sidebar in three groups, an officer's and a member's (Leading folded), the Find box
--- with the pages it found, and the Go To menu with the groups as headings.
+-- Pictures for 0.28.0 : the sidebar, an officer's and a member's, the Find box
+-- with the pages it found, and the Go To menu.
 A.rankIndex = 0
 A:fire("GUILD_ROSTER_UPDATE", false)
 sim.advance(3)
@@ -8,7 +8,7 @@ sim.advance(1)
 shot("layout-officer", A, "DawnwatchHub")
 A.ns.Hub.Close()
 
--- a member : Leading folded
+-- a member
 local M = folk[7]
 M.rankIndex = 4
 M:fire("GUILD_ROSTER_UPDATE", false)

@@ -40,7 +40,7 @@ Chatbox.KINDS = {
 	{ key = "calls", setting = "chatCalls", title = "Calls for help",
 		text = "A guildmate's call coming in, who rides to yours, a call secured or expired, the calls open when you log in, and a call Dawnwatch sends by itself." },
 	{ key = "enemies", setting = "chatEnemies", title = "Enemies near",
-		text = "The watch: enemies coming near, what guildmates and your group see, kill-on-sight names added by guildmates or by Dawnwatch, and fights won." },
+		text = "The watch: enemies coming near, what guildmates and your group see, kill-on-sight names added by guildmates or by Dawnwatch, fights won, and someone on the guild's avoid list in your group." },
 	{ key = "asks", setting = "chatAsks", title = "Requests and polls",
 		text = "A crafting request you can make, a guildmate asking the bank (officers), the answers to your own requests, and polls." },
 	{ key = "news", setting = "chatNews", title = "Guild news",

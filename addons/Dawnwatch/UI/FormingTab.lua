@@ -208,7 +208,7 @@ local function Build(frame)
 	message = Text(page, 11, "dim", WIDTH, 0, top + 86)
 end
 
-ns.Hub.AddTab({ key = "forming", title = "Forming Now", section = "raids", order = 3, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "forming", title = "Forming Now", section = "raids", order = 2, build = Build, refresh = Draw,
 	about = "Find immediate guild groups for leveling, dungeons, PvP and roleplay.",
 	tick = function()
 		local tick = math.floor(ns.Uptime() / 5)

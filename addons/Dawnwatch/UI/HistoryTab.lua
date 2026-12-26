@@ -138,7 +138,7 @@ local function Build(frame)
 	Kit.Tip(ask, "Read the guild log", "Asks the game for its guild log now (Dawnwatch also asks every few minutes). What is new in it is added here.")
 end
 
-ns.Hub.AddTab({ key = "guildhistory", title = "Guild History", section = "officers", order = 3.5, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "guildhistory", title = "Guild History", section = "officers", order = 5, build = Build, refresh = Draw,
 	about = "Every join, invitation, change of rank and departure, kept from the game's guild log and KinFolk; who brings members in and how many stay.",
 	visible = function() return ns.Officers.Am() end })
 

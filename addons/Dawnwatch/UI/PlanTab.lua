@@ -144,12 +144,12 @@ local function NeedRow(row)
 		if not mat then return end
 		for _, request in ipairs(ns.Bank.Requests()) do
 			if ns.Bank.IsMine(request) and tonumber(request.itemId) == mat.item then
-				return ns.Print("You have asked the bank for " .. mat.name .. " already. Bank, Bank Requests shows the answer.")
+				return ns.Print("You have asked the bank for " .. mat.name .. " already. Crafting & Bank, Bank Requests shows the answer.")
 			end
 		end
 		local amount = math.min(mat.missing, mat.bank)
 		local id, why = ns.Bank.Ask({ item = mat.name, amount = amount, itemId = mat.item, note = mat.forText ~= "" and ("for " .. mat.forText) or "" })
-		ns.Print(id and ("Asked the bank for " .. amount .. " " .. mat.name .. ". Bank, Bank Requests shows the answer.") or why)
+		ns.Print(id and ("Asked the bank for " .. amount .. " " .. mat.name .. ". Crafting & Bank, Bank Requests shows the answer.") or why)
 	end)
 	Kit.Tip(row.bank, "Ask the bank", "The guild bank held some of this when it was last read. This posts a bank request for what you are short of; an officer answers it.")
 end
@@ -367,7 +367,7 @@ local function Build(frame)
 	end
 end
 
-ns.Hub.AddTab({ key = "plan", title = "Plan", section = "crafting", order = 1.5, build = Build, refresh = Draw, badge = function()
+ns.Hub.AddTab({ key = "plan", title = "Plan", section = "crafting", order = 2, build = Build, refresh = Draw, badge = function()
 	local missing = ns.Plan.Needs().missing
 	return missing > 0 and tostring(missing) or nil
 end })

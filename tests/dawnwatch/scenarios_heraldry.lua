@@ -63,5 +63,5 @@ scenario("crimson hall: top-wrapped ribbons, safe hit targets and compact option
 	A:slash("/dw roster")
 	local compact = A.env.DawnwatchHub
 	check(not rawget(compact, "dwHallStandards") and not rawget(compact, "dwHallBorder"), "compact returns the classic frame")
-	check(compact:GetWidth() == 980 and A:sees("Online only"), "compact returns the old width and keeps views working", compact:GetWidth())
+	check(compact:GetWidth() == 992 and A:sees("Online only"), "compact returns the narrower width and keeps views working", compact:GetWidth())
 end)

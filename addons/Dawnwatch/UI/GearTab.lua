@@ -174,7 +174,7 @@ local function Build(frame)
 	local listWidth = 236
 	local heading = Kit.Title(Kit.Text(frame, 17, "goldHi"), 17)
 	heading:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -2)
-	heading:SetText("Gear")
+	heading:SetText("Guild Gear")
 	search = Kit.Edit(frame, 260, 24, "gear-search", "who wears ... (an item or a name)", 40)
 	search:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, -2)
 	search.dwOnChange = function() Draw() end
@@ -210,7 +210,7 @@ local function Build(frame)
 	Kit.Stretch(slots, right, 8, 46, MODEL_WIDTH + 16, 6)
 end
 
-ns.Hub.AddTab({ key = "gear", title = "Gear", section = "character", order = 2, build = Build, refresh = Draw })
+ns.Hub.AddTab({ key = "gear", title = "Guild Gear", was = "Gear", wasIn = "0.47.0", section = "guild", order = 6, build = Build, refresh = Draw })
 ns.Listen("GEAR_CHANGED", function() ns.Hub.Refresh("gear") end)
 ns.Listen("ROSTER_CHANGED", function() ns.Hub.Refresh("gear") end)
 ns.Listen("GUIDE_CHANGED", function() ns.Hub.Refresh("gear") end)

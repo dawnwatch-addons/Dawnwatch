@@ -103,6 +103,6 @@ local function Build(frame)
 	end
 end
 
-ns.Hub.AddTab({ key = "achievements", title = "Achievements", section = "character", order = 5, build = Build, refresh = Draw })
+ns.Hub.AddTab({ key = "achievements", title = "Achievements", section = "hiscores", order = 3, build = Build, refresh = Draw })
 ns.Listen("ACHIEVEMENTS_CHANGED", function() ns.Hub.Refresh("achievements") end)
 ns.Listen("ROSTER_CHANGED", function() ns.Hub.Refresh("achievements") end)

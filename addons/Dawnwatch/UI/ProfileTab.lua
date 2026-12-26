@@ -145,7 +145,7 @@ local function Build(frame)
 	Kit.Tip(svc, "Inquisitor service", "You would like to help run the guild: recruiting, events, ceremonies and records. It changes no rank.")
 	pvpmain = Kit.Check(page, "PvP is my main interest", PvpFirst)
 	pvpmain:SetPoint("TOPLEFT", page, "TOPLEFT", 130, -112)
-	Kit.Tip(pvpmain, "PvP is my main interest", "Ticks PvP as well. The guild's paths read it: a PvP rank may ask for it (Members, Paths & Promotions). It changes no rank.")
+	Kit.Tip(pvpmain, "PvP is my main interest", "Ticks PvP as well. The guild's paths read it: a PvP rank may ask for it (Guild, Paths & Promotions). It changes no rank.")
 
 	local mainLabel = Kit.Text(page, 12, "text")
 	mainLabel:SetPoint("TOPLEFT", page, "TOPLEFT", 2, -160)
@@ -204,7 +204,7 @@ local function Build(frame)
 	summary:SetJustifyV("TOP")
 end
 
-ns.Hub.AddTab({ key = "profile", title = "My Profile", section = "character", order = 6, build = Build, refresh = function()
+ns.Hub.AddTab({ key = "profile", title = "My Profile", section = "character", order = 7, build = Build, refresh = function()
 	ns.Roster.Ask()
 	Draw()
 end })

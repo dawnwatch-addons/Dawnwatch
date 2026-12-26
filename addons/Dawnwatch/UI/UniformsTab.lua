@@ -98,5 +98,5 @@ local function Build(frame)
 	choice:Set(1)
 	Show(1)
 end
-ns.Hub.AddTab({ key="uniforms", title="Uniforms", section="character", order=20, build=Build, refresh=Wear,
+ns.Hub.AddTab({ key="uniforms", title="Uniforms", section="character", order=8, build=Build, refresh=Wear,
 	about="Five optional Crimson Dawn uniforms on your own character in 3D, where each piece comes from, and links to share." })

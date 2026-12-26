@@ -84,6 +84,16 @@ local function TellSoon()
 	end)
 end
 
+-- The account's characters in this guild, each as last read : the boards show them beside the character played now
+-- (0.46.0 ; before, only that one). Kept here only ; guildmates hear of each from itself.
+local function Remember()
+	local own, me = Mine(), ns.Me()
+	if not runs or not me or not own.total or not own.level then return end
+	local splits = {}
+	for level, seconds in pairs(own.splits) do splits[level] = seconds end
+	runs[me] = { level = own.level, total = own.total, splits = splits, born = own.born, at = own.at, first = own.first, mine = true }
+end
+
 -- What the game answered : the total and the time at this level, in seconds.
 function Speedrun.Record(total, atLevel)
 	total, atLevel = Plain(total), Plain(atLevel)
@@ -100,6 +110,7 @@ function Speedrun.Record(total, atLevel)
 	end
 	if not own.first or level < own.first then own.first = level end
 	if not own.born and level <= Speedrun.FRESH_LEVEL then own.born, changed = ns.Now(), true end
+	Remember()
 	if changed and Store.Setting("sharePlayed") then TellSoon() end
 	ns.Fire("PLAYED_CHANGED")
 end
@@ -208,16 +219,16 @@ end
 -- Boards
 
 -- Every run known : guildmates' (those still in the roster) and the character's own. { name, class, level, total,
--- splits, born, at, own, first }
+-- splits, born, at, own (this character), alt (another of the account's), first, hidden (not shared) }
 function Speedrun.Runs()
 	local out = {}
 	for name, run in pairs(runs or {}) do
 		local member = ns.Roster.Get(name)
 		if member and name ~= ns.Me() then
-			local first
+			local first = run.first
 			for level in pairs(run.splits) do first = math.min(first or level, level) end
 			out[#out + 1] = { name = name, class = member.class, level = math.max(run.level, member.level or 0), total = run.total, splits = run.splits,
-				born = run.born, at = run.at, first = first }
+				born = run.born, at = run.at, first = first, alt = run.mine, hidden = run.mine and not Store.Setting("sharePlayed") or nil }
 		end
 	end
 	local own = Mine()
@@ -234,7 +245,8 @@ local function InSeason(run, which)
 end
 
 -- The board : kind "to10" ... "to60" (the time played when the level was reached, fastest first) or "now" (below the
--- top level, heard from lately : the time each level took since it was first seen, fastest first). class : a class
+-- top level, heard from lately : the time each level took since it was first seen, fastest first) or "all" (everyone,
+-- the highest level first, then the least time : played when that level was reached, or in all when not known). class : a class
 -- token or nil ; inSeason : only the season's fresh runs. Rows : { rank, name, class, seconds, level, first, own, hidden }.
 function Speedrun.Board(kind, class, inSeason)
 	local rows, which = {}, inSeason and Speedrun.Season() or nil
@@ -244,14 +256,19 @@ function Speedrun.Board(kind, class, inSeason)
 	for _, run in ipairs(Speedrun.Runs()) do
 		if (not class or run.class == class) and InSeason(run, which) then
 			if target and run.splits[target] then
-				rows[#rows + 1] = { name = run.name, class = run.class, seconds = run.splits[target], level = run.level, first = run.first, own = run.own, hidden = run.hidden }
+				rows[#rows + 1] = { name = run.name, class = run.class, seconds = run.splits[target], level = run.level, first = run.first, own = run.own, alt = run.alt, hidden = run.hidden }
+			elseif kind == "all" then
+				local reached = run.splits[run.level]
+				rows[#rows + 1] = { name = run.name, class = run.class, seconds = reached or run.total, level = run.level, first = run.first, own = run.own,
+					alt = run.alt, hidden = run.hidden, reached = reached ~= nil, all = true }
 			elseif kind == "now" and run.level < Config.MAX_LEVEL and now - (run.at or 0) < Speedrun.NOW_DAYS * 86400 and run.first and run.level > run.first then
 				local pace = (run.total - (run.splits[run.first] or 0)) / (run.level - run.first)
-				rows[#rows + 1] = { name = run.name, class = run.class, seconds = pace, level = run.level, first = run.first, own = run.own, hidden = run.hidden, pace = true }
+				rows[#rows + 1] = { name = run.name, class = run.class, seconds = pace, level = run.level, first = run.first, own = run.own, alt = run.alt, hidden = run.hidden, pace = true }
 			end
 		end
 	end
 	table.sort(rows, function(a, b)
+		if kind == "all" and a.level ~= b.level then return a.level > b.level end
 		if a.seconds ~= b.seconds then return a.seconds < b.seconds end
 		return a.name < b.name
 	end)
@@ -282,7 +299,9 @@ end
 
 function Speedrun.Describe()
 	local count = 0
-	for _ in pairs(runs or {}) do count = count + 1 end
+	for _, run in pairs(runs or {}) do
+		if not run.mine then count = count + 1 end
+	end
 	local which = Speedrun.Season()
 	return "Speedruns: yours " .. Speedrun.MineText() .. (Store.Setting("sharePlayed") and ", shared" or ", not shared") .. "; " .. count
 		.. " guildmates' runs heard; asked the game " .. (Speedrun.asked or 0) .. " times"
@@ -321,8 +340,10 @@ end
 
 function Speedrun.Ready()
 	Bind()
+	Remember()
 	ns.Listen("GUILD_CHANGED", function()
 		Bind()
+		Remember()
 		ns.Fire("PLAYED_CHANGED")
 	end)
 	ns.Listen("HELLO_SENT", function() if Store.Setting("sharePlayed") then TellSoon() end end)

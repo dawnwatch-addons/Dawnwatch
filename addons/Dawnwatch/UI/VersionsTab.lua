@@ -139,7 +139,7 @@ local function Build(frame)
 	Say("Only versions from 0.18.2 on show the update notice; older ones still tell their version here.")
 end
 
-ns.Hub.AddTab({ key = "versions", title = "Versions", section = "officers", order = 2, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "versions", title = "Versions", section = "officers", order = 8, build = Build, refresh = Draw,
 	visible = function() return ns.Versions.Shown() end })
 for _, signal in ipairs({ "ROSTER_CHANGED", "RELEASE_CHANGED", "OFFICERS_CHANGED" }) do
 	ns.Listen(signal, function() ns.Hub.Refresh("versions") end)

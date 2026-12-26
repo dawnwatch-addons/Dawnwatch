@@ -272,7 +272,7 @@ local function BuildMine(frame)
 	mineStatus:SetWidth(width - 4)
 end
 
-ns.Hub.AddTab({ key = "myloot", title = "My Loot", section = "raids", order = 5, build = BuildMine, refresh = DrawMine })
+ns.Hub.AddTab({ key = "myloot", title = "My Loot", section = "character", order = 5, build = BuildMine, refresh = DrawMine })
 ns.Listen("FINDS_CHANGED", function() ns.Hub.Refresh("myloot") end)
 
 ------------------------------------------------------------------------------------------------------------
@@ -408,6 +408,6 @@ local function BuildHistory(frame)
 	historyStatus:SetText(Note())
 end
 
-ns.Hub.AddTab({ key = "loothistory", title = "Guild Loot", was = "Loot History", wasIn = "0.37.0", section = "raids", order = 6, build = BuildHistory, refresh = DrawHistory })
+ns.Hub.AddTab({ key = "loothistory", title = "Guild Loot", was = "Loot History", wasIn = "0.37.0", section = "raids", order = 4, build = BuildHistory, refresh = DrawHistory })
 ns.Listen("LOOT_LOG_CHANGED", function() ns.Hub.Refresh("loothistory") end)
 ns.Listen("FINDS_CHANGED", function() ns.Hub.Refresh("loothistory") end)
