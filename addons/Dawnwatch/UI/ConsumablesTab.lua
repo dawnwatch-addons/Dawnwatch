@@ -277,7 +277,7 @@ local function Build(frame)
 	list.onMenu = Menu
 end
 
-ns.Hub.AddTab({ key = "consumables", title = "Consumables", section = "character", order = 1.5, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "consumables", title = "Consumables", section = "character", order = 3, build = Build, refresh = Draw,
 	about = "The best flask, elixirs, food, weapon oil or stone and potions for your class, spec and race; click one for the next best." })
 
 local function Again()

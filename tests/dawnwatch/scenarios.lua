@@ -616,7 +616,7 @@ scenario("patrol presets: independent PvE routes and Overlord reports", function
 	incomplete.crimson, incomplete.dawn = nil, nil
 	check(not standings.decisions.def.decode(standings.decisions.def.encode(incomplete)), "an approval without both point balances is rejected")
 	B:slash("/dw leaderboard")
-	B:click("Total points  v")
+	B:click("Kill on sight  v")
 	B:click("Dawn Points")
 	check(B:button("Dawn Points  v") ~= nil, "members can switch the leaderboard to Dawn Points")
 	B:slash("/dw overlordreport")

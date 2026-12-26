@@ -187,7 +187,7 @@ local function Build(frame)
 	end
 end
 
-ns.Hub.AddTab({ key = "invites", title = "Invites", section = "guild", order = 6, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "invites", title = "Invites", section = "recruiting", order = 5, build = Build, refresh = Draw,
 	about = ns.Config.CLICK_INVITE and "Adding someone to the guild: invite them, or ask the guildmates whose rank can; everyone's requests."
 		or "Adding someone to the guild: the /ginvite line to type, and guildmates' requests to invite someone.",
 	tick = function() if list and (ns.Uptime() % 20) < 1 then Draw() end end,

@@ -11,7 +11,7 @@ local DIM, GOLD = "|cff8a8078", "|cffffd100"
 local page, kind, class, when, share, mine, list, start, stop, seasonLine
 local Draw
 
-local KINDS = { { "to60", "Fastest to 60" }, { "to50", "Fastest to 50" }, { "to40", "Fastest to 40" }, { "to30", "Fastest to 30" },
+local KINDS = { { "all", "Everyone" }, { "to60", "Fastest to 60" }, { "to50", "Fastest to 50" }, { "to40", "Fastest to 40" }, { "to30", "Fastest to 30" },
 	{ "to20", "Fastest to 20" }, { "to10", "Fastest to 10" }, { "now", "Levelling now" } }
 
 local function Classes()
@@ -43,10 +43,12 @@ local function Fill(row, item)
 	row.name:SetText(words)
 	row.time:SetText(item.pace and (Speedrun.Duration(item.seconds) .. " a level") or Speedrun.Duration(item.seconds))
 	local notes = {}
-	if item.own then notes[#notes + 1] = item.hidden and "you (only you see this)" or "you" end
+	if item.own or item.alt then notes[#notes + 1] = (item.own and "you" or "your alt") .. (item.hidden and " (only you see this)" or "") end
+	if item.all then notes[#notes + 1] = item.reached and ("when reaching " .. item.level) or "played so far" end
 	if item.first and item.first > 1 then notes[#notes + 1] = "seen from level " .. item.first end
 	row.note:SetText(table.concat(notes, " - "))
-	Kit.Tip(row, item.name, item.pace and ("Time played per level since Dawnwatch first saw this character (level " .. tostring(item.first) .. ").")
+	Kit.Tip(row, item.name, item.all and "Everyone who shares, the highest level first: the time played when that level was reached, or in all when Dawnwatch did not see it reached."
+		or item.pace and ("Time played per level since Dawnwatch first saw this character (level " .. tostring(item.first) .. ").")
 		or ("Time played when the level was reached (/played), read by Dawnwatch at that level."))
 end
 
@@ -58,7 +60,7 @@ Draw = function()
 	for _, row in ipairs(rows) do row.key = row.name end
 	local empty = seasonal and not which and "The officers have not started a season."
 		or (kind:Get() == "now" and "Nobody below 60 has shared their levelling times in the last two weeks.")
-		or "Nobody has a time for this yet. A level counts when Dawnwatch reads the time played at it."
+		or "Nobody has a time for this yet. A level counts when Dawnwatch reads the time played at it.\n\nOnly guildmates who tick \"Share my levelling times\" show here."
 	list:SetItems(rows, empty)
 	mine:SetText("Yours: " .. Speedrun.MineText() .. ".")
 	share:Set(ns.Store.Setting("sharePlayed") == true)
@@ -81,7 +83,7 @@ local function Build(frame)
 	heading:SetText("Speedruns")
 	kind = Kit.Choice(frame, 150, KINDS, function() Draw() end)
 	kind:SetPoint("TOPLEFT", frame, "TOPLEFT", 110, 0)
-	kind:Set("to60")
+	kind:Set("all")
 	class = Kit.Choice(frame, 130, Classes(), function() Draw() end)
 	class:SetPoint("LEFT", kind, "RIGHT", 8, 0)
 	class:Set("")
@@ -93,7 +95,7 @@ local function Build(frame)
 		Draw()
 	end)
 	share:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -178, -28)
-	Kit.Tip(share, "Share my levelling times", "Tell the guild this character's level, its time played, and the time played when it reached 10, 20, ... 60. "
+	Kit.Tip(share, "Share my levelling times", "Tell the guild the level of each character you play, its time played, and the time played when it reached 10, 20, ... 60. "
 		.. "Off until you tick it.")
 
 	mine = Kit.Text(frame, 12, "text")
@@ -122,7 +124,7 @@ local function Build(frame)
 	Kit.Stretch(list, frame, 0, 76, 0, 0)
 end
 
-ns.Hub.AddTab({ key = "speedruns", title = "Speedruns", section = "guild", order = 4.5, build = Build, refresh = function() if page then Draw() end end,
+ns.Hub.AddTab({ key = "speedruns", title = "Speedruns", section = "hiscores", order = 2, build = Build, refresh = function() if page then Draw() end end,
 	about = "The guild's levelling times by time played: fastest to 60 and to each ten levels, who is levelling now, by class and season." })
 
 ns.Listen("PLAYED_CHANGED", function() ns.Hub.Refresh("speedruns") end)

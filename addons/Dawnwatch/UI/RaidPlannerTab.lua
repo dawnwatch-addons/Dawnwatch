@@ -537,5 +537,5 @@ local function BuildTab(page)
 	b:SetPoint("TOPLEFT",page,"TOPLEFT",10,-110)
 	b:SetScript("OnClick",P.Open)
 end
-ns.Hub.AddTab({key="raidplanner",title="Raid Planner",section="officers",order=30,
+ns.Hub.AddTab({key="raidplanner",title="Raid Planner",section="officers",order=7,
 	visible=function() return ns.Officers.Am() end, build=BuildTab})

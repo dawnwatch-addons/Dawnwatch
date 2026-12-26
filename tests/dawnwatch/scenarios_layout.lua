@@ -1,25 +1,22 @@
--- Scenarios for 0.28.0 : the sidebar in three groups (You, Guild, Leading) and a Find box over the pages (the
--- user, 2026-12-04: "some sections are hard to find, such as the gear page under raids", then, of the three
--- layouts in docs\dawnwatch-layouts, "lets do b with the search option added").
--- Joined to scenarios.lua by run.py.
+-- Scenarios for the sidebar : since 0.47.0 one list, the open section's pages under its name and no tabs (the user,
+-- 2026-12-25: "there's a lot of tabs inside of the tabs", then of the three layouts in docs\dawnwatch-layouts\
+-- sections.html "lets do c") ; and the Find box over the pages (0.28.0). Joined to scenarios.lua by run.py.
 
 -- Every page in its section, in the sidebar's order.
 local PLACES = {
 	{ "home", "home" },
-	{ "character", "mygear", "guide", "consumables", "gear", "attunements", "wishlist", "achievements", "profile", "uniforms" },
-	{ "chat", "chat" },
-	{ "guild", "roster", "news", "nearby", "activity", "speedruns", "makeup", "invites", "paths" },
-	{ "board", "board", "polls", "needs" },
-	{ "rally", "muster", "watch", "patrols", "overlordreport", "leaderboard", "camps", "enemies", "watchwindow", "places" },
-	{ "crafting", "artisans", "plan", "requests", "coverage" },
-	{ "bank", "bank", "bankstock", "bankrequests", "bankledger" },
-	{ "raids", "events", "forming", "myloot", "loothistory" },
-	{ "officers", "officers", "versions", "promotions", "guildhistory", "pathrules", "fieldreviews", "guildinfo", "raidplanner" },
-	{ "recruiting", "posting", "prospects", "recruits", "interview" },
-	{ "settings", "settings", "look", "chatbox", "notices", "automatic", "sounds" },
+	{ "character", "mygear", "guide", "consumables", "wishlist", "myloot", "attunements", "profile", "uniforms" },
+	{ "guild", "roster", "chat", "board", "polls", "news", "gear", "activity", "makeup", "nearby", "paths" },
+	{ "hiscores", "leaderboard", "speedruns", "achievements" },
+	{ "raids", "events", "forming", "needs", "loothistory" },
+	{ "crafting", "artisans", "plan", "requests", "coverage", "bank", "bankstock", "bankrequests", "bankledger" },
+	{ "rally", "muster", "watch", "koslist", "avoid", "camps", "patrols", "overlordreport" },
+	{ "officers", "officers", "promotions", "fieldreviews", "pathrules", "guildhistory", "guildinfo", "raidplanner", "versions" },
+	{ "recruiting", "posting", "prospects", "recruits", "interview", "invites" },
+	{ "settings", "settings", "look", "chatbox", "notices", "automatic", "sounds", "enemies", "watchwindow", "places" },
 }
 
--- The sidebar as it reads from the top : the groups' names (in capitals) and the sections' that show.
+-- The sidebar as it reads from the top : the sections, and the open one's pages.
 local function Sidebar(sim, client)
 	local side = client.env.DawnwatchHub.side
 	local shown = {}
@@ -42,76 +39,71 @@ local function Officer(sim, client, on)
 	sim.advance(3)
 end
 
-scenario("layout: every page in its place, the sidebar in three groups, Leading for officers only", function(sim, check)
+scenario("layout: every page in its place, one section open at a time, Officers for officers only", function(sim, check)
 	local A, B = Guild(sim, 2)
 	Officer(sim, A, true)
 	Officer(sim, B, false)
 	A.ns.Store.Set("devMode", true)
 
-	-- every page where layout B put it, the old pages and words all there
+	-- every page where layout C put it, the old pages and words all there
 	local keys, want = {}, {}
 	for _, page in ipairs(A.ns.Hub.Keys()) do keys[#keys + 1] = page.section .. ":" .. page.key end
 	for _, place in ipairs(PLACES) do
 		for index = 2, #place do want[#want + 1] = place[1] .. ":" .. place[index] end
 	end
 	check(table.concat(keys, " ") == table.concat(want, " "), "every page in its section, in order", table.concat(keys, " "))
-	check(#keys == 61, "61 pages including the dev features and three test tabs (0.41.0: My Gear, 0.43.0: Speedruns, 0.45.0: Consumables)", #keys)
+	check(#keys == 63, "63 pages including the dev features and three test tabs (0.41.0: My Gear, 0.43.0: Speedruns, 0.45.0: Consumables, 0.46.0: KOS List, Avoid List)", #keys)
 
-	-- an officer : the three groups, every section
+	-- an officer : every section, closed but for the one on screen
 	A:slash("/dw home")
-	check(Sidebar(sim, A) == "YOU, Home, Character, GUILD, Chat, Members, Board, Rally, Crafting, Bank, Events & Loot, LEADING, Officers, Recruiting, Settings",
-		"an officer's sidebar: You, Guild and Leading, with Settings at the foot", Sidebar(sim, A))
-	check(A.env.DawnwatchHub.side and A:button("Leading").state:GetText() == "Fold", "an officer's Leading is open, and can be folded")
-	A:click("Character")
-	check(A.ns.Hub.Current() == "mygear" and A:button("Gear Guide") ~= nil and A:button("Gear") ~= nil and A:button("Attunements") ~= nil and A:button("Wishlist") ~= nil
-		and A:button("Achievements") ~= nil and A:button("My Profile") ~= nil, "Character opens on My Gear (0.41.0), with the Gear Guide, Gear, Attunements, Wishlist, Achievements and My Profile beside it")
-	A:click("Gear")
-	check(A.ns.Hub.Current() == "gear", "Gear is one click from Character")
-	A:click("Events & Loot")
-	check(A.ns.Hub.Current() == "events" and A:button("My Loot") ~= nil and A:button("Guild Loot") ~= nil and A:button("Reserves") == nil and A:button("Gear") == nil,
-		"Events & Loot: Events, My Loot and Guild Loot, nothing of the raid tools, and no gear")
-	check(A:button("Raid Tools") == nil, "no Raid Tools section (0.31.0)")
+	check(Sidebar(sim, A) == "Home, Me, Guild, Hiscores, Events & Groups, Crafting & Bank, War, Officers, Recruiting, Settings",
+		"an officer's sidebar, with Settings at the foot", Sidebar(sim, A))
+	A:click("Hiscores")
+	check(A.ns.Hub.Current() == "leaderboard" and Sidebar(sim, A) == "Home, Me, Guild, Hiscores, KOS & Points, Speedruns, Achievements, Events & Groups, Crafting & Bank, War, Officers, Recruiting, Settings",
+		"a click opens Hiscores: the boards stand under it", Sidebar(sim, A))
+	check(A:button("KOS & Points").dwStyle == "crimson" and A:button("Hiscores").dwStyle == "plain", "the page on screen is the one marked")
+	A:click("Achievements")
+	check(A.ns.Hub.Current() == "achievements" and A:button("Achievements").dwStyle == "crimson" and A:button("KOS & Points").dwStyle == "plain", "a click on a page opens it")
+	A:click("War")
+	check(A.ns.Hub.Current() == "muster" and A:button("Speedruns") == nil and A:button("KOS List") ~= nil and A:button("Avoid List") ~= nil,
+		"another section opens, and the first one closes")
 	A:click("Officers")
-	check(A:button("Versions") ~= nil, "Versions is under Officers")
+	check(A.ns.Hub.Current() == "officers" and A:button("Notices & Profile") ~= nil and A:button("Versions") ~= nil, "Officers opens on Notices & Profile")
 	A:click("Settings")
-	check(A.ns.Hub.Current() == "settings" and A:button("General") ~= nil and A:button("Enemy Watch") == nil and A:button("Versions") == nil, "Settings opens on General, without the enemy watch or Versions")
+	check(A.ns.Hub.Current() == "settings" and A:button("General") ~= nil and A:button("Enemy Watch") ~= nil and A:button("Watch Window") ~= nil and A:button("Places") ~= nil
+		and Sidebar(sim, A):find("Recruiting, Settings, General", 1, true) ~= nil, "Settings opens in its turn, with the enemy watch's switches", Sidebar(sim, A))
 
-	-- a member : nothing of Leading is theirs since 0.31.0 (its Raid Tools went), so it does not show at all ; unless
-	-- (0.40.0) their rank may invite, which gives them Recruiting's Post
-	B.canInvite = false
-	B:slash("/dw home")
-	check(Sidebar(sim, B) == "YOU, Home, Character, GUILD, Chat, Members, Board, Rally, Crafting, Bank, Events & Loot, Settings", "a member's sidebar: no Leading", Sidebar(sim, B))
-	check(B:button("Leading") == nil, "no Leading heading for a member")
-	B.canInvite = true
-	B:slash("/dw home")
-	check(Sidebar(sim, B) == "YOU, Home, Character, GUILD, Chat, Members, Board, Rally, Crafting, Bank, Events & Loot, LEADING, Recruiting, Settings",
-		"a member whose rank may invite: Leading with Recruiting", Sidebar(sim, B))
-	B:click("Recruiting")
-	check(B.ns.Hub.Current() == "posting" and B:button("Prospects") == nil and B:button("Recruits") == nil and B:button("Interview") == nil,
-		"which holds Post only")
-	B.canInvite = false
-	-- an officer folds Leading : its name kept, the sections away
-	A:slash("/dw home")
-	A:click("Leading")
-	check(Sidebar(sim, A) == "YOU, Home, Character, GUILD, Chat, Members, Board, Rally, Crafting, Bank, Events & Loot, LEADING, Settings"
-		and A:button("Leading").state:GetText() == "Show", "folded, Leading keeps its name and says it can be shown", Sidebar(sim, A))
-	A:reload()
-	A:slash("/dw home")
-	check(A:button("Officers") == nil and A.ns.Store.db.hub.groups.leading == "folded", "and stays folded after a reload")
-	-- something waiting in a folded section is counted on the group's name, so that nothing is missed
-	check(A:button("Leading").count:GetText() == "", "nothing waits in Leading yet", A:button("Leading").count:GetText())
+	-- a page has the room the tabs took
+	local page, hub = nil, sim.rect(A.env.DawnwatchHub)
+	for _, widget in ipairs(A.widgets) do if rawget(widget, "dwPage") == "settings" then page = sim.rect(widget) end end
+	check(page and hub[4] - page[4] < 125, "the page begins right under the band", page and hub[4] - page[4])
+
+	-- what waits : beside the closed section, and beside the page once it is open
 	local trial = A.ns.Recruits.Add("Lia Brightwater")
 	A.ns.Recruits.Set(trial, { status = "T", trial = A.ns.Now() - 8 * 86400 })
 	sim.advance(2)
 	A:slash("/dw home")
-	check(A:button("Leading").count:GetText() == "1", "a recruit's check-in due is counted on the folded Leading", A:button("Leading").count:GetText())
-	-- the page on screen keeps its section in the sidebar, folded or not
-	A:slash("/dw recruits")
-	check(A.ns.Hub.Current() == "recruits" and A:button("Recruiting") ~= nil, "/dw recruits opens it all the same, and its section shows while it is open")
-	A:click("Home")
-	check(A:button("Recruiting") == nil, "and folds away again once another page is open")
-	A:click("Leading")
-	check(A:button("Officers") ~= nil and A:button("Recruiting") ~= nil and A.ns.Store.db.hub.groups.leading == "open", "a second click shows it again")
+	local function Waits(name)
+		for _, widget in ipairs(A.widgets) do
+			if widget._kind == "FontString" and sim.visible(widget) and widget._parent and rawget(widget._parent, "dwLabel")
+				and widget._parent.dwLabel ~= widget and widget._parent.dwLabel._text == name and (widget._text or "") ~= "" then return widget._text end
+		end
+	end
+	check(Waits("Recruiting") == "1", "a recruit's check-in due is counted beside Recruiting", Waits("Recruiting"))
+	A:slash("/dw prospects")
+	check(Waits("Recruits") == "1" and Waits("Recruiting") == nil, "and beside Recruits once the section is open", Waits("Recruits"))
+
+	-- a member : no Officers ; Recruiting holds Invites, and Post for a rank that may invite (0.40.0)
+	B.canInvite = false
+	B:slash("/dw home")
+	check(Sidebar(sim, B) == "Home, Me, Guild, Hiscores, Events & Groups, Crafting & Bank, War, Recruiting, Settings", "a member's sidebar: no Officers", Sidebar(sim, B))
+	B:click("Recruiting")
+	check(B.ns.Hub.Current() == "invites" and B:button("Post") == nil and B:button("Prospects") == nil, "a member's Recruiting: Invites", B.ns.Hub.Current())
+	B.canInvite = true
+	B:slash("/dw posting")
+	check(B.ns.Hub.Current() == "posting" and B:button("Invites") ~= nil and B:button("Prospects") == nil and B:button("Recruits") == nil and B:button("Interview") == nil,
+		"a member whose rank may invite has Post as well, and nothing of the officers'")
+	B.canInvite = false
 
 	-- the old words still lead somewhere
 	for word, page in pairs({ insights = "activity", events = "events", camps = "camps", loot = "loothistory", gargul = "loothistory", muster = "muster", calls = "muster",
@@ -119,7 +111,7 @@ scenario("layout: every page in its place, the sidebar in three groups, Leading 
 		A:slash("/dw " .. word)
 		check(A.ns.Hub.Current() == page, "/dw " .. word .. " opens " .. page, A.ns.Hub.Current())
 	end
-	for word, section in pairs({ character = "character", members = "guild", guild = "guild", raids = "raids" }) do
+	for word, section in pairs({ character = "character", members = "guild", guild = "guild", raids = "raids", war = "rally", hiscores = "hiscores", highscores = "hiscores", me = "character" }) do
 		A:slash("/dw " .. word)
 		check(select(2, A.ns.Hub.Current()) == section, "/dw " .. word .. " opens the " .. section .. " section", select(2, A.ns.Hub.Current()))
 	end
@@ -135,12 +127,14 @@ scenario("layout: Find a page by its name, its old name or what it holds ; Go To
 		local hits = client.ns.Hub.Find(text)
 		return hits[1] and hits[1].key or nil, hits
 	end
-	check(First(A, "gear") == "gear" and First(A, "gear guide") == "guide", "a page's name: gear, gear guide")
+	check(First(A, "gear") == "gear" and First(A, "gear guide") == "guide", "a page's name: gear (Guild Gear's old one), gear guide")
+	check(First(A, "guild leaderboard") == "leaderboard" and First(A, "kos") ~= nil and First(A, "avoid") == "avoid", "the leaderboard by its old name, the avoid list")
+	check(First(A, "notices") == "notices", "a name typed whole comes before a longer one that begins with it: Notices, then Notices & Profile", First(A, "notices"))
 	check(First(A, "enchant") == "gear", "what a page holds: enchant finds Gear", First(A, "enchant"))
 	check(First(A, "muster") == "muster" and First(A, "loot history") == "loothistory" and First(A, "makeup") == "makeup", "a page's old name: muster, loot history, makeup")
 	check(First(A, "gargul") == "loothistory" and First(A, "bis") == "guide" and First(A, "dkp") == nil and First(A, "sr") == nil,
 		"its /dw words: gargul, bis ; none of the raid tools' (0.31.0)", First(A, "dkp"))
-	check(First(A, "events & loot") == "events" and First(A, "raids & events") == "events", "a section's name lists its pages, and its old name (0.40.0)", First(A, "events & loot"))
+	check(First(A, "events & groups") == "events" and First(A, "events & loot") == "events" and First(A, "raids & events") == "events", "a section's name lists its pages, and its old name (0.40.0)", First(A, "events & loot"))
 	local _, many = First(A, "a")
 	check(#many == 0, "one letter finds nothing")
 	_, many = First(A, "the")
@@ -156,7 +150,7 @@ scenario("layout: Find a page by its name, its old name or what it holds ; Go To
 		string.format("name %d, go to %d-%d, find %d-%d, rally %d", name[3], goTo[1], goTo[3], find[1], find[3], rally[1]))
 	check(A:sees("Crimson Dawn  -  Theramore Garrison"), "which still reads whole")
 	A:type("hub-search", "enchant")
-	check(A:button("find: Gear") ~= nil and A:button("find: Gear").dwStyle == "crimson", "typing lists the pages found, the first marked")
+	check(A:button("find: Guild Gear") ~= nil and A:button("find: Guild Gear").dwStyle == "crimson", "typing lists the pages found, the first marked")
 	A:enter("hub-search")
 	check(Hub.Current() == "gear" and A:box("hub-search"):GetText() == "" and not hub.found:IsShown(), "Enter opens the first, and empties the box")
 	A:type("hub-search", "loot history")
@@ -177,16 +171,15 @@ scenario("layout: Find a page by its name, its old name or what it holds ; Go To
 	A:enter("hub-search")
 	check(Hub.Current() == "wishlist", "(Enter: Wishlist)")
 
-	-- Go To : the menu a right click opens, where it can be seen, with the groups as headings
+	-- Go To : the menu a right click opens, where it can be seen
 	A:click("Go To")
-	check(A:button("menu: YOU") ~= nil and A:button("menu: GUILD") ~= nil and A:button("menu: LEADING") ~= nil, "with the sidebar's groups as headings, in capitals as there")
-	check(A.ns.Kit.MenuOpen() == "Go to" and A:button("menu: Character") ~= nil and A:button("menu: Events & Loot") ~= nil and A:button("menu: Wishlist") ~= nil,
+	check(A.ns.Kit.MenuOpen() == "Go to" and A:button("menu: Me") ~= nil and A:button("menu: Hiscores") ~= nil and A:button("menu: Events & Groups") ~= nil and A:button("menu: Wishlist") ~= nil,
 		"Go To opens the menu of every section, and the pages of the one on screen")
-	A:click("menu: Events & Loot")
-	check(select(2, Hub.Current()) == "raids" and Hub.Current() == "loothistory", "(to Events & Loot, on the page of it last looked at)")
+	A:click("menu: Events & Groups")
+	check(select(2, Hub.Current()) == "raids" and Hub.Current() == "loothistory", "(to Events & Groups, on the page of it last looked at)")
 	B.canInvite = false -- (0.40.0 : a member whose rank may invite has Recruiting's Post)
 	B:slash("/dw home")
 	B:click("Go To")
-	check(B:button("menu: LEADING") == nil and B:button("menu: Officers") == nil, "a member's menu has nothing of Leading")
+	check(B:button("menu: Officers") == nil and B:button("menu: Recruiting") ~= nil, "a member's menu has no Officers")
 	check(#A.errors + #B.errors == 0, "none of it raised an error", A.errors[1] or B.errors[1])
 end)

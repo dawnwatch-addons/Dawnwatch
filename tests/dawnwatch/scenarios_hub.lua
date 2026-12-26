@@ -150,17 +150,17 @@ scenario("windows: every tab opens, in and out of a guild, and the window rememb
 		A:slash("/dw " .. tab:lower())
 		check(A.ns.Hub.Current() == tab:lower(), "the " .. tab .. " page opens", A.ns.Hub.Current())
 	end
-	-- the sidebar : a section opens with its pages as tabs above the page
-	A:click("Rally")
-	check(A:button("Calls") ~= nil and A:button("Watch") ~= nil and A:button("Camps") ~= nil and A:button("Enemy Watch") ~= nil and A:button("Places") ~= nil,
-		"the Rally section shows its pages as tabs: Calls (Muster before 0.28.0), Watch, Camps, Enemy Watch, Places")
+	-- the sidebar : a section opens with its pages under it
+	A:click("War")
+	check(A:button("Calls") ~= nil and A:button("Watch") ~= nil and A:button("Camps") ~= nil and A:button("KOS List") ~= nil and A:button("Avoid List") ~= nil,
+		"the War section shows its pages: Calls (Muster before 0.28.0), Watch, KOS List, Avoid List, Camps")
 	A:click("Calls")
 	check(A.ns.Hub.Current() == "muster", "a tab opens its page")
 	A:click("Watch")
 	check(A.ns.Hub.Current() == "watch", "a tab opens its page")
-	A:click("Crafting")
+	A:click("Crafting & Bank")
 	check(A.ns.Hub.Current() == "artisans" and A:button("Watch") == nil, "another section shows its own pages only")
-	A:click("Rally")
+	A:click("War")
 	check(A.ns.Hub.Current() == "watch", "a section remembers the page last looked at")
 	check(A:button("Rally for Backup") ~= nil, "Rally for Backup is on screen whatever the page")
 	local count = 0
@@ -208,8 +208,8 @@ scenario("windows: every tab opens, in and out of a guild, and the window rememb
 		"events", "board", "polls", "camps", "settings", "home" }) do
 		X:slash("/dw " .. tab)
 	end
-	for _, section in ipairs({ "Home", "Character", "Chat", "Members", "Board", "Rally", "Crafting", "Bank", "Events & Loot", "Settings" }) do X:click(section) end
-	check(X:button("Leading") == nil, "Leading (officers and recruiting only, since 0.31.0) is not shown to someone who is not an officer")
+	for _, section in ipairs({ "Home", "Me", "Guild", "Hiscores", "Events & Groups", "Crafting & Bank", "War", "Settings" }) do X:click(section) end
+	check(X:button("Officers") == nil, "Officers is not shown to someone who is not an officer")
 	X:slash("/dw diag")
 	X:slash("/dw rally")
 	check(X:sees("You are not in a guild.") and not X:button("Send to Guild"):IsEnabled(), "and the draft cannot send")

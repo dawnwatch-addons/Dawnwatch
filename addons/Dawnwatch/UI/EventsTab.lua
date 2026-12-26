@@ -230,7 +230,7 @@ local function Build(frame)
 	hint:SetText("The time is your own clock's; each guildmate sees it in theirs. These are Dawnwatch's own events: nothing is written to the game's calendar.")
 end
 
-ns.Hub.AddTab({ key = "events", title = "Events", section = "raids", order = 2, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "events", title = "Events", section = "raids", order = 1, build = Build, refresh = Draw,
 	tick = function() if list and (ns.Uptime() % 30) < 1 then Draw() end end,
 	badge = function()
 		local waiting = ns.Outings.Unanswered()

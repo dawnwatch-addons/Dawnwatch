@@ -25,7 +25,8 @@ local function BuildStandings(page)
 	description:SetText("Rank by")
 	-- the board's files are new in 0.44.0 : after a /reload (which loads no new file) they are not there yet
 	local options = {{"points", "Total points"}, {"crimson", "Crimson Points"}, {"dawn", "Dawn Points"}}
-	if ns.KosBoardView then options[#options + 1] = {"kos", "Kill on sight"} end
+	-- first, and what the page opens with, since 0.46.0 (the user : "the leaderboard for kos should be the first one that comes up")
+	if ns.KosBoardView then table.insert(options, 1, {"kos", "Kill on sight"}) end
 	ranking = Kit.Choice(page, 170, options, DrawStandings)
 	ranking:SetPoint("LEFT", description, "RIGHT", 10, 0)
 	standings = Kit.List(page, ns.Hub.PAGE_WIDTH, 300, 30, Row, function(row, item)
@@ -122,12 +123,12 @@ local function BuildOverlord(page)
 	end)
 end
 
-ns.Hub.AddTab({ key = "overlordreport", title = "Overlord Reports", section = "rally", order = 2.55,
+ns.Hub.AddTab({ key = "overlordreport", title = "Overlord Reports", section = "rally", order = 7,
 	about = "Report Overlord objectives you completed to earn Dawn Points after officer review.", build = BuildOverlord })
-ns.Hub.AddTab({ key = "leaderboard", title = "Guild Leaderboard", section = "rally", order = 2.6,
-	about = "Guild members ranked by approved patrol and campaign points, or by kills of the enemies on the guild's kill-on-sight lists.",
+ns.Hub.AddTab({ key = "leaderboard", title = "KOS & Points", was = "Guild Leaderboard", wasIn = "0.47.0", section = "hiscores", order = 1,
+	about = "Guild members ranked by kills of the enemies on the guild's kill-on-sight lists, or by approved patrol and campaign points.",
 	build = BuildStandings, refresh = DrawStandings })
-ns.Hub.AddTab({ key = "fieldreviews", title = "Field Reviews", section = "officers", order = 5,
+ns.Hub.AddTab({ key = "fieldreviews", title = "Field Reviews", section = "officers", order = 3,
 	about = "Review field reports and approve or deny points.",
 	visible = function() return ns.Officers.Am() end, build = BuildReviews, refresh = DrawReviews })
 ns.Listen("OPEN_KOSBOARD", function()

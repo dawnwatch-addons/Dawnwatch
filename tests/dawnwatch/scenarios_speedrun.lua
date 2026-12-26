@@ -60,7 +60,9 @@ scenario("speedruns 0.43.0: times read at each level, the game's line kept quiet
 	-- the page
 	C:slash("/dw speedruns")
 	sim.advance(1)
-	check(C.ns.Hub.Current() == "speedruns" and C:sees("Speedruns") and C:sees("Fastest to 60"), "/dw speedruns opens the page")
+	check(C.ns.Hub.Current() == "speedruns" and C:sees("Speedruns") and C:sees("Everyone"), "/dw speedruns opens the page")
+	C:click("Everyone  v")
+	C:click("Fastest to 60")
 	check(C:sees("Nobody has a time for this yet"), "an empty board says why")
 	C.ns.Hub.Refresh("speedruns")
 	A:slash("/dw speedruns")

@@ -1778,6 +1778,43 @@ guild's Gear page follow it.
 - The draft's paper doll and 3D model were left out: with the upgrades beside it the page has not the room. The
   Gear page shows the player in 3D; Ctrl-click (or the menu's Try It On) puts an item on in the game's dressing room.
 
+## One list down the side (0.47.0)
+
+The user, 2026-12-25: "there's a lot of tabs inside of the tabs ... right now its hard to find a lot of stuff and i have a
+hard time figuring it out myself or even explaining it to others", with a section for guild-wide hiscores. Three layouts
+were shown (`docs\dawnwatch-layouts\sections.html`, pictures in `previews.html`); the user chose C.
+
+- A section opens in the sidebar with its pages under it; opening another closes it. The tab row is gone, and pages are
+  30 pixels taller. The groups You, Guild and Leading, and folding Leading, are gone too.
+- New: Hiscores. Chat, Board and Bank are no longer sections of their own. The enemy watch's switches are under Settings.
+- Renamed: Gear is Guild Gear, Guild Leaderboard is KOS & Points, the page Officers is Notices & Profile. Every /dw word
+  works as before, and Find knows the old names. New words: `/dw hiscores`, `/dw war`.
+- The sidebar is 12 pixels wider, and so is the window.
+- Not done, suggested on the same page: layout changes within pages (Patrols' own buttons, one Sharing page, and others).
+
+## Avoid list, KOS list, and the boards (0.46.0)
+
+The user, 2026-12-25: the speedrun board does not work; the kill-on-sight board should come up first, and be checked; is
+there a place to see every kill-on-sight mark of the guild; and a guild-wide avoid list for officers, for characters and
+guilds of the same faction, with the sound and warning SKTools has.
+
+- **Avoid list** (War > Avoid List since 0.47.0, `/dw avoid`; `Features\Avoid.lua`, `UI\AvoidTab.lua`, `UI\AvoidWarning.lua`):
+  officers write, every guildmate reads and is warned. SKTools was read for what it does; no code or wording was taken.
+  Warned once per person while they stay in the group: window, chat line, sound (its own kind, the raid warning as
+  installed). Not in battlegrounds; in a fight the group is looked at when it ends. An invitation from a listed player
+  warns at once, its window lower than the game's own. Tooltips say it too. Officers get two entries in the game's
+  right-click menus, which open the page with the name filled in: nothing is added without Add to List.
+- **Limits**: a member's guild is known only while they are in sight, so a listed guild may be noticed late, and an
+  invitation from afar only by the player's name. The list and its reasons can be read by the whole guild.
+- **KOS List** (War > KOS List since 0.47.0, `/dw kos`): the marks were kept but shown nowhere. One line per enemy with everyone who
+  marked them. Each guildmate shares their newest 25; a mark lasts 30 days.
+- **Kill-on-sight board**: first in Rank by. Two gaps closed: a record is told again beside every hello (before, a
+  guildmate offline at the kill and logged in while the killer was away never heard of it), and a fallen target is
+  looked for every 0.3 s in a fight instead of every second.
+- **Speedruns**: the user's saved data had their own time and nobody else's: sharing is off until ticked, as decided in
+  0.43.0 and unchanged. The board also showed only the character being played: now every character of the account that
+  logged in since this version. New first board, Everyone, so a character that missed 10, 20 ... shows as well.
+
 ## Consumables, and the uniforms in 3D (0.45.0)
 
 The user, 2026-12-24: "there's a problem with the uniform 3d preview. it's not working. We should also add a section for
@@ -2259,6 +2296,14 @@ Run `/reload` first on both. Errors are in `/bugsack`.
 | 267 | 0.45.0, full restart (new files): `/dw uniforms`, choose each of the five | Your own character in 3D at the right, in that uniform with the guild's tabard; drag turns it, the wheel comes closer. **Say which piece is missing or wrong, and whether the tabard shows your guild's crest.** |
 | 268 | 0.45.0: `/dw consumables` | Your class, spec and race are chosen. Left: every kind with its best, and how many you carry. Click a few: the right side lists that kind best first. Names and icons fill in within seconds. **Say if an item keeps a red question mark, or if one does not exist in the game.** |
 | 269 | 0.45.0: on Consumables, choose another class, spec and race; then open the Gear Guide | The lists follow; the Gear Guide shows the same choice. Every Character tab still fits the window. |
+| 275 | 0.47.0, full restart: open Dawnwatch and click each section | Its pages open under it and the section before closes; the page on screen is marked; no tabs along the top. **Say if a name is cut off or rows overlap, also with larger text (Settings, Look).** |
+| 276 | 0.47.0: open Guild as an officer, then drag the window larger | All ten pages stand above Settings. |
+| 277 | 0.47.0: type "gear" and "leaderboard" in Find; `/dw hiscores` | Guild Gear and KOS & Points come first; Hiscores opens. |
+| 270 | 0.46.0, full restart (new files): `/dw avoid`, then Test | The Avoid List page; Test shows a warning window near the top of the screen and plays the raid warning. |
+| 271 | 0.46.0, an officer: right-click a player of your own side (target, party frame, a name in chat) | Under "Dawnwatch": Avoid This Player..., and Avoid This Guild... when they stand near you and are in a guild. A click opens the page with the name in; type why, Add to List. A guildmate sees the entry within seconds. **Say if a menu lacks the entries, or if the game shows an "action blocked" message after using one.** |
+| 272 | 0.46.0: group with someone on the list (add a friend for the test), then have them invite you | A window, a chat line and a sound, once; for the invitation the window lies below the game's Accept and Decline. Their tooltip has a red line. |
+| 273 | 0.46.0: `/dw kos` | Every enemy the guild marked. **Compare a few with what guildmates have.** |
+| 274 | 0.46.0: `/dw leaderboard`, then `/dw speedruns` after logging in on two of your characters | The leaderboard opens on Kill on sight; Speedruns on Everyone, with both characters. |
 | 246 | 0.39.2, `/reload`: `/dw guide`, Raid BiS, Guide: "Wowhead: True BiS" (a feral druid; another spec shows its own sets) | The doll and the model wear Wowhead's set; the line under the choices reads "Raid BiS: Wowhead's True BiS (Wowhead, Lexolas, 14 Dec 2026, read on 16 December 2026)"; a slot's list: "Wowhead's True BiS", then the next 5 by score. Choose Pre-raid and back: each keeps its own guide. **Say if a set's item shows a red question mark or no name** (the game has not sent it yet; it should fill in within seconds). |
 | 151 | 0.23.0, `/reload`: right-click a chat tab, Create New Window, name it Dawnwatch; then `/dw chatbox` | A Chat Box page between Look and Automatic: six kinds, each "Show in" General (the main tab), every tab you have but the combat log, Nowhere. The row of pages fits the window. |
 | 152 | Send Calls for help to Dawnwatch; `/dw test` | The call's line in the Dawnwatch tab, and "That was a test call" in the tab you are reading. **Say if a line lands in the wrong tab.** |

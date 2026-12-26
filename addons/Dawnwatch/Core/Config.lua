@@ -3,7 +3,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "0.45.0"
+ns.VERSION = "0.47.0"
 -- 0.40.1 : false in the workspace. tools\dawnwatch_package.py --release (the release workflow) writes true into the
 -- zip that goes to GitHub and CurseForge, so a copy from there can tell guildmates so (Features\Versions.lua).
 ns.RELEASED = false
@@ -50,6 +50,7 @@ ns.Config = {
 	SPY_TELL_GAP = 5,             -- between two sightings told to group or guild
 	SPY_TELL_SAME = 120,          -- the same enemy is told again no sooner than this
 	SPY_HEARD_KEPT = 300,         -- a sighting told by someone else is listed this long
+	SPY_WIN_LOOK = 0.3,           -- in a fight, how often the target is looked at for having fallen
 	SPY_WIN_GAP = 120,            -- one win against the same enemy at most this often
 	SNOOZE = 15 * 60,             -- how long "quiet for a while" lasts
 	-- (0.24.0) the capitals with a bank, by this build's map numbers (UiMap) : where the crafter's reminder comes
@@ -75,6 +76,8 @@ ns.Config = {
 	KOS_POINTS = 3,               -- a kill of someone a guildmate put on the kill-on-sight list
 	KOS_POINTS_OWN = 1,           -- of someone only the killer (or one of their alts) put there : marking to score pays little
 	KOS_SCORE_GAP = 3600,         -- the same enemy scores for a player once in this long, so a willing victim is no farm
+	AVOID_MAX = 150,              -- entries on the guild's avoid list (0.46.0)
+	AVOID_REASON = 80,
 	KOS_NEWS = 120,               -- a guildmate's kill heard within this long of it is said in chat ; older ones arrive quietly
 	SCANNER_ROWS = 8, SCANNER_WIDTH = 236,
 	-- Neutral places, where the watch and the calls that go out by themselves rest : the list a player starts
@@ -258,8 +261,8 @@ ns.DefaultSettings = {
 	soundChannel = "Master",      -- Master is heard with sound effects off ; SFX and Dialog follow those sliders
 	soundFiles = {},              -- sound files of the player's own : { { name, file }, ... }
 	snd_call = "raidwarning", snd_aid = "readycheck", snd_secured = "questdone",
-	snd_contact = "pvpqueue", snd_kos = "alarm3", snd_deadly = "alarm2",
-	sndOn_call = true, sndOn_aid = true, sndOn_secured = true, sndOn_contact = true, sndOn_kos = true, sndOn_deadly = true,
+	snd_contact = "pvpqueue", snd_kos = "alarm3", snd_deadly = "alarm2", snd_avoid = "raidwarning",
+	sndOn_call = true, sndOn_aid = true, sndOn_secured = true, sndOn_contact = true, sndOn_kos = true, sndOn_deadly = true, sndOn_avoid = true,
 	sndFrom_me = true,            -- a sound for enemies the player sees themselves
 	sndFrom_group = true,         -- for enemies their party or raid reports
 	sndFrom_guild = false,        -- for enemies the guild reports (in the player's own zone)
@@ -283,6 +286,7 @@ ns.DefaultSettings = {
 	kosSayGroup = false,          -- say in party or raid chat when one of them is seen (a chat line by itself : opt-in)
 	kosSayGuild = false,          -- the same in guild chat
 	kosBoardChat = true,          -- a guildmate's kill-on-sight kill is said in chat (0.44.0)
+	avoidWarn = true,             -- warn when someone on the guild's avoid list is in the group or invites (0.46.0)
 	spyOffBattleground = true,    -- the watch rests in battlegrounds and arenas : no list, no sound, nothing told
 	spyOffNeutral = true,         -- and in neutral places : the player's list of them, and sanctuaries
 	rallyOffSafe = true,          -- no call goes out by itself there, and a death there counts towards none

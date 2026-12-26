@@ -116,7 +116,7 @@ local function Build(frame)
 	rangeNote:SetJustifyV("BOTTOM")
 end
 
-ns.Hub.AddTab({ key = "camps", title = "Camps", section = "rally", order = 3, build = Build, refresh = Draw, tick = function()
+ns.Hub.AddTab({ key = "camps", title = "Camps", section = "rally", order = 5, build = Build, refresh = Draw, tick = function()
 	if list and (ns.Uptime() % 10) < 1 then Draw() end
 end, badge = function()
 	local count = #ns.Camps.List()

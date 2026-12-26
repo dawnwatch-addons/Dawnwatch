@@ -1224,3 +1224,95 @@ function Compat.GroupFinderEntry(id)
 	return { owner = owner, title = labels[1], where = labels[1], category = cat,
 		count = #labels, seats = seats, own = id == nil }
 end
+
+------------------------------------------------------------------------------------------------------------
+-- (0.46.0) The player's group, someone's guild, and the game's right-click menus and unit tooltips, for the guild's
+-- avoid list (Features\Avoid.lua).
+
+-- The group's unit tokens, whoever stands behind them : raid1.. or party1..party4 ; none without a group.
+function Compat.GroupUnits()
+	local out = {}
+	if Compat.Plain(Try(IsInRaid)) == true then
+		local count = tonumber(Compat.Plain((Try(GetNumGroupMembers)))) or 0
+		for index = 1, math.min(count, 40) do out[index] = "raid" .. index end
+	elseif Compat.InGroup() then
+		for index = 1, 4 do out[index] = "party" .. index end
+	end
+	return out
+end
+
+local function Described(unit)
+	local name = Compat.FullName(unit)
+	if not name or name == UNKNOWNOBJECT or name == UNKNOWN then return nil end
+	local _, class = Try(UnitClass, unit)
+	class = Compat.Plain(class)
+	-- the client knows it only of those in sight
+	local guild = Compat.Plain((Try(GetGuildInfo, unit)))
+	return { name = name, class = U.CLASSES[class or ""] and class or nil, guild = type(guild) == "string" and guild ~= "" and guild or nil }
+end
+
+-- A member of the group : { name, class, guild (nil when none, or not in sight) }. nil for an empty place and for the
+-- player ; nil, true for someone whose name the client does not give yet.
+function Compat.GroupMember(unit)
+	if Compat.Plain(Try(UnitExists, unit)) ~= true or Compat.Plain(Try(UnitIsUnit, unit, "player")) == true then return nil end
+	local member = Described(unit)
+	if not member then return nil, true end
+	return member
+end
+
+-- The same of any unit that is another player of the player's own side ; nil for everyone and everything else.
+function Compat.Friend(unit)
+	if Compat.Plain(Try(UnitExists, unit)) ~= true or Compat.Plain(Try(UnitIsPlayer, unit)) ~= true then return nil end
+	if Compat.Plain(Try(UnitIsUnit, unit, "player")) == true then return nil end
+	local theirs, mine = Compat.Plain((Try(UnitFactionGroup, unit))), Compat.Plain((Try(UnitFactionGroup, "player")))
+	if not theirs or theirs ~= mine then return nil end
+	return Described(unit)
+end
+
+-- Someone's class and guild by their GUID : the guild only while they are in sight.
+function Compat.ByGUID(guid)
+	guid = Compat.Plain(guid)
+	if type(guid) ~= "string" then return nil end
+	local class, guild
+	if type(UnitTokenFromGUID) == "function" then
+		local unit = Compat.Plain((Try(UnitTokenFromGUID, guid)))
+		local who = type(unit) == "string" and Described(unit)
+		if who then class, guild = who.class, who.guild end
+	end
+	if not class and type(GetPlayerInfoByGUID) == "function" then
+		local _, token = Try(GetPlayerInfoByGUID, guid)
+		token = Compat.Plain(token)
+		if U.CLASSES[token or ""] then class = token end
+	end
+	return class, guild
+end
+
+-- Lines of Dawnwatch's own in the right-click menus of other players : fill(root, context) each time one opens. Not
+-- while the game is played with a controller : its menu code walks the entries itself, and an addon's among them
+-- taints it. Returns whether the client has such menus.
+local UNIT_MENUS = { "PLAYER", "PARTY", "RAID_PLAYER", "RAID", "FRIEND", "CHAT_ROSTER", "COMMUNITIES_WOW_MEMBER" }
+function Compat.OnUnitMenu(fill)
+	if type(Menu) ~= "table" or type(Menu.ModifyMenu) ~= "function" then return false end
+	local ready = false      -- the game may run the function at once, for a menu opened before
+	for _, which in ipairs(UNIT_MENUS) do
+		pcall(Menu.ModifyMenu, "MENU_UNIT_" .. which, function(_, root, context)
+			if not ready then return end
+			if type(InputUtil) == "table" and Compat.Plain(Try(InputUtil.IsGamepadUIEnabled)) == true then return end
+			ns.Safely(fill, root, context)
+		end)
+	end
+	ready = true
+	return true
+end
+
+-- Lines of Dawnwatch's own in the tooltip of a unit : fill(tooltip, unit). Returns whether the client can.
+function Compat.OnUnitTooltip(fill)
+	local kinds = type(Enum) == "table" and Enum.TooltipDataType
+	if type(TooltipDataProcessor) ~= "table" or type(TooltipDataProcessor.AddTooltipPostCall) ~= "function" or not (kinds and kinds.Unit) then return false end
+	return (pcall(TooltipDataProcessor.AddTooltipPostCall, kinds.Unit, function(tooltip)
+		if tooltip ~= GameTooltip or type(tooltip.GetUnit) ~= "function" then return end
+		local _, unit = Try(tooltip.GetUnit, tooltip)
+		unit = Compat.Plain(unit)
+		if type(unit) == "string" then ns.Safely(fill, tooltip, unit) end
+	end))
+end

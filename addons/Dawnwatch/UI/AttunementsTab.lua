@@ -348,7 +348,7 @@ local function Build(frame)
 	table_:Hide()
 end
 
-ns.Hub.AddTab({ key = "attunements", title = "Attunements", section = "character", order = 3, build = Build, refresh = Draw })
+ns.Hub.AddTab({ key = "attunements", title = "Attunements", section = "character", order = 6, build = Build, refresh = Draw })
 for _, signal in ipairs({ "ROSTER_CHANGED", "BRIDGES_CHANGED", "ATTUNEMENTS_CHANGED" }) do
 	ns.Listen(signal, function() ns.Hub.Refresh("attunements") end)
 end

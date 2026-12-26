@@ -146,7 +146,7 @@ local function Build(frame)
 	hint:SetText("A notice shows first on the Board and on Home, marked as from the officers, for two weeks. Each officer may have three standing.")
 end
 
-ns.Hub.AddTab({ key = "officers", title = "Officers", section = "officers", order = 1, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "officers", title = "Notices & Profile", was = "Officers", wasIn = "0.47.0", section = "officers", order = 1, build = Build, refresh = Draw,
 	visible = function() return ns.Officers.Am() end })
 ns.Listen("OFFICERS_CHANGED", function() ns.Hub.Refresh("officers") end)
 ns.Listen("NOTICES_CHANGED", function() ns.Hub.Refresh("officers") end)

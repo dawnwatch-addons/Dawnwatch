@@ -96,7 +96,7 @@ local function OnLink(_, link)
 	local action, handle = link:match("^addon:" .. ADDON .. ":(welcomew?):(%d+)")
 	if not action then return end
 	local join = recent[tonumber(handle)]
-	if not join then return ns.Print("That line is too old: welcome them from Members, News.") end
+	if not join then return ns.Print("That line is too old: welcome them from Guild, News.") end
 	local _, sentence
 	if action == "welcome" then _, sentence = Welcome.Greet(join.name) else _, sentence = Welcome.Whisper(join.name) end
 	if sentence then ns.Print(sentence) end

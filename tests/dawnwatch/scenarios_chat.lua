@@ -96,7 +96,7 @@ scenario("guild chat: the page shows time, sender and wrapped text, scrolls back
 	local A, B = Guild(sim, 2)
 	A.combat = true -- the page is plain frames : all of this works in a fight
 	A:slash("/dw chat")
-	check(A.ns.Hub.Current() == "chat" and A:sees("GUILD CHAT"), "/dw chat opens the Guild Chat page")
+	check(A.ns.Hub.Current() == "chat" and A:button("Guild Chat").dwStyle == "crimson", "/dw chat opens the Guild Chat page")
 	check(A:sees("Nothing said yet."), "which says so while nothing has been said")
 	local view = Widget(sim, A, "chat-view")
 	B:say("hello there")
@@ -317,7 +317,7 @@ scenario("guild chat: a character without a guild has nothing to read and says n
 	sim.advance(20)
 	X:slash("/dw chat")
 	check(X.ns.Hub.Current() == "chat" and X:sees("You are not in a guild."), "without a guild the page opens and says so")
-	X:click("Chat")
+	X:click("Guild Chat")
 	X:type("chat-input", "hello?")
 	X:enter("chat-input")
 	check((X.chatTries or 0) == 0 and #X.spoken == 0 and not X.chatBox.shown, "Enter there sends nothing and opens nothing")

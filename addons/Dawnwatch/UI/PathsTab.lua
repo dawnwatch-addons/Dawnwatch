@@ -344,7 +344,7 @@ local function Build(frame)
 	hint:SetText("Click a rank for everything about it. Officers set the paths on Paths Setup.")
 end
 
-ns.Hub.AddTab({ key = "paths", title = "Paths & Promotions", section = "guild", order = 7, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "paths", title = "Paths & Promotions", section = "guild", order = 10, build = Build, refresh = Draw,
 	about = "The guild's ranks: click one for what it means, who holds it, how to reach it and where it leads; how far along you are; asking the officers for your next rank.",
 	tick = function() if list and (ns.Uptime() % 30) < 1 then Draw() end end })
 ns.Listen("PATHS_CHANGED", function() ns.Hub.Refresh("paths") end)

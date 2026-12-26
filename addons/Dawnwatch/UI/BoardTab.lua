@@ -211,7 +211,7 @@ local function Build(frame)
 	body:SetPoint("TOPRIGHT", right, "TOPRIGHT", -10, -54)
 end
 
-ns.Hub.AddTab({ key = "board", title = "Board", section = "board", order = 1, build = Build, refresh = Draw, badge = function()
+ns.Hub.AddTab({ key = "board", title = "Board", section = "guild", order = 3, build = Build, refresh = Draw, badge = function()
 	local count = #ns.Board.List()
 	return count > 0 and tostring(count) or nil
 end })

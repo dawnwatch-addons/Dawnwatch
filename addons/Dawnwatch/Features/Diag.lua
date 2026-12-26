@@ -167,6 +167,7 @@ function Diag.Lines()
 	Add("Watch for enemies", (Store.Setting("spy") and "on" or "off") .. ": " .. spy.contacts .. " announced or passed over this session, " .. spy.wins .. " fights won, "
 		.. spy.told .. " sightings told, " .. spy.heard .. " heard; kill on sight: " .. ownList .. " of yours, " .. theirs .. " of guildmates'"
 		.. (ns.Spy.Snoozed() and "; quiet for a while" or ""))
+	Add("Avoid list", ns.Avoid and ns.Avoid.Describe() or "NOT LOADED: the game must be restarted after the update")
 	Add("Lockpicking", ns.Artisans.LockLine())
 	Add("Achievements", ns.Achievements and ns.Achievements.Describe() or "NOT LOADED: the game must be restarted after the update")
 	Add("Attunements", ns.Attunements and ns.Attunements.Describe() or "NOT LOADED: the game must be restarted after the update")

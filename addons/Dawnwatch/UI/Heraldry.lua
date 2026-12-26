@@ -86,10 +86,3 @@ function Heraldry.Frame(window, top, left, right, bottom, parchment)
 	end
 end
 
-function Heraldry.Section(label)
-	local rule = label:CreateTexture(nil, "BACKGROUND")
-	rule:SetPoint("BOTTOMLEFT", label, "BOTTOMLEFT", 6, 0)
-	rule:SetPoint("BOTTOMRIGHT", label, "BOTTOMRIGHT", -6, 0)
-	rule:SetHeight(1)
-	Kit.Paint(rule, { .61, .40, .24, .63 })
-end

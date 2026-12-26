@@ -526,14 +526,14 @@ scenario("guild pages: Roster, Nearby and My Profile open with and without a gui
 	local A, B = Guild(sim, 2)
 	for _, key in ipairs({ "roster", "nearby", "profile" }) do
 		A:slash("/dw " .. key)
-		-- since 0.28.0 My Profile is under Character, with the player's other pages ; Roster and Nearby under Members
+		-- My Profile is under Me, with the player's other pages ; Roster and Nearby under Guild (0.47.0)
 		local mine = key == "profile"
 		check(A.ns.Hub.Current() == key and select(2, A.ns.Hub.Current()) == (mine and "character" or "guild"),
-			"/dw " .. key .. " opens that page of the " .. (mine and "Character" or "Members") .. " section", A.ns.Hub.Current())
+			"/dw " .. key .. " opens that page of the " .. (mine and "Me" or "Guild") .. " section", A.ns.Hub.Current())
 		check(A:button(mine and "Gear Guide" or "Roster") ~= nil and A:button(mine and "My Profile" or "Nearby") ~= nil
-			and (A:button("My Profile") == nil) == not mine, "with the section's pages as tabs above it")
+			and (A:button("My Profile") == nil) == not mine, "with the section's pages in the sidebar")
 	end
-	A:click("Members")
+	A:click("Guild")
 	A:click("Nearby")
 	check(A.ns.Hub.Current() == "nearby" and A:sees("GUILDMATES ON YOUR ZONE MAP"), "the Nearby tab opens the nearby list")
 	check(A:sees("Your own location is not shared.") and A:sees("No guildmate shares a location right now."), "which says that nothing is shared yet")
@@ -544,7 +544,7 @@ scenario("guild pages: Roster, Nearby and My Profile open with and without a gui
 	sim.advance(10)
 	B:slash("/dw nearby")
 	check(B:sees("Song Sky") and B:sees("64 yd") and B:sees("1 guildmate shares a location right now, 1 on your zone map."), "a guildmate on the same zone map sees the sharer there, with the distance")
-	A:click("Character")
+	A:click("Me")
 	A:click("My Profile")
 	check(A.ns.Hub.Current() == "profile" and A:sees("WHAT GUILDMATES SEE"), "the My Profile tab opens the profile")
 	check(A:sees("That this character runs Dawnwatch " .. A.ns.VERSION .. ".") and A:sees("No role, nothing you enjoy and no main: your profile is not shared."), "with nothing of it shared at first")
@@ -563,8 +563,8 @@ scenario("guild pages: Roster, Nearby and My Profile open with and without a gui
 	check(A:sees("your profile is not shared"), "switched off again, the summary says so")
 	sim.advance(40)
 	check(B.ns.Roster.ProfileText(B.ns.Roster.Profile("Song Sky")) == "", "and the next hello takes it back")
-	A:click("Members")
-	check(A.ns.Hub.Current() == "nearby", "the Members section remembers the page last looked at")
+	A:click("Guild")
+	check(A.ns.Hub.Current() == "nearby", "the Guild section remembers the page last looked at")
 	A:click("Roster")
 	check(A.ns.Hub.Current() == "roster" and A:sees("2 online of 2, 2 shown"), "the Roster tab opens the roster")
 	A:reload()

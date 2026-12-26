@@ -250,6 +250,14 @@ function KosBoard.Ready()
 	Bind()
 	ns.Listen("GUILD_CHANGED", Bind)
 	ns.Listen("SPY_WIN", function(entry) ns.Safely(Won, entry) end)
+	-- (0.46.0) the player's own record beside every hello : a guildmate who was away when the kill was made asked only at
+	-- their own login, and never heard of it when the killer was away then
+	ns.Listen("HELLO_SENT", function()
+		ns.After(6, function()
+			local record = KosBoard.MyRecord()
+			if record and ns.Guild() then book:Announce(record, 3) end
+		end)
+	end)
 	-- a guildmate's kill, heard as it happens, is said once
 	ns.Listen("KOSBOARD_CHANGED", function(id, what)
 		if what ~= "new" and what ~= "changed" then return end

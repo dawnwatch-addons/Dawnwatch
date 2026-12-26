@@ -97,7 +97,7 @@ local function Build(frame)
 	ns.Hub.Grow(list, page, 0, 30, width, height - 30, true, true)
 end
 
-ns.Hub.AddTab({ key = "news", title = "News", section = "guild", order = 2, build = Build, refresh = function()
+ns.Hub.AddTab({ key = "news", title = "News", section = "guild", order = 5, build = Build, refresh = function()
 	ns.News.AskLog()
 	Draw()
 end, tick = function()

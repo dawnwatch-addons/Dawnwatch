@@ -501,7 +501,7 @@ local function BuildPromotions(frame)
 	status:SetWordWrap(false)
 end
 
-ns.Hub.AddTab({ key = "promotions", title = "Promotions", section = "officers", order = 3, build = BuildPromotions, refresh = Draw,
+ns.Hub.AddTab({ key = "promotions", title = "Promotions", section = "officers", order = 2, build = BuildPromotions, refresh = Draw,
 	about = "Members' requests for a review, who meets a step on the guild's paths, each member's record (joined, invited by, ranks, what they did lately), your word, Promote and Say No.",
 	visible = function() return ns.Officers.Am() end,
 	badge = function()

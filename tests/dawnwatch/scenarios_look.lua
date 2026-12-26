@@ -115,7 +115,7 @@ scenario("look: the windows are made of the game's own parts, and of plain colou
 	-- the tab of a page that shares its section's name leads to that page (it led nowhere until 0.10.2)
 	local function Tab(client, label)
 		for _, widget in ipairs(client.widgets) do
-			if rawget(widget, "dwLook") == "button" and sim.visible(widget) and widget.dwLabel._text == label then return widget end
+			if rawget(widget, "dwLook") == "nav" and sim.visible(widget) and widget.dwLabel._text == label then return widget end
 		end
 	end
 	B:slash("/dw automatic")
@@ -129,7 +129,7 @@ scenario("look: the windows are made of the game's own parts, and of plain colou
 	B:slash("/dw home")
 	local side
 	for _, widget in ipairs(B.widgets) do
-		if rawget(widget, "dwLook") == "nav" and sim.visible(widget) and widget.dwLabel._text == "Board" then side = widget end
+		if rawget(widget, "dwLook") == "nav" and sim.visible(widget) and widget.dwLabel._text == "Guild" then side = widget end
 	end
 	side:Click()
 	check(B.ns.Hub.Current() == "polls", "the sidebar still leads to the page of a section last looked at", B.ns.Hub.Current())
@@ -314,7 +314,7 @@ scenario("look: pages on the game's parchment in dark ink, icons of the game's, 
 		end
 	end
 	check(lists >= 1 and cards == lists, "a list on a page is a card of lighter parchment", cards .. " of " .. lists)
-	local side = Text(A, "Crafting")
+	local side = Text(A, "Crafting & Bank")
 	check(side ~= nil and not side.dwInk and side._SetTextColor[1] > 0.6, "one in the sidebar stays light")
 	check(Text(A, "Crimson Dawn  -  Theramore Garrison"):GetFont() == Kit.TITLE_FONT, "the guild's name is in the game's title letters")
 	-- colours written into a text are made to read on parchment, keeping their hue
@@ -330,7 +330,7 @@ scenario("look: pages on the game's parchment in dark ink, icons of the game's, 
 	-- icons
 	local nav
 	for _, widget in ipairs(A.widgets) do
-		if rawget(widget, "dwLook") == "nav" and rawget(widget, "dwIcon") and widget.dwLabel._text == "Crafting" then nav = widget end
+		if rawget(widget, "dwLook") == "nav" and rawget(widget, "dwIcon") and widget.dwLabel._text == "Crafting & Bank" then nav = widget end
 	end
 	check(nav ~= nil and nav.dwIcon.dwArt._texture == "Interface\\Icons\\Trade_BlackSmithing", "the sidebar's sections have the game's icons")
 	local icon = Kit.Icon(A.env.UIParent, 16)
@@ -410,18 +410,18 @@ scenario("menus: a right click on a line offers what can be done, on a section o
 	-- the sidebar and the tabs : where to go
 	local nav
 	for _, widget in ipairs(A.widgets) do
-		if rawget(widget, "dwLook") == "nav" and sim.visible(widget) and widget.dwLabel._text == "Crafting" then nav = widget end
+		if rawget(widget, "dwLook") == "nav" and sim.visible(widget) and widget.dwLabel._text == "Crafting & Bank" then nav = widget end
 	end
 	nav:Click("RightButton")
-	check(Kit.MenuOpen() == "Crafting" and A:button("menu: Crafters") ~= nil and A:button("menu: Plan") ~= nil and A:button("menu: Coverage") ~= nil, "a section's menu lists its pages")
+	check(Kit.MenuOpen() == "Crafting & Bank" and A:button("menu: Crafters") ~= nil and A:button("menu: Plan") ~= nil and A:button("menu: Coverage") ~= nil, "a section's menu lists its pages")
 	A:click("menu: Plan")
 	check(A.ns.Hub.Current() == "plan", "and goes to the one picked")
 	local tab
 	for _, widget in ipairs(A.widgets) do
-		if rawget(widget, "dwLook") == "button" and sim.visible(widget) and widget.dwLabel._text == "Coverage" then tab = widget end
+		if rawget(widget, "dwLook") == "nav" and sim.visible(widget) and widget.dwLabel._text == "Coverage" then tab = widget end
 	end
 	tab:Click("RightButton")
-	check(Kit.MenuOpen() == "Crafting" and A.ns.Hub.Current() == "plan", "a tab's right click lists the section's pages too, and goes nowhere by itself")
+	check(Kit.MenuOpen() == "Crafting & Bank" and A.ns.Hub.Current() == "plan", "a tab's right click lists the section's pages too, and goes nowhere by itself")
 	A:click("menu: Coverage")
 	check(A.ns.Hub.Current() == "coverage", "(to Coverage)")
 	-- the window : every section
@@ -440,7 +440,7 @@ scenario("menus: a right click on a line offers what can be done, on a section o
 	-- a line with nothing of its own to offer : where to go from here
 	A:click("Back")
 	Row("PROFESSIONS"):Click("RightButton")
-	check(Kit.MenuOpen() == "Crafting", "a heading offers the section's pages")
+	check(Kit.MenuOpen() == "Crafting & Bank", "a heading offers the section's pages")
 	A.ns.Kit.CloseMenu()
 	check(#A.errors == 0 and #B.errors == 0, "none of it raised an error")
 end)

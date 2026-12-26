@@ -163,7 +163,7 @@ local function Build(frame)
 	hint:SetText("A poll stays open a week unless you close it. This page shows the totals, not who chose what.")
 end
 
-ns.Hub.AddTab({ key = "polls", title = "Polls", section = "board", order = 2, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "polls", title = "Polls", section = "guild", order = 4, build = Build, refresh = Draw,
 	badge = function()
 		local waiting = ns.Polls.Unvoted()
 		return waiting > 0 and waiting or nil

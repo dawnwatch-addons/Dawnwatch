@@ -157,7 +157,7 @@ local function Build(frame)
 	under:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
 end
 
-ns.Hub.AddTab({ key = "coverage", title = "Coverage", section = "crafting", order = 3, build = Build, refresh = function()
+ns.Hub.AddTab({ key = "coverage", title = "Coverage", section = "crafting", order = 4, build = Build, refresh = function()
 	ns.Artisans.RequestStale() -- as on Artisans : out-of-date lists are asked for when someone looks
 	Draw()
 end })

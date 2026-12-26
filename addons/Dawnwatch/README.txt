@@ -1,4 +1,4 @@
-DAWNWATCH 0.45.0 (beta)
+DAWNWATCH 0.47.0 (beta)
 A guild hub for World of Warcraft: Forever (interface 16001)
 Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 
@@ -6,7 +6,7 @@ Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 INSTALL
 
 1. Close the game first. A version with new files needs the game started again: /reload is not
-   enough. (0.41.0 to 0.45.0 each have new files: start the game again after unzipping.)
+   enough. (0.41.0 to 0.47.0 each have new files: start the game again after unzipping.)
 2. Unzip so that these two folders are:
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch
       World of Warcraft\_forever_\Interface\AddOns\Dawnwatch_Data
@@ -95,45 +95,58 @@ WHAT IT DOES BY ITSELF  (each has a switch: /dw automatic)
 
 THE WINDOW
 
-The sections are down the left side, in three groups: YOU (what is yours), GUILD (what the whole
-guild shares) and LEADING (the tools of those who lead it). A section with several pages shows
-them as tabs along the top. Point at a section to see what it is for and every page in it, each
-with a line on what it holds; point at a tab for what that page holds and its /dw word.
-Right-click a section to go straight to one of its pages.
+The sections are down the left side. Click one and its pages open under it, one section at a time;
+click a page to go there. (Until 0.46.0 the pages were tabs along the top.) Point at a section to see
+what it is for and every page in it, or at a page for what it holds and its /dw word. Right-click a
+section to go straight to one of its pages.
 Find a page, top right: type a page's name, its old name or what you are after (enchants,
 Gargul, a recipe) and Enter opens the first page found, or click one (/dw find <words>).
 Go To, beside it, lists every section and page.
-A small number beside a section means something there waits for you. LEADING is folded at first
-for members: click its name to show it or fold it again (while folded, what waits in it is
-counted beside the name).
+A small number beside a section or a page means something there waits for you.
 
- YOU
+WHERE EVERYTHING IS (0.47.0)
+
+  Home              the guild at a glance
+  Me                My Gear, Gear Guide, Consumables, Wishlist, My Loot, Attunements, My Profile, Uniforms
+  Guild             Roster, Guild Chat, Board, Polls, News, Guild Gear, Activity, Classes & Roles, Nearby,
+                    Paths & Promotions
+  Hiscores          KOS & Points, Speedruns, Achievements
+  Events & Groups   Events, Forming Now, Help Wanted, Guild Loot
+  Crafting & Bank   Crafters, Plan, Crafting Requests, Coverage, Vault, Item List, Bank Requests,
+                    Vault Ledger
+  War               Calls, Watch, KOS List, Avoid List, Camps, Patrols, Overlord Reports
+  Officers          Notices & Profile, Promotions, Field Reviews, Paths Setup, Guild History, Guild Info,
+                    Raid Planner (officers only)
+  Recruiting        Invites; Post for the ranks that may invite; Prospects, Recruits, Interview (officers)
+  Settings          General, Look, Chat Box, Notices, Automatic, Sounds, Enemy Watch, Watch Window, Places
+
+WHAT THE PAGES DO
+
   Home       the guild at a glance: message of the day, open calls and camps, officers' notices and
              board posts, who is online, and a box to find who makes something.
-  Character  My Gear (/dw mygear): what you wear, scored for your spec at your level, weak spots,
+  Me         My Gear (/dw mygear): what you wear, scored for your spec at your level, weak spots,
              and easy upgrades: your bags and bank, your quest log, dungeons near your level,
              guildmates' crafts, cheap auctions. Ctrl-click tries an item on.
              Gear Guide (/dw guide): raid and pre-raid best in slot for your spec (more below).
-             Gear: what you and your guildmates wear, with enchants and a 3D model.
+             Guild Gear (under Guild): what you and your guildmates wear, with enchants and a 3D model.
              Attunements: who in the guild is attuned to each raid and key.
-             Wishlist: the items you want most. Achievements: masters of each profession, Two
+             Wishlist: the items you want most. Achievements (under Hiscores): masters of each profession, Two
              Masteries, level 60. My Profile: your role, what you enjoy (PvP as your main interest,
              Inquisitor service), which character is your main. Your Characters (/dw alts): your
              other characters on this account in the guild, linked as one player with a click.
- GUILD
-  Chat       guild chat in the window. Type and press Enter; click a name to whisper, an item to
+  Guild Chat guild chat in the window. Type and press Enter; click a name to whisper, an item to
              see it (shift-click puts it in your chat line).
-  Members    Roster: the guild in columns you can sort and filter, and a card for the member you
+  Guild      Roster: the guild in columns you can sort and filter, and a card for the member you
              select (rank, where they are or how long away, what they shared, main or alts,
              professions, notes) with Whisper, Invite and Their Recipes.
              News: who joined, left, changed rank or gained a level, with Congratulate and
              Welcome buttons.
              Nearby: guildmates who share their location on your zone map.
              Activity: when guildmates are on, by day and hour.
-             Speedruns (/dw speedruns): fastest to 60 and to each ten levels by time played, and
+             Speedruns (under Hiscores, /dw speedruns): fastest to 60 and to each ten levels by time played, and
              who is levelling now; shared only with "Share my levelling times".
              Classes & Roles: classes, levels,
-             roles. Invites: guildmates' requests to invite someone (to invite, type /ginvite
+             roles. Invites (under Recruiting): guildmates' requests to invite someone (to invite, type /ginvite
              Name in chat; see ADD A MEMBER below).
              Paths & Promotions: the guild's ranks; click one for what it means, who holds it, how
              it is reached and where it leads; how far along you are, and asking the officers for
@@ -141,13 +154,13 @@ counted beside the name).
   Board      short guild posts, with the officers' notices first. Polls: a question, up to four
              answers, one vote each. Help Wanted: who would like help with what, the helpers,
              and the guild's gaps.
-  Rally      Calls: every call, who rides and roughly how soon they could be there, how long ago. Calls close when the caller marks the area
+  War        Calls: every call, who rides and roughly how soon they could be there, how long ago. Calls close when the caller marks the area
              secured, or 15 minutes after the caller's last update.
              Watch: hostile players you targeted, moused over or saw a nameplate of. Stays on your
              character; never sent to anyone.
              Camps: field camps on the guild's map: campfires guildmates lit or sat down by, and
              camps reported by hand (/dw camp).
-             Enemy Watch and Places: how the enemy watch looks out, and where it rests.
+             Enemy Watch and Places (under Settings): how the enemy watch looks out, and where it rests.
   Crafting   Crafters: open your own profession book once and Dawnwatch reads your recipes. Then
              search any recipe or material to see who makes it and what it takes. Tick Show
              unlearned for every recipe of the game's professions, those nobody in the guild has
@@ -166,13 +179,11 @@ counted beside the name).
              shift-click links it in chat. Item List: the same in one list (/dw stock).
              Bank Requests: officers, and a guild rank named Banker, answer; you mark it received.
              With KinFolk, its bank requests show here too (answered in KinFolk).
-  Events & Loot (was Raids & Events until 0.40.0; /dw raids still opens it)
+  Events & Groups (was Events & Loot until 0.46.0; /dw raids still opens it)
              Events: guild events with sign-up: Going, Maybe, Not Going, and your role.
-             My Loot: what you looted and won in dungeons and raids, and every roll you made.
+             My Loot (under Me): what you looted and won in dungeons and raids, and every roll you made.
              Guild Loot (was Loot History): what guildmates got there, and Gargul's raid awards
              (see LOOT WITHOUT GARGUL and LOOT HISTORY below).
- LEADING     (officers only, and Recruiting's Post for the ranks that may invite: other members
-             do not see it)
   Officers   (officers only) who counts as an officer, the guild's profile, notices to the guild;
              Versions (developer mode). Promotions: members' requests and who meets a step, each
              member's record, your word on them, Promote and Say No. Guild History: who joined,
@@ -185,19 +196,15 @@ counted beside the name).
              Prospects: players without a guild found with /who. Recruits: a record for each
              recruit, trial check-ins, notes. Interview: the questions.
   Settings   every switch: General, Look, Chat Box, Notices, Automatic (what Dawnwatch does without
-             being asked), Sounds.
+             being asked), Sounds, Enemy Watch, Watch Window, Places.
 
 Gone in 0.31.0: the raid tools (Raid Nights, Discord Sign-ups, Lineup, Teams, Loot, Loot Master,
 Loot Rules, Reserves, Points) and group runs on Events. The guild hands out loot with Gargul and
 plans raids on Discord; Dawnwatch keeps the loot history.
 
-Moved or renamed in 0.28.0 (every /dw word is as it was): Gear, Gear Guide and Attunements (were
-under Raids), Wishlist (Loot), Achievements and My Profile (Guild) are under Character. Events
-and Loot History (was History) are under Raids & Events (called Events & Loot since 0.40.0).
-Activity and Classes & Roles (was Makeup) are under Members, Help Wanted (was Needs) under Board.
-Camps, Enemy Watch (was Enemies, in Settings) and Places are under Rally, whose first page is
-Calls (was Muster). Versions is under Officers. The two Requests pages are Crafting Requests and
-Bank Requests; the first page of Settings is General.
+Moved or renamed in 0.47.0 (every /dw word is as it was): see WHERE EVERYTHING IS above. Gear is
+Guild Gear, Guild Leaderboard is KOS & Points, and the page Officers is Notices & Profile. Find a
+page still finds them by their old names.
 
 
 THE PLAN AND THE FARM LIST
@@ -225,12 +232,12 @@ CLASS STYLES, CRIMSON HALL, UNIFORMS, FORMING NOW AND THE RAID PLANNER (0.39.0, 
   2. Crimson Hall (Settings, Look; on as installed): crimson standards down both sides of the
      window and a gold frame round the pages; the guild's crest stays in the corner. The window
      is 80 pixels wider; Compact gives back the old width. It changes at the next /reload.
-     (0.39.3: the frame's top edge runs between the page's tabs and the page; before, it ran
+     (0.39.3: the frame's top edge runs above the page; before, it ran
      through the first row of every page, the search box and the check boxes on it.)
-  3. Character, Uniforms (/dw uniforms): five Crimson Dawn uniforms, one for each kind of armour
+  3. Me, Uniforms (/dw uniforms): five Crimson Dawn uniforms, one for each kind of armour
      and the Theramore Harbor Marshal, on your own character in 3D (0.45.0), with where each
      piece comes from and a link to the look on the web (copy it into your browser).
-  4. Events & Loot, Forming Now (/dw forming): post a group for questing, a dungeon, world PvP or
+  4. Events & Groups, Forming Now (/dw forming): post a group for questing, a dungeon, world PvP or
      RP, with where, the role you need and the open spots. Guildmates ask to join, and you
      invite them through the game. A post ends after 30 minutes. Guild groups listed in the
      game's Group Finder show here too once you have browsed it there: Dawnwatch only reads what
@@ -251,7 +258,7 @@ CLASS STYLES, CRIMSON HALL, UNIFORMS, FORMING NOW AND THE RAID PLANNER (0.39.0, 
 
 PATROLS, CRIMSON AND DAWN POINTS, AND THE GUILD LEADERBOARD (0.38.0, by Rig)
 
-  1. Rally, Patrols (/dw patrols): officers publish patrols, each with orders, a level range and an
+  1. War, Patrols (/dw patrols): officers publish patrols, each with orders, a level range and an
      end date. A patrol can be a PvE route with a kill goal, gold farming, a visit to a place, an
      Overlord objective or a PvP campaign. Start Patrol has starter routes and Kalimdor routes
      to begin from; check their pins and creatures in the game before publishing one.
@@ -263,9 +270,9 @@ PATROLS, CRIMSON AND DAWN POINTS, AND THE GUILD LEADERBOARD (0.38.0, by Rig)
      their own).
      PvE, gathering, gold and visits earn Crimson Points; PvP and Overlord objectives earn Dawn
      Points. Patrols pay 5 to 30 points by level; a patrol pays once per character.
-  4. Rally, Overlord Reports (/dw overlordreport): report an Overlord objective you helped with,
+  4. War, Overlord Reports (/dw overlordreport): report an Overlord objective you helped with,
      without a patrol. Approved, it is worth 25 Dawn Points, once per objective a day.
-  5. Rally, Guild Leaderboard (/dw leaderboard): the guild ranked by Crimson, Dawn or both,
+  5. Hiscores, KOS & Points (/dw leaderboard): the guild ranked by Crimson, Dawn or both,
      counting what was approved in the last 90 days. Patrols, reports and reviews are kept for 90
      days.
   6. Paths Setup can add "two approved Overlord objectives" to a step of a path. Approved starter
@@ -277,10 +284,10 @@ LOOT WITHOUT GARGUL: MY LOOT AND GUILD LOOT (0.37.0)
   1. Nothing to set up: Dawnwatch reads the game's own loot lines in a dungeon or a raid (who got
      what, every Need, Greed, Disenchant and Pass with its roll, who won, everyone passed) and the
      boss that died just before. Gargul is not needed.
-  2. Events & Loot, My Loot (/dw myloot): what this character looted or won there, and every roll
+  2. Me, My Loot (/dw myloot): what this character looted or won there, and every roll
      you made, won or lost, with who won and everyone's rolls. By run, every roll, or everything;
      uncommon and better, rare and better, or epics; a search. Kept on this character for a year.
-  3. Events & Loot, Guild Loot (/dw loot): the rare and better items guildmates got in dungeons
+  3. Events & Groups, Guild Loot (/dw loot): the rare and better items guildmates got in dungeons
      and raids, how (Need 97, looted, from the loot master), where and from which boss, with what
      Gargul awarded. By run, or by member and item; raids, dungeons or both. Each member's
      Dawnwatch sends their own; one who saw a guildmate without Dawnwatch get something sends it.
@@ -298,7 +305,7 @@ LOOT HISTORY (0.31.0, with Gargul)
      the awards down instead (the first of them, after a short wait).
   4. An award Gargul edits (another winner, off spec) or takes back changes here too. An officer
      can take a wrong one out: right-click it, Take Out of the Record.
-  5. Events & Loot, Guild Loot: by run (each run's items and how many got something), or by
+  5. Events & Groups, Guild Loot: by run (each run's items and how many got something), or by
      member and item, with a search. Ninety days are kept. Right-click an item to put it on your
      wishlist. Awards Gargul made before Dawnwatch listened (in Gargul's own saved history) are
      taken in a minute after logging in.
@@ -328,9 +335,25 @@ A MEMBER'S RECORD, AND GUILD HISTORY (0.36.0)
      line and Their Record opens that member on Promotions.
 
 
+THE AVOID LIST (0.46.0)
+
+  War > Avoid List (/dw avoid): players and guilds of your own side the officers ask the guild to
+  avoid, and why. When one of them is in your group or invites you, you get a window, a line in chat
+  and a sound, once; in a fight the window waits until it is over. Their tooltip says it too.
+  Switch it off, or press Test, on the page; the sound is chosen on /dw sounds.
+  Officers add a name on the page, by right-clicking a player, or with
+  /dw avoid Name Surname: the reason. The whole guild can read the list and the reasons.
+  A player's guild is known only while they are near you, so a guild on the list may be noticed late.
+
+EVERY KILL-ON-SIGHT MARK (0.46.0)
+
+  War > KOS List (/dw kos): every enemy the guild has marked, by whom, why and when. Each
+  guildmate shares their newest 25 marks, and a mark lasts 30 days.
+
+
 CONSUMABLES (0.45.0)
 
-  1. Character, Consumables (/dw consumables): every kind of consumable your character can use
+  1. Me, Consumables (/dw consumables): every kind of consumable your character can use
      (flask, an elixir for each stat, food, drink, weapon oil or stone, scroll, potions, runes)
      with the best of it for your class, spec and race, and how many you carry.
   2. Click one: the next best for it, best first, with what each gives and where it comes from.
@@ -343,7 +366,7 @@ CONSUMABLES (0.45.0)
 
 THE KILL-ON-SIGHT BOARD (0.44.0)
 
-  1. Rally > Guild Leaderboard, Rank by: Kill on sight (/dw kosboard): who in the guild kills the
+  1. Hiscores > KOS & Points, Rank by: Kill on sight (/dw kosboard): who in the guild kills the
      enemies on its kill-on-sight lists, the most points first, alts counted with their main.
   2. A kill counts when you fought someone on a list and saw them fall (Dawnwatch's usual win).
      On a guildmate's list: 3 points. Only on your own list, or one of your alts': 1 point, so
@@ -407,7 +430,7 @@ GEAR GUIDE WITH THE RAIDS (0.33.0)
 
 PATHS AND PROMOTIONS (0.32.0)
 
-  1. Members, Paths & Promotions lists the guild's ranks from the lowest up, with what each means and
+  1. Guild, Paths & Promotions lists the guild's ranks from the lowest up, with what each means and
      how many hold it; your own rank says (you), the next ones (next). Click a rank for all of it on
      the right (0.40.0): what it means, who holds it, how it is reached, where it leads, and where it
      stands for you. It opens on your own rank: your path, the next rank and what it asks, each with
@@ -453,7 +476,7 @@ ADD A MEMBER (0.25.1; 0.40.0; 0.40.2; off since 0.43.1)
   /dw invite [name] says it in chat. When the game answers "You have invited ...", Dawnwatch
   still counts it: a guildmate's request is answered, a recruit's record says Invited.
 
-  Requests already made still show on Members > Invites, with Say No for officers.
+  Requests already made still show on Recruiting > Invites, with Say No for officers.
 
 
 GUILD INFO (0.32.0, officers)
@@ -538,7 +561,7 @@ WHAT YOU SHARE
                               stood) and the newest names on your kill-on-sight list (/dw enemies);
                               the recipes and skill levels read from your own profession book, what
                               you wear, and prices from your Auctionator when a guildmate asks
-                              (Settings, What you share); your attunements (Character, Attunements,
+                              (Settings, What you share); your attunements (Me, Attunements,
                               Share mine); the place of a campfire you light or sit down by, at
                               that moment, and a backup call from where you fell when the same
                               player has killed you twice (/dw automatic).
@@ -583,7 +606,8 @@ COMMANDS
   /dw home | character | guide | consumables | gear | attunements | wishlist | achievements | profile
   /dw chat | roster | news | nearby | activity | makeup | invites | board | polls | needs
   /dw watch | camps | enemies | places | artisans | plan | requests | coverage
-  /dw kosboard         the kill-on-sight board (Guild Leaderboard, Kill on sight)
+  /dw avoid | kos      the guild's avoid list; every kill-on-sight mark of the guild
+  /dw kosboard         the kill-on-sight board (KOS & Points, Kill on sight)
   /dw bank (the vault) | stock | bankrequests | events | myloot (rolls) | loothistory (loot, gargul, guildloot)
   /dw officers | versions (officers, developer mode) | settings | look | chatbox | notices | automatic | sounds
   /dw paths (ranks)    the guild's ranks and your path; /dw promotions, /dw pathrules (officers)
@@ -652,16 +676,16 @@ GOOD TO KNOW
     Dawnwatch users on the same server type share prices on request; the freshest is used.
     On the plan, Auctionator List puts what you are short of on Auctionator's shopping list
     "Dawnwatch plan" (right-click a material for just that one).
-  * Character, Attunements: who in the guild is attuned to each raid and key, who is on the way and
+  * Me, Attunements: who in the guild is attuned to each raid and key, who is on the way and
     their next step; By member (one guildmate's every attunement) and Table (everyone against
     every attunement). Guildmates are seen when their own Dawnwatch tells what their Attune knows,
     or (without Attune) which attunement quests they have done. Without Attune on your own
-    computer you see what guildmates with Attune told. Character, Gear: what guildmates wear, slot
+    computer you see what guildmates with Attune told. Guild, Guild Gear: what guildmates wear, slot
     by slot with the game's tooltips, each item's enchant by name ("no enchant" marked from level
     60 where a slot takes one), their average item level, who wears an item, and the one picked in
     3D: you as you are, a guildmate in your group close by as they are, anyone else's gear tried
     on your own character. Drag to turn it, the mouse wheel to come closer.
-  * Character, Gear Guide (/dw guide): raid best in slot (since 0.33.0, for your race and side) and
+  * Me, Gear Guide (/dw guide): raid best in slot (since 0.33.0, for your race and side) and
     pre-raid best in slot for every spec, by Method.gg's and
     Wowhead's WoW Forever guides (their writers and dates under the choices; with the raids,
     Wowhead's raid sets, read on 16 December 2026) or by Dawnwatch's own
@@ -675,7 +699,7 @@ GOOD TO KNOW
   * Crafters, Show unlearned: which recipes WoW Forever has, their profession and skill come from
     AtlasLoot's list for WoW Forever (read as data, with thanks); what they take, what they make
     and their names from the game's own data.
-  * Achievements (Character, Achievements): Master of each profession at 300 (Herbalism, Mining and
+  * Achievements (Hiscores, Achievements): Master of each profession at 300 (Herbalism, Mining and
     Skinning too), Two Masteries, Level 60. A master is marked with the profession's icon in
     a ring of gold on the roster and among the crafters. Your Dawnwatch tells the guild your
     skills, with your recipes (Settings, What you share).

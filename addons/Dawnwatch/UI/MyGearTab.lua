@@ -446,7 +446,7 @@ local function Build(frame)
 	Kit.Stretch(list, right, 8, 46, 8, 6)
 end
 
-ns.Hub.AddTab({ key = "mygear", title = "My Gear", section = "character", order = 0, build = Build, refresh = function() if page then Draw() end end,
+ns.Hub.AddTab({ key = "mygear", title = "My Gear", section = "character", order = 1, build = Build, refresh = function() if page then Draw() end end,
 	about = "What you wear, scored for your level and spec, its weak spots, and easy upgrades: your bags, your quest log, dungeons near your level, guild crafters, cheap auctions." })
 
 local function Again() ns.Hub.Refresh("mygear") end

@@ -94,6 +94,42 @@ function Spy.GuildKos()
 	return out
 end
 
+-- (0.46.0) Everyone on the guild's lists and the player's own, once each, the newest mark first : { name, class, reason,
+-- at (the newest mark), mine, marks = { { by, reason, at }, ... } newest first }.
+function Spy.AllKos()
+	local byName, out = {}, {}
+	local function Mark(name, class, by, reason, at)
+		local entry = byName[name]
+		if not entry then
+			entry = { name = name, reason = "", at = 0, marks = {} }
+			byName[name] = entry
+			out[#out + 1] = entry
+		end
+		entry.class = entry.class or (U.CLASSES[class or ""] and class) or nil
+		entry.marks[#entry.marks + 1] = { by = by, reason = reason or "", at = at or 0 }
+	end
+	for name, own in pairs(kos) do
+		Mark(name, own.class, ns.Me(), own.reason, own.at)
+		byName[name].mine = true
+	end
+	for _, record in ipairs(Spy.GuildKos()) do Mark(record.name, record.class, record.owner, record.reason, record.at) end
+	for _, entry in ipairs(out) do
+		table.sort(entry.marks, function(a, b)
+			if a.at ~= b.at then return a.at > b.at end
+			return tostring(a.by) < tostring(b.by)
+		end)
+		entry.at = entry.marks[1].at
+		for _, one in ipairs(entry.marks) do
+			if entry.reason == "" then entry.reason = one.reason end
+		end
+	end
+	table.sort(out, function(a, b)
+		if a.at ~= b.at then return a.at > b.at end
+		return a.name < b.name
+	end)
+	return out
+end
+
 local function Share(name)
 	local entry = kos[name]
 	if not entry or entry.id or not Store.Setting("kosShare") or not ns.Guild() then return end
@@ -541,11 +577,12 @@ function Spy.Login()
 		ns.Notify("enemies", "|cff88aaffGuild|r: " .. record.owner .. " put " .. tostring(record.name) .. " on the kill-on-sight list" .. ((record.reason or "") ~= "" and (": " .. record.reason) or "") .. ".")
 	end)
 	ns.Commands.Add("kos", function(rest)
+		if U.Trim(rest or "") == "" then return ns.Hub.Open("koslist") end
 		-- a name may be two words, so the reason comes after a colon
 		local name, reason = rest:match("^([^:]*):?%s*(.*)$")
 		local ok, why = Spy.Kos(name, reason)
 		if not ok then ns.Print(why .. "  /dw kos Name Surname: the reason") end
-	end, "/dw kos <name>: <reason> - put a hostile player on your kill-on-sight list (/dw unkos <name> takes them off)")
+	end, "/dw kos - everyone the guild marked kill on sight; /dw kos <name>: <reason> - put a hostile player on your kill-on-sight list (/dw unkos <name> takes them off)")
 	ns.Commands.Add("unkos", function(rest)
 		local name = U.Name(U.Clean(rest, 28))
 		if not name or not Spy.Unkos(name) then ns.Print("Nobody of that name is on your list.") end
@@ -568,12 +605,13 @@ function Spy.Login()
 	local looking = false
 	local function Look()
 		LookForWin()
-		if Compat.InCombat() then ns.After(1, Look) else looking = false end
+		-- often : whoever takes a new target at once would leave a kill unseen (0.46.0 ; once a second before)
+		if Compat.InCombat() then ns.After(Config.SPY_WIN_LOOK, Look) else looking = false end
 	end
 	ns.OnEvent("PLAYER_REGEN_DISABLED", function()
 		if not looking then
 			looking = true
-			ns.After(1, Look)
+			ns.After(Config.SPY_WIN_LOOK, Look)
 		end
 	end)
 	ns.OnEvent("PLAYER_REGEN_ENABLED", LookForWin)

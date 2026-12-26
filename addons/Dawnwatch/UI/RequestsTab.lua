@@ -214,7 +214,7 @@ local function Build(frame)
 	hint:SetText("A request stays three days. Crafters who can make it are told; with a crafter's name it is asked of them alone. Artisans has a Request button that fills this in for you.")
 end
 
-ns.Hub.AddTab({ key = "requests", title = "Crafting Requests", was = "Requests", section = "crafting", order = 2, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "requests", title = "Crafting Requests", was = "Requests", section = "crafting", order = 3, build = Build, refresh = Draw,
 	tick = function() if list and (ns.Uptime() % 20) < 1 then Draw() end end,
 	badge = function()
 		local waiting = ns.Requests.Waiting()

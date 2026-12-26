@@ -23,6 +23,7 @@ Sounds.KINDS = {
 	{ key = "contact", title = "A hostile player comes near", sound = "pvpqueue", sourced = true },
 	{ key = "kos", title = "Someone on a kill-on-sight list comes near", sound = "alarm3", sourced = true },
 	{ key = "deadly", title = "A deadly enemy comes near", sound = "alarm2", sourced = true },
+	{ key = "avoid", title = "Someone the guild avoids is in my group", sound = "raidwarning" },
 }
 local kindOf = {}
 for _, kind in ipairs(Sounds.KINDS) do kindOf[kind.key] = kind end

@@ -1235,7 +1235,7 @@ local function Build(frame)
 	BuildSets(frame)
 end
 
-ns.Hub.AddTab({ key = "guide", title = "Gear Guide", section = "character", order = 1, build = Build, refresh = function() if page then Draw() end end,
+ns.Hub.AddTab({ key = "guide", title = "Gear Guide", section = "character", order = 2, build = Build, refresh = function() if page then Draw() end end,
 	about = "Raid best in slot from WoW Forever's raids and pre-raid from Method.gg's and Wowhead's guides, for your race and side; the next "
 		.. "best by score, tier 1, tier 0.5 and PvP sets, and loadouts of your own." })
 

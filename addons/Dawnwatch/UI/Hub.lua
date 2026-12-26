@@ -1,6 +1,6 @@
 -- Dawnwatch: the hub window. A header that is always there (crest, Rally for Backup, close), a sidebar of
--- sections down the left, the pages of the chosen section as small tabs across the top of the page, and a
--- footer that says how the guild link is doing.
+-- sections down the left, the open section's pages listed under its name there (since 0.47.0 ; they were tabs across
+-- the top of the page before), and a footer that says how the guild link is doing.
 --
 -- A page lives in a file of its own and adds itself :
 --   Hub.AddTab({ key, title, section, order, build = function(page) end, refresh = function(page) end,
@@ -17,55 +17,42 @@ local C = Kit.C
 local Hub = ns.Part("Hub")
 
 local WINDOW = "DawnwatchHub"
--- the sidebar : 160 since 0.28.0 (138 before), for "Raids & Events" (Events & Loot since 0.40.0) and the count of what
--- waits beside it
-local SIDEBAR, HEADER, STRIP, FOOTER = 160, 110, 30, 22
-local GROUP_HEIGHT = 16  -- a group's name in the sidebar
+-- the sidebar : 172 since 0.47.0 (160 before), for a page's name set in under its section and the count of what waits
+-- beside it
+local SIDEBAR, HEADER, FOOTER = 172, 110, 22
+-- a section's row and a page's in the sidebar, from top to top : a page's gives way (never under PAGE_LEAST) when the
+-- open section has more pages than the window is high for
+local SECTION_ROW, PAGE_ROW, PAGE_LEAST = 26, 21, 15
 -- what lies right of the guild's name on the band : Go To, Find, Rally for Backup, and the gaps between them
 local FIND_WIDTH, GOTO_WIDTH = 170, 64
 local BAND_RIGHT = 190 + 30 + FIND_WIDTH + 14 + GOTO_WIDTH + 8
 
--- The sidebar's groups (0.28.0 ; layout B of docs\dawnwatch-layouts, the user on 2026-12-04: "lets do b with the
--- search option added", after "some sections are hard to find, such as the gear page under raids") : what is the
--- player's own, what the whole guild shares, and the tools of those who lead it. `fold` : a click on the group's
--- name folds its sections away or shows them again ; folded at first for a player who is not an officer.
-local GROUPS = {
-	{ key = "you", title = "You", about = "What is yours: the guild at a glance, and your character's gear, attunements, wishlist, achievements and profile." },
-	{ key = "guild", title = "Guild", about = "What the whole guild shares: chat, members, posts, calls for backup, crafting, the bank, events and the loot history." },
-	{ key = "leading", title = "Leading", fold = true,
-		about = "For those who lead: officers and recruiting." },
-}
-
--- The sidebar, top to bottom, each in its group. `foot` puts a section at the bottom, outside the groups.
--- `about` : what the section is for, at the top of its tooltip (0.18.3). The keys are /dw words : a key whose
--- section went away in 0.28.0 (insights, events, camps, loot) is a page's word now, or one in Commands' ALIAS.
+-- The sidebar, top to bottom (0.47.0 ; layout C of docs\dawnwatch-layouts\sections.html, the user on 2026-12-25: "there's
+-- a lot of tabs inside of the tabs ... right now its hard to find a lot of stuff", then "lets do c"). One section is open
+-- at a time, its pages listed under it. `foot` keeps a section at the bottom while it is closed. `about` : what the
+-- section is for, at the top of its tooltip (0.18.3). The keys are /dw words : a key whose section went away (chat,
+-- board, bank) is a page's word, or one in Commands' ALIAS. `was` : names it had, for Find.
 local SECTIONS = {
-	{ key = "home", group = "you", title = "Home", icon = "Spell_Arcane_TeleportTheramore",
+	{ key = "home", title = "Home", icon = "Spell_Arcane_TeleportTheramore",
 		about = "The guild at a glance: the message of the day, open calls and camps, the newest posts, who is online." },
-	{ key = "character", group = "you", title = "Character", icon = "INV_Chest_Chain_05",
-		about = "Your character: what you wear with easy upgrades for your level, the Gear Guide's best in slot, the best consumables, what your guildmates wear, attunements, your wishlist, achievements and your profile." },
-	{ key = "chat", group = "guild", title = "Chat", icon = "INV_Letter_15",
-		about = "Guild chat inside the window." },
-	{ key = "guild", group = "guild", title = "Members", icon = "INV_Shirt_GuildTabard_01",
-		about = "Your guildmates: the roster, the guild's news, who is near, when people are on, levelling speedruns, the guild's classes and roles, and adding someone to the guild." },
-	{ key = "board", group = "guild", title = "Board", icon = "INV_Scroll_08",
-		about = "Short guild posts with the officers' notices, polls, and who would like help with what." },
-	{ key = "rally", group = "guild", title = "Rally", icon = "Ability_Warrior_BattleShout",
-		about = "World PvP: calls for backup, the hostile players you have seen, field camps, and where and how the enemy watch looks out." },
-	{ key = "crafting", group = "guild", title = "Crafting", icon = "Trade_BlackSmithing",
-		about = "Who makes what, your crafting plan, requests to crafters, and what the guild can make." },
-	{ key = "bank", group = "guild", title = "Bank", icon = "INV_Misc_Bag_10",
-		about = "The guild bank: what it holds, tab by tab and slot by slot, and asking the officers and bankers for something from it." },
-	-- "Events & Loot" since 0.40.0 (the user : "rename the raids and events tab to just the Events and Loot") ; its /dw
-	-- word stays raids
-	{ key = "raids", group = "guild", title = "Events & Loot", was = "Raids & Events", icon = "INV_Misc_Head_Dragon_01",
-		about = "Guild events to sign up for, and who got what in the guild's raids (from Gargul)." },
-	{ key = "officers", group = "leading", title = "Officers", icon = "INV_Crown_01",
-		about = "For officers: who counts as one, the guild's profile and notices to the guild, and everyone's Dawnwatch version." },
-	{ key = "recruiting", group = "leading", title = "Recruiting", icon = "INV_Misc_GroupNeedMore",
-		about = "The guild's ads in General, Trade and other channels, for officers and the ranks that may invite; for officers also players without a guild found with /who, recruit records and interviews." },
+	{ key = "character", title = "Me", was = "Character", icon = "INV_Chest_Chain_05",
+		about = "Your own character: easy upgrades for your level, best in slot, consumables, your wishlist and loot, attunements, your profile and the guild's uniforms." },
+	{ key = "guild", title = "Guild", was = "Members Chat Board", icon = "INV_Shirt_GuildTabard_01",
+		about = "The guild and its people: the roster, chat, posts and polls, news, what guildmates wear, when they are on, who is near, and the ranks." },
+	{ key = "hiscores", title = "Hiscores", icon = "INV_Misc_Coin_02",
+		about = "Who is best at what: kills on sight and patrol points, levelling speedruns, achievements." },
+	{ key = "raids", title = "Events & Groups", was = "Events & Loot Raids & Events", icon = "INV_Misc_Head_Dragon_01",
+		about = "Playing together: guild events, groups forming now, who wants help with what, and what the guild's groups looted." },
+	{ key = "crafting", title = "Crafting & Bank", was = "Bank", icon = "Trade_BlackSmithing",
+		about = "Who makes what, your crafting plan and requests, and the guild bank: what it holds and asking for something from it." },
+	{ key = "rally", title = "War", was = "Rally", icon = "Ability_Warrior_BattleShout",
+		about = "World PvP: calls for backup, enemies you saw, everyone the guild marked kill on sight, whom to avoid, camps and patrols." },
+	{ key = "officers", title = "Officers", icon = "INV_Crown_01",
+		about = "For officers: notices to the guild and its profile, promotions, reports to review, the guild's records, and the raid planner." },
+	{ key = "recruiting", title = "Recruiting", icon = "INV_Misc_GroupNeedMore",
+		about = "Bringing people in: requests to invite someone, the guild's ads, and for officers players without a guild, recruit records and interviews." },
 	{ key = "settings", title = "Settings", foot = true, icon = "INV_Misc_Wrench_01",
-		about = "Every switch: what you share, what you are told, the window's look, chat lines, notices and sounds." },
+		about = "Every switch: what you share, what you are told, the window's look, chat lines, notices, sounds, and the enemy watch." },
 }
 
 -- What each page holds, in one line : in its section's tooltip and its own tab's (0.18.3 ; the user, 2026-11-24:
@@ -126,8 +113,6 @@ for index, section in ipairs(SECTIONS) do
 	section.pages, section.order = {}, index
 	sectionOf[section.key] = section
 end
-local groupOf = {}        -- group key -> { key, title, about, fold, frame, count }
-for _, group in ipairs(GROUPS) do groupOf[group.key] = group end
 
 local pages = {}          -- page key -> def
 local window, current     -- current = the page key on screen
@@ -135,8 +120,8 @@ local window, current     -- current = the page key on screen
 -- The page's first size : every page is laid out for it, and since 0.18.0 laid to the page's edges as well, so
 -- that it grows when the window does (the grip in its corner). The window is never made smaller than this.
 Hub.PAGE_WIDTH = Config.HUB_WIDTH - 24
-Hub.PAGE_HEIGHT = Config.HUB_HEIGHT - HEADER - STRIP - FOOTER - 24
-local PAGE_TOP = HEADER + STRIP + 8
+Hub.PAGE_HEIGHT = Config.HUB_HEIGHT - HEADER - FOOTER - 24
+local PAGE_TOP = HEADER + 8
 local RAIL, PAGE_LEFT = 0, SIDEBAR + 12
 local MIN_WIDTH, MIN_HEIGHT = Config.HUB_WIDTH + SIDEBAR, Config.HUB_HEIGHT
 local RIGHT_GAP = MIN_WIDTH - PAGE_LEFT - Hub.PAGE_WIDTH        -- from the page's right edge to the window's
@@ -218,12 +203,12 @@ local function SectionTip(section)
 	return lines
 end
 
--- A tab's tooltip : what the page holds, its name before 0.28.0 when it had another (`was` in Hub.AddTab), and its word.
+-- A page's tooltip in the sidebar : what the page holds, its name before 0.28.0 when it had another (`was` in Hub.AddTab), and its word.
 local function PageTip(def)
 	local lines = { Hub.About(def.key) }
 	if def.was then lines[#lines + 1] = { "Called " .. def.was .. " before Dawnwatch " .. (def.wasIn or "0.28.0") .. ".", "dim" } end
 	lines[#lines + 1] = ""
-	lines[#lines + 1] = { "/dw " .. def.key .. "   Right-click: the other pages here.", "dim" }
+	lines[#lines + 1] = { "/dw " .. def.key .. "   Right-click: the pages here, as a menu.", "dim" }
 	return lines
 end
 
@@ -246,7 +231,7 @@ function Hub.Find(text, limit)
 		for _, def in ipairs(section.pages) do
 			rank = rank + 1
 			if Seen(def) then
-				local name, other = Spaced(def.title), Spaced(def.key .. " " .. (def.was or ""))
+				local name, was, other = Spaced(def.title), Spaced(def.was or ""), Spaced(def.key .. " " .. (def.was or ""))
 				for word, target in pairs(alias) do
 					if target == def.key then other = other .. word .. " " end
 				end
@@ -264,7 +249,9 @@ function Hub.Find(text, limit)
 					score = score + best
 				end
 				-- the page's very name, typed whole, before the pages whose names only begin with it (gear : Gear, then Gear Guide)
+				-- and first of all one whose old name it is : who types it knew the page by it (0.47.0 : gear, Guild Gear)
 				if score and name == Spaced(text) then score = score + 50 end
+				if score and was == Spaced(text) then score = score + 100 end
 				if score then hits[#hits + 1] = { key = def.key, title = def.title, section = section.title, score = score, rank = rank } end
 			end
 		end
@@ -528,56 +515,78 @@ Seen = function(def)
 	return def.visible == nil or (def.visible() and true or false)
 end
 
--- Is a group folded away ? As the player last left it ; open at first (since 0.31.0 only officers see Leading, the
--- one group that folds : a member, who had it folded at first, has nothing in it any more).
-local function Folded(group)
-	if not (group and group.fold) then return false end
-	local kept = type(Store.db.hub.groups) == "table" and Store.db.hub.groups[group.key] or nil
-	return kept == "folded"
-end
-
--- Does a section have a page the player may see ?
-local function Any(section)
+-- Does a section have a page the player may see, and how many ?
+local function Several(section)
+	local several = 0
 	for _, def in ipairs(section.pages) do
-		if Seen(def) then return true end
+		if Seen(def) then several = several + 1 end
 	end
-	return false
+	return several
 end
 
--- The sidebar : a section shows when one of its pages does, under its group's name, and the ones that show stack
--- from the top. A folded group keeps its name, and the section on screen when it is in it.
+-- A page's row under its section's name, made when it is first shown.
+local function PageRow(def)
+	if def.button then return def.button end
+	local row = Kit.Nav(window.side, def.title, window.side:GetWidth() - 22, 20)
+	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	row:SetScript("OnClick", function(_, mouse)
+		if mouse == "RightButton" then return Hub.Index(def.sectionKey) end
+		Hub.Open(def.key)
+	end)
+	Kit.Tip(row, def.title, function() return PageTip(def) end)
+	def.count = Kit.Text(row, 11, "goldHi", "RIGHT")
+	def.count:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+	row.dwLabel:SetPoint("RIGHT", row, "RIGHT", -4, 0) -- a name longer than the row (large letters) ends in dots
+	row.dwLabel:SetWordWrap(false)
+	def.button = row
+	return row
+end
+
+-- The sidebar : a section shows when one of its pages does ; the open one's pages stand under it (0.47.0), when it
+-- has more than one. Settings stays at the foot until it is the open one.
 local function Layout()
-	local down, last = 6, nil
 	local here = current and pages[current] and pages[current].sectionKey
-	for _, group in ipairs(GROUPS) do
-		if group.frame then group.frame:Hide() end
-	end
+	local shown, open = 0, 0
 	for _, section in ipairs(SECTIONS) do
 		if section.button then
-			local any = Any(section)
-			local group = groupOf[section.group or ""]
-			if any and group and group ~= last and not section.foot then
-				last = group
-				if group.frame then
-					if down > 6 then down = down + 4 end
-					group.frame:ClearAllPoints()
-					group.frame:SetPoint("TOPLEFT", window.side, "TOPLEFT", 4, -down)
-					group.frame:Show()
-					local folded = Folded(group)
-					group.frame.state:SetText(group.fold and (folded and "Show" or "Fold") or "")
-					down = down + GROUP_HEIGHT + 2
-				end
+			local several = Several(section)
+			section.button:SetShown(several > 0)
+			section.open = section.key == here and several > 1
+			if several > 0 then shown = shown + 1 end
+			if section.open then open = several end
+		end
+		for _, def in ipairs(section.pages) do
+			if def.button and not (section.open and Seen(def)) then def.button:Hide() end
+		end
+	end
+	local _, tall = Kit.Size(window.side)
+	local step = PAGE_ROW
+	if open > 0 and tall > 0 then step = U.Clamp((tall - 14 - shown * SECTION_ROW) / open, PAGE_LEAST, PAGE_ROW) end
+	local down = 6
+	for _, section in ipairs(SECTIONS) do
+		if section.button and section.button:IsShown() then
+			section.button:ClearAllPoints()
+			if section.foot and not section.open then
+				section.button:SetPoint("BOTTOMLEFT", window.side, "BOTTOMLEFT", 4, 6)
+			else
+				section.button:SetPoint("TOPLEFT", window.side, "TOPLEFT", 4, -down)
+				down = down + SECTION_ROW
 			end
-			local shown = any and not (group and Folded(group) and section.key ~= here)
-			section.button:SetShown(shown)
-			if shown then
-				section.button:ClearAllPoints()
-				if section.foot then
-					section.button:SetPoint("BOTTOMLEFT", window.side, "BOTTOMLEFT", 4, 6)
-				else
-					section.button:SetPoint("TOPLEFT", window.side, "TOPLEFT", 4, -down)
-					down = down + 31
+			-- the page's own row carries the mark when there is one
+			section.button:SetStyle(section.key == here and not section.open and "crimson" or "plain")
+			if section.open then
+				for _, def in ipairs(section.pages) do
+					if Seen(def) then
+						local row = PageRow(def)
+						row:SetHeight(step - 1)
+						row:ClearAllPoints()
+						row:SetPoint("TOPLEFT", window.side, "TOPLEFT", 18, -down)
+						row:SetStyle(def.key == current and "crimson" or "plain")
+						row:Show()
+						down = down + step
+					end
 				end
+				down = down + 2
 			end
 		end
 	end
@@ -588,8 +597,8 @@ Count = function(def)
 	return tonumber(badge) or 0
 end
 
+-- What waits, as a number : beside each page of the open section, and beside a closed section for all of its pages.
 local function Badges()
-	local hidden = {} -- group key -> the count of its sections folded away
 	for _, section in ipairs(SECTIONS) do
 		if section.button then
 			local total = 0
@@ -598,25 +607,9 @@ local function Badges()
 				total = total + count
 				if def.count then def.count:SetText(count > 0 and tostring(count) or "") end
 			end
-			section.count:SetText(total > 0 and tostring(total) or "")
-			if section.group and not section.button:IsShown() then hidden[section.group] = (hidden[section.group] or 0) + total end
+			section.count:SetText(total > 0 and not section.open and tostring(total) or "")
 		end
 	end
-	-- a folded group says how many things wait in it, so that nothing is missed
-	for _, group in ipairs(GROUPS) do
-		if group.frame then
-			local waiting = Folded(group) and hidden[group.key] or 0
-			group.frame.count:SetText(waiting > 0 and tostring(waiting) or "")
-		end
-	end
-end
-
--- Fold a group away, or show it again ; kept for the next time.
-local function Fold(group)
-	if type(Store.db.hub.groups) ~= "table" then Store.db.hub.groups = {} end
-	Store.db.hub.groups[group.key] = Folded(group) and "open" or "folded"
-	Layout()
-	Badges()
 end
 
 local Select
@@ -631,69 +624,6 @@ local function Draw()
 	Footer()
 	local mine = ns.Rally.Mine()
 	window.rally:SetLabel(mine and "Update Your Call" or "Rally for Backup")
-end
-
--- The row above the page : the section's pages as tabs, or its one page's name.
-local function Strip(section, key)
-	for _, other in ipairs(SECTIONS) do
-		for _, def in ipairs(other.pages) do
-			if def.button then def.button:SetShown(other == section and #section.pages > 1) end
-			if def.count then def.count:SetShown(other == section and #section.pages > 1) end
-		end
-	end
-	local several = 0
-	for _, def in ipairs(section.pages) do
-		if Seen(def) then several = several + 1 end
-	end
-	window.heading:SetShown(several <= 1)
-	window.heading:SetText(string.upper(pages[key].title))
-	for _, def in ipairs(section.pages) do
-		if def.button and (several <= 1 or not Seen(def)) then
-			def.button:Hide()
-			def.count:Hide()
-		end
-	end
-	if several > 1 then
-		local left = PAGE_LEFT
-		-- the row fits the window (0.23.0 : the Settings section's eighth page, Versions, ran past its right edge) :
-		-- narrower buttons first, then narrower gaps (each gap holds a page's count, when it has one)
-		local letters, pad, gap = 0, 30, 24
-		for _, def in ipairs(section.pages) do
-			if Seen(def) then letters = letters + #def.title end
-		end
-		local room = (Kit.Size(window) or 0) - PAGE_LEFT - RIGHT_GAP
-		local over = several * (pad + gap) + 7.4 * letters - room
-		if room > 0 and over > 0 then
-			pad = math.max(14, pad - over / several)
-			over = several * (pad + gap) + 7.4 * letters - room
-			if over > 0 then gap = math.max(8, gap - over / several) end
-			over = several * (pad + gap) + 7.4 * letters - room
-			if over > 0 then pad = math.max(4, pad - over / several) end -- (0.45.0 : a tenth page would run past the edge)
-		end
-		for _, def in ipairs(section.pages) do
-			if Seen(def) and not def.button then
-				def.button = Kit.Button(window, def.title, pad + 7.4 * #def.title, 24, "plain")
-				def.button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-				def.button:SetScript("OnClick", function(_, mouse)
-					if mouse == "RightButton" then return Hub.Index(def.sectionKey) end
-					Hub.Open(def.key)
-				end)
-				Kit.Tip(def.button, def.title, function() return PageTip(def) end)
-				def.count = Kit.Text(window, 10, "goldHi", "LEFT")
-				def.count:SetPoint("LEFT", def.button, "RIGHT", 3, 0)
-				def.count:SetWidth(18)
-			end
-			if Seen(def) then
-				def.button:ClearAllPoints()
-				def.button:SetWidth(pad + 7.4 * #def.title)
-				def.button:SetPoint("TOPLEFT", window, "TOPLEFT", left, -(HEADER + 6))
-				def.button:SetStyle(def.key == key and "crimson" or "plain")
-				def.button:Show()
-				def.count:Show()
-				left = left + def.button:GetWidth() + gap
-			end
-		end
-	end
 end
 
 -- `asSection` : the key is a section's, whatever page may share its name (a click in the sidebar). Without it a
@@ -748,10 +678,7 @@ Select = function(key, asSection)
 		end
 		if other.page then other.page:SetShown(other == def) end
 	end
-	for _, other in ipairs(SECTIONS) do
-		if other.button then other.button:SetStyle(other == section and "crimson" or "plain") end
-	end
-	Strip(section, key)
+	Layout()
 	Kit.CloseMenu()
 	if window.found then window.found:Hide() end
 	Draw()
@@ -887,7 +814,7 @@ local function Build()
 	window.side = side
 	for _, section in ipairs(SECTIONS) do
 		if #section.pages > 0 then
-			local button = Kit.Nav(side, section.title, SIDEBAR - inset - 14, 28, section.icon and ("Interface\\Icons\\" .. section.icon))
+			local button = Kit.Nav(side, section.title, SIDEBAR - inset - 14, SECTION_ROW - 1, section.icon and ("Interface\\Icons\\" .. section.icon))
 			button:SetPoint("TOPLEFT", side, "TOPLEFT", 4, -6) -- Layout() puts it in its place
 			button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 			button:SetScript("OnClick", function(_, mouse)
@@ -901,36 +828,6 @@ local function Build()
 			section.count:SetWidth(30)
 		end
 	end
-	-- the groups' names (0.28.0) ; Leading's folds its sections away or shows them with a click
-	for _, group in ipairs(GROUPS) do
-		local label = CreateFrame("Button", nil, side)
-		label:SetSize(SIDEBAR - inset - 14, GROUP_HEIGHT)
-		label.dwSays = group.title
-		if hall then ns.Heraldry.Section(label) end
-		local name = Kit.Text(label, 10, "dim", "LEFT")
-		name:SetPoint("LEFT", label, "LEFT", 8, 0)
-		name:SetText(string.upper(group.title))
-		label.state = Kit.Text(label, 10, "gold", "RIGHT")
-		label.state:SetPoint("RIGHT", label, "RIGHT", -8, 0)
-		label.count = Kit.Text(label, 10, "goldHi", "RIGHT")
-		label.count:SetPoint("RIGHT", label.state, "LEFT", -4, 0)
-		if group.fold then
-			label:SetScript("OnClick", function() Fold(group) end)
-		else
-			label:EnableMouse(true) -- its tooltip
-		end
-		Kit.Tip(label, group.title, function()
-			local lines = { group.about }
-			if group.fold then
-				lines[#lines + 1] = ""
-				lines[#lines + 1] = { Folded(group) and "Click: show its sections." or "Click: fold its sections away.", "dim" }
-			end
-			return lines
-		end)
-		label:Hide()
-		group.frame = label
-	end
-
 	-- the parchment the pages lie on, as large as the window makes the page
 	if Kit.Paper() then
 		local paper = CreateFrame("Frame", nil, window)
@@ -942,9 +839,6 @@ local function Build()
 	end
 
 	if hall then ns.Heraldry.Frame(window, PAGE_TOP, PAGE_LEFT, RIGHT_GAP, BOTTOM_GAP, window.paper ~= nil) end
-	window.heading = Kit.Title(Kit.Text(window, 15, "gold"), 15)
-	window.heading:SetPoint("TOPLEFT", window, "TOPLEFT", PAGE_LEFT + 2, -(HEADER + 11))
-	window.heading:SetPoint("TOPRIGHT", window, "TOPRIGHT", -RIGHT_GAP, -(HEADER + 11))
 
 	-- Add Member (0.25.1 ; the user : "an add member button thats easily visible to all members on the bottom right of
 	-- the window") : for everyone in a guild, left of the grip. Right click : the invite requests.
@@ -994,9 +888,7 @@ local function Build()
 		window.bandWidth = wide - 2 * inset + 2
 		window.under:SetWidth(math.max(60, window.bandWidth - window.underLeft - window.bandRight))
 		Dress()
-		-- the row of a section's pages fits the new width
-		local now, sectionKey = Hub.Current()
-		if now and sectionOf[sectionKey] then Strip(sectionOf[sectionKey], now) end
+		Layout() -- the open section's pages fit the new height
 	end)
 	Hub.look = (window.dwNative and "the game's own frame" or "plain") .. (window.paper and ", pages on parchment" or "")
 	if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, WINDOW) end -- Escape closes it
@@ -1024,22 +916,12 @@ function Hub.Index(sectionKey)
 		return Kit.Menu(section.title, entries)
 	end
 	local here = current and pages[current] and pages[current].sectionKey
-	local last
 	for _, other in ipairs(SECTIONS) do
 		local seen, total = 0, 0
 		for _, def in ipairs(other.pages) do
 			if Seen(def) then seen, total = seen + 1, total + Count(def) end
 		end
 		if seen > 0 then
-			-- the sidebar's groups as headings ; a folded group's sections are here all the same
-			local group = groupOf[other.group or ""]
-			if group and group ~= last then
-				last = group
-				entries[#entries + 1] = { text = string.upper(group.title), heading = true }
-			elseif not group and last then
-				last = nil
-				entries[#entries + 1] = { text = "", heading = true }
-			end
 			entries[#entries + 1] = { text = other.title .. (total > 0 and ("  (" .. total .. ")") or ""), checked = other.key == here,
 				func = function() Hub.Open(other.key, true) end }
 			if other.key == here and seen > 1 then Pages(other, true) end

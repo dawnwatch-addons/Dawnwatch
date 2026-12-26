@@ -117,12 +117,12 @@ scenario("reach: every page opens from its word and the sidebar, and every butto
 			sections[#sections + 1] = page.section
 		end
 	end
-	local reached = 0
+	local reached, been = 0, {}
 	for _, widget in ipairs(A.widgets) do
 		if rawget(widget, "dwLook") == "nav" and sim.visible(widget) and widget._parent == A.env.DawnwatchHub.side then
 			widget:Click("LeftButton")
 			local _, section = A.ns.Hub.Current()
-			if seen[section] then reached = reached + 1 end
+			if seen[section] and not been[section] then been[section], reached = true, reached + 1 end
 		end
 	end
 	check(reached == #sections, "every section from the sidebar", reached .. " of " .. #sections)

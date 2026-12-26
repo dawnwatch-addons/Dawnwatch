@@ -184,7 +184,7 @@ local function AskFromVault()
 	if not id then return VaultSay(why, "bad") end
 	vaultAmount:SetText("1")
 	vaultNote:SetText("")
-	VaultSay("Asked the bank for " .. ns.Bank.Title(ns.Bank.Get(id)) .. ". The officers and bankers are told; their answer comes on Requests.", "good")
+	VaultSay("Asked the bank for " .. ns.Bank.Title(ns.Bank.Get(id)) .. ". The officers and bankers are told; their answer comes on Bank Requests.", "good")
 	DrawVault()
 end
 
@@ -641,15 +641,15 @@ local function Build(frame)
 	hint:SetText("A request stays a week. Officers and bankers answer it; you mark it received. The Vault shows what the bank holds.")
 end
 
-ns.Hub.AddTab({ key = "bank", title = "Vault", section = "bank", order = 1, build = BuildVault, refresh = function()
+ns.Hub.AddTab({ key = "bank", title = "Vault", section = "crafting", order = 5, build = BuildVault, refresh = function()
 	ns.Bank.AskFresh() -- only when someone looks is the guild asked for a fresher reading
 	DrawVault()
 end })
-ns.Hub.AddTab({ key = "bankstock", title = "Item List", section = "bank", order = 2, build = BuildStock, refresh = function()
+ns.Hub.AddTab({ key = "bankstock", title = "Item List", section = "crafting", order = 6, build = BuildStock, refresh = function()
 	ns.Bank.AskFresh()
 	DrawStock()
 end })
-ns.Hub.AddTab({ key = "bankrequests", title = "Bank Requests", was = "Requests", section = "bank", order = 3, build = Build, refresh = Draw,
+ns.Hub.AddTab({ key = "bankrequests", title = "Bank Requests", was = "Requests", section = "crafting", order = 7, build = Build, refresh = Draw,
 	tick = function() if list and (ns.Uptime() % 20) < 1 then Draw() end end,
 	badge = function()
 		local waiting = ns.Bank.Waiting()
