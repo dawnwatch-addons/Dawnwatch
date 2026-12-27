@@ -1778,6 +1778,32 @@ guild's Gear page follow it.
 - The draft's paper doll and 3D model were left out: with the upgrades beside it the page has not the room. The
   Gear page shows the player in 3D; Ctrl-click (or the menu's Try It On) puts an item on in the game's dressing room.
 
+## Kill on sight for a whole guild (0.48.0)
+
+The user, 2026-12-26: "we need ability to add KOS to a whole guild".
+
+- Any player may mark a guild, as with players: 10 at most, kept in `DawnwatchDB.kosGuilds`, told to the guild in a ledger
+  of its own (`kosguild`, message KG, 90 days). An older Dawnwatch ignores that message; in the players' ledger it would
+  have taken the guild for a player.
+- `Spy.IsKos` gives a mark on the name first, then one on the guild; `whose` is "you" only for the name itself, because the
+  buttons that take a name off go by it. The guild is the fourth value.
+- The enemy's guild comes from `GetGuildInfo(unit)` while they are in sight, and may come after the name
+  (PLAYER_GUILD_UPDATE), so someone announced as a stranger is announced again once. **Not known: whether this client
+  tells the guild of an enemy at all.** `/dw diag` says "guild known of N of M enemies". A sighting (W) carries it too.
+- Kills score as for a marked player: 3 on a guildmate's mark, 1 on the player's own.
+- The enemy right-click menu is `MENU_UNIT_ENEMY_PLAYER` (Blizzard_UnitPopupShared).
+
+## Two boards, achievements by member, one Sharing page (0.48.0)
+
+Three of the layout notes in `docs\dawnwatch-layouts\sections.html`, offered after 0.47.0.
+
+- **Kill on Sight** and **Patrol Points** are two pages of Hiscores; they were one behind "Rank by". Kill on Sight is
+  first, and `/dw leaderboard` opens it (the user wanted that board to come up first). `/dw points` opens the other.
+- **Achievements** opens on the members with the most, alts counted with their main and an achievement counted once a
+  player (`Achievements.Board`). Show: Achievements has the old list.
+- **Settings, Sharing** (`/dw sharing`): every switch for what goes to the guild. General and Automatic lost theirs; the
+  ones on Speedruns, Attunements, Nearby, My Profile and Enemy Watch stay there too. Nothing's default changed.
+
 ## One list down the side (0.47.0)
 
 The user, 2026-12-25: "there's a lot of tabs inside of the tabs ... right now its hard to find a lot of stuff and i have a
@@ -2296,9 +2322,13 @@ Run `/reload` first on both. Errors are in `/bugsack`.
 | 267 | 0.45.0, full restart (new files): `/dw uniforms`, choose each of the five | Your own character in 3D at the right, in that uniform with the guild's tabard; drag turns it, the wheel comes closer. **Say which piece is missing or wrong, and whether the tabard shows your guild's crest.** |
 | 268 | 0.45.0: `/dw consumables` | Your class, spec and race are chosen. Left: every kind with its best, and how many you carry. Click a few: the right side lists that kind best first. Names and icons fill in within seconds. **Say if an item keeps a red question mark, or if one does not exist in the game.** |
 | 269 | 0.45.0: on Consumables, choose another class, spec and race; then open the Gear Guide | The lists follow; the Gear Guide shows the same choice. Every Character tab still fits the window. |
+| 280 | 0.48.0: target an enemy who is in a guild, then `/dw diag` | "guild known of" is above 0. **If it stays 0 while you see enemies with a guild name, whole-guild marks cannot work on this client: say so.** |
+| 281 | 0.48.0: right-click that enemy's portrait, Kill on Sight: Guild | The guild is on War, KOS List; the next of theirs you see is announced as kill on sight, naming the guild. |
+| 278 | 0.48.0: open Hiscores | Kill on Sight comes first, then Patrol Points; Achievements lists members with their icons. **Say if an icon is missing or runs off.** |
+| 279 | 0.48.0: `/dw sharing`, tick My levelling times, then open Speedruns | It is ticked there too, and your times are not marked as hidden. |
 | 275 | 0.47.0, full restart: open Dawnwatch and click each section | Its pages open under it and the section before closes; the page on screen is marked; no tabs along the top. **Say if a name is cut off or rows overlap, also with larger text (Settings, Look).** |
 | 276 | 0.47.0: open Guild as an officer, then drag the window larger | All ten pages stand above Settings. |
-| 277 | 0.47.0: type "gear" and "leaderboard" in Find; `/dw hiscores` | Guild Gear and KOS & Points come first; Hiscores opens. |
+| 277 | 0.47.0: type "gear" and "leaderboard" in Find; `/dw hiscores` | Guild Gear and Patrol Points come first (the board's page since 0.48.0); Hiscores opens. |
 | 270 | 0.46.0, full restart (new files): `/dw avoid`, then Test | The Avoid List page; Test shows a warning window near the top of the screen and plays the raid warning. |
 | 271 | 0.46.0, an officer: right-click a player of your own side (target, party frame, a name in chat) | Under "Dawnwatch": Avoid This Player..., and Avoid This Guild... when they stand near you and are in a guild. A click opens the page with the name in; type why, Add to List. A guildmate sees the entry within seconds. **Say if a menu lacks the entries, or if the game shows an "action blocked" message after using one.** |
 | 272 | 0.46.0: group with someone on the list (add a friend for the test), then have them invite you | A window, a chat line and a sound, once; for the invitation the window lies below the game's Accept and Decline. Their tooltip has a red line. |

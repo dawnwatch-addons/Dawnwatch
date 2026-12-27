@@ -79,9 +79,9 @@ scenario("kosboard: a guildmate's mark scores full, the killer's own mark less, 
 
 	-- the page
 	A:slash("/dw kosboard")
-	check(A.ns.Hub.Current() == "leaderboard" and A:sees("Kill on sight") and A:sees("3 points") and A:sees("2 kills, 2 own") and A:sees("(you)"),
-		"/dw kosboard opens the Guild Leaderboard on Kill on sight: the players, the most points first, the player's own line marked")
-	check(not A:sees("No approved Crimson Points or Dawn Points yet."), "the points list makes way for it")
+	check(A.ns.Hub.Current() == "kosboard" and A:sees("Kill on Sight") and A:sees("3 points") and A:sees("2 kills, 2 own") and A:sees("(you)"),
+		"/dw kosboard opens Kill on Sight: the players, the most points first, the player's own line marked")
+	check(not A:sees("No approved Crimson Points or Dawn Points yet."), "the points are a page of their own")
 	local board = A.ns.KosBoard.Board()
 	check(#board == 2 and board[1].name == "Brann Oakheart" and board[2].name == "Song Sky", "Brann Oakheart (3) above Song Sky (2)", #board)
 	check(A:sees("Yours: |cffffd1002 points|r from 2 kills, 2 of them on your own marks."), "the page says the player's own tally")
@@ -191,7 +191,7 @@ scenario("kosboard: what the board takes from the guild - forged and impossible 
 	check(#A.errors == 0 and #B.errors == 0 and #C.errors == 0 and #M.errors == 0, "none of it raised an error")
 end)
 
-scenario("kosboard: taken in with /reload - the board's new files are missing, the Guild Leaderboard still works", function(sim, check)
+scenario("kosboard: taken in with /reload - the board's new files are missing, Patrol Points still works", function(sim, check)
 	local A = Guild(sim, 1)
 	A.without = {}
 	for at = 1, #sim.files, 2 do
@@ -202,9 +202,8 @@ scenario("kosboard: taken in with /reload - the board's new files are missing, t
 	sim.advance(30)
 	check(A.ns.KosBoard == nil and A.ns.KosBoardView == nil, "(the board's parts are not there)")
 	check(A:said("Dawnwatch was updated while the game was running"), "the player is told to start the game again")
-	A:slash("/dw leaderboard")
-	A.ns.Hub.Open("leaderboard")
-	check(A.ns.Hub.Current() == "leaderboard" and A:sees("Total points"), "the Guild Leaderboard opens as before")
+	A:slash("/dw points")
+	check(A.ns.Hub.Current() == "patrolpoints" and A:sees("Total points"), "Patrol Points opens as before")
 	A:slash("/dw diag")
 	check(#A.errors == 0, "and nothing raised an error")
 end)

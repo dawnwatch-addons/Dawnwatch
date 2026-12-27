@@ -207,7 +207,7 @@ local function BuildEnemies(frame)
 	b.Check("spyHeardChat", "A chat line for what they see", "For sightings in the zone you are in, and for kill-on-sight names anywhere.")
 	b.y = b.y - 8
 	b.Heading("Kill on sight")
-	b.Check("kosShare", "Tell the guild my newest entries", "The newest " .. Config.KOS_SHARED .. " names on your list, with your reason, are told to guildmates who run Dawnwatch.")
+	b.Check("kosShare", "Tell the guild my newest entries", "The newest " .. Config.KOS_SHARED .. " names on your list and the guilds you marked, with your reason, are told to guildmates who run Dawnwatch.")
 	b.Check("kosGuild", "Guildmates' entries count for me too", "Someone a guildmate put on their list is announced as kill on sight here, with whose list it is.")
 	b.Check("kosAuto", "Put whoever kills me twice on my list", "When the same hostile player has killed you twice within 15 minutes (the game's death recap decides), they go on your list with the reason \"Killed me twice\".")
 	b.Check("kosSayGroup", "Say a sighting in party or raid chat", "Off as installed, because it is a chat line you did not click for: when a kill-on-sight name comes near, one line goes to your party or raid chat.")

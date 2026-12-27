@@ -22,7 +22,7 @@ scenario("harbor merge: saved drafts coexist with Song's field review and loot",
 	check(A.ns.PatrolPresets.byId.pumpkin~=nil and A.ns.Overlord.Available()~=nil,"Song's presets and read-only Overlord integration remain loaded")
 	local tabs={}
 	for _, tab in ipairs(A.ns.Hub.Keys()) do tabs[tab.key]=true end
-	check(tabs.patrols and tabs.fieldreviews and tabs.leaderboard and tabs.overlordreport and tabs.myloot and tabs.loothistory and tabs.guildhistory,"Song's tabs are present")
+	check(tabs.patrols and tabs.fieldreviews and tabs.patrolpoints and tabs.kosboard and tabs.overlordreport and tabs.myloot and tabs.loothistory and tabs.guildhistory,"Song's tabs are present")
 	check(tabs.uniforms and tabs.forming and tabs.bankledger,"test additions coexist")
 	B:slash("/dw patrols")
 	check(not B:sees("Publish Patrol"),"members cannot publish")

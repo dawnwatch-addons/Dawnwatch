@@ -41,14 +41,17 @@ sim.extend(function(client, env)
 		return unit and unit.guild
 	end
 	client.unitMenus, client.unitTips = {}, {}
-	env.Menu = { ModifyMenu = function(tag, fn) client.unitMenus[tag] = fn end }
+	env.Menu = { ModifyMenu = function(tag, fn) -- every addon's function runs, in the order they came
+		client.unitMenus[tag] = client.unitMenus[tag] or {}
+		table.insert(client.unitMenus[tag], fn)
+	end }
 	env.Enum = env.Enum or {}
 	env.Enum.TooltipDataType = env.Enum.TooltipDataType or { Unit = 2 }
 	env.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) client.unitTips[#client.unitTips + 1] = fn end }
 	function client:menu(which, context)
 		local out = {}
 		local root = { CreateDivider = function() end, CreateTitle = function() end, CreateButton = function(_, text, click) out[#out + 1] = { text, click } end }
-		self.unitMenus["MENU_UNIT_" .. which](nil, root, context)
+		for _, fn in ipairs(self.unitMenus["MENU_UNIT_" .. which]) do fn(nil, root, context) end
 		return out
 	end
 	function client:unitTip(token)

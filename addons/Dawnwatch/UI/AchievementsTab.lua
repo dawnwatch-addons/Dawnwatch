@@ -1,11 +1,12 @@
--- Dawnwatch: the Achievements page (Guild section). Every achievement there is, with its icon, what it takes and who
--- has it ; what the player has earned at the top. Worked out by Features\Achievements.lua.
+-- Dawnwatch: the Achievements page (Hiscores). Who has earned the most, player by player (0.48.0), or every achievement
+-- there is, with its icon, what it takes and who has it ; what the player has earned at the top. Worked out by Features\Achievements.lua.
 local ADDON, ns = ...
 
 local Config, U, Kit, Store = ns.Config, ns.Util, ns.Kit, ns.Store
 local C = Kit.C
 
-local list, summary, onlyEarned
+local list, ranks, view, summary, onlyEarned
+local ICONS = 15          -- as many as there are to earn
 
 local function Row(row)
 	Kit.Links(row)
@@ -49,8 +50,63 @@ local function Fill(row, item)
 	row.who:SetText(Names(item.names))
 end
 
+-- A player's line : their place, how many, and the icon of each.
+local function RankRow(row)
+	row.rank = Kit.Text(row, 13, "gold", "RIGHT")
+	row.rank:SetPoint("LEFT", row, "LEFT", 4, 0)
+	row.rank:SetWidth(34)
+	row.name = Kit.Text(row, 12, "text")
+	row.name:SetPoint("LEFT", row, "LEFT", 48, 0)
+	row.name:SetWidth(210)
+	row.count = Kit.Text(row, 13, "goldHi")
+	row.count:SetPoint("LEFT", row, "LEFT", 266, 0)
+	row.count:SetWidth(110)
+	row.icons = {}
+	for index = 1, ICONS do
+		local icon = Kit.Icon(row, 20)
+		icon:SetPoint("LEFT", row, "LEFT", 384 + (index - 1) * 25, 0)
+		row.icons[index] = icon
+	end
+end
+
+local function FillRank(row, item)
+	row.rank:SetText(item.rank .. ".")
+	local words = U.ClassText(item.class, item.name)
+	if #item.names > 1 then words = words .. " |cff8a8078and " .. (#item.names - 1) .. (#item.names == 2 and " alt|r" or " alts|r") end
+	if item.me then words = words .. " |cff8a8078(you)|r" end
+	row.name:SetText(words)
+	row.count:SetText(item.count .. (item.count == 1 and " achievement" or " achievements"))
+	for index, icon in ipairs(row.icons) do
+		local def = item.defs[index]
+		icon:SetShown(def ~= nil)
+		if def then icon:SetIcon(def.icon) end
+	end
+	Kit.Tip(row, item.name, function()
+		local lines = {}
+		for _, def in ipairs(item.defs) do lines[#lines + 1] = { def.title .. ": " .. def.text, "text" } end
+		if #item.names > 1 then lines[#lines + 1] = { "Characters: " .. table.concat(item.names, ", ") .. ".", "dim" } end
+		return lines
+	end)
+end
+
+local function DrawRanks()
+	local rows, mine = ns.Achievements.Board(), nil
+	for _, row in ipairs(rows) do
+		row.key = row.name
+		if row.me then mine = row end
+	end
+	ranks:SetItems(rows, "Nobody in the guild has earned one yet, as far as Dawnwatch knows.")
+	summary:SetText(mine and ("You are number " .. mine.rank .. " with " .. mine.count .. " of " .. #ns.Achievements.List() .. ". Alts count with their main.")
+		or ("You have none of the " .. #ns.Achievements.List() .. " yet. Show: Achievements says what there is to earn."))
+end
+
 local function Draw()
 	if not list then return end
+	local byMember = view:Get() == "members"
+	ranks:SetShown(byMember)
+	list:SetShown(not byMember)
+	onlyEarned:SetShown(not byMember)
+	if byMember then return DrawRanks() end
 	local items, earnedCount, mine = {}, 0, 0
 	for _, def in ipairs(ns.Achievements.List()) do
 		local names = ns.Achievements.Earners(def.key)
@@ -81,10 +137,13 @@ local function Build(frame)
 	heading:SetText("Achievements")
 	summary = Kit.Text(frame, 11, "dim")
 	summary:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -24)
-	summary:SetWidth(width - 200)
+	summary:SetWidth(width - 350)
 	onlyEarned = Kit.Check(frame, "Only what someone has", function() Draw() end)
 	onlyEarned:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -150, -4)
 	Kit.Tip(onlyEarned, "Only what someone has", "Leave out what nobody in the guild has earned yet.")
+	view = Kit.Choice(frame, 150, { { "members", "Members" }, { "all", "Achievements" } }, function() Draw() end)
+	view:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -186, -2)
+	Kit.Tip(view, "Show", "Members: who has earned the most. Achievements: each one, what it takes and who has it.")
 	local note = Kit.Text(frame, 11, "dim")
 	note:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 2, 4)
 	note:SetWidth(width - 4)
@@ -93,6 +152,9 @@ local function Build(frame)
 	list:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -44)
 	list.menuTitle = function(item) return item.def.title end
 	ns.Hub.Grow(list, frame, 0, 44, width, height - 44 - 26, true, true)
+	ranks = Kit.List(frame, width, height - 44 - 26, 28, RankRow, FillRank)
+	ranks:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -44)
+	ns.Hub.Grow(ranks, frame, 0, 44, width, height - 44 - 26, true, true)
 	list.onMenu = function(item, entries)
 		for index = 1, math.min(#item.names, 6) do
 			local name = item.names[index]
@@ -103,6 +165,6 @@ local function Build(frame)
 	end
 end
 
-ns.Hub.AddTab({ key = "achievements", title = "Achievements", section = "hiscores", order = 3, build = Build, refresh = Draw })
+ns.Hub.AddTab({ key = "achievements", title = "Achievements", section = "hiscores", order = 4, build = Build, refresh = Draw })
 ns.Listen("ACHIEVEMENTS_CHANGED", function() ns.Hub.Refresh("achievements") end)
 ns.Listen("ROSTER_CHANGED", function() ns.Hub.Refresh("achievements") end)

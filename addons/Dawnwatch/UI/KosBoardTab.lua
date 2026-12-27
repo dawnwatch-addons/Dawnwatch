@@ -1,8 +1,8 @@
 -- Dawnwatch: the kill-on-sight board (0.44.0 ; Features\KosBoard.lua has what it shows). Who in the guild kills the
 -- enemies on its kill-on-sight lists, the most points first, a player's alts with their main.
 --
--- It is a view of the Rally section's Guild Leaderboard (UI\FieldPointsTab.lua : Rank by, Kill on sight), not a
--- page of its own : Rally's nine tabs only just fit the window's first width, and a tenth ran past its edge.
+-- The first page of Hiscores (0.48.0) ; until then it was a view of the Guild Leaderboard, behind its "Rank by". The
+-- user, 2026-12-25 : "the leaderboard for kos should be the first one that comes up".
 local ADDON, ns = ...
 
 local U, Kit, Config = ns.Util, ns.Kit, ns.Config
@@ -10,8 +10,7 @@ local KosBoard = ns.KosBoard
 
 local DIM, GOLD, GREEN = "|cff8a8078", "|cffffd100", "|cff7ad178"
 
-local View = {}
-ns.KosBoardView = View
+ns.KosBoardView = true    -- this file was loaded (Commands.Missing asks)
 
 local frame, rules, mine, chat, list
 
@@ -60,8 +59,8 @@ local function Fill(row, item)
 	end)
 end
 
-function View.Draw()
-	if not frame or not frame:IsShown() then return end
+local function Draw()
+	if not frame then return end
 	local rows = KosBoard.Board()
 	for _, row in ipairs(rows) do row.key = row.name end
 	list:SetItems(rows, "Nobody has killed anyone on a kill-on-sight list yet. Put the enemies who gank guildmates on the list "
@@ -76,15 +75,17 @@ function View.Draw()
 	chat:Set(ns.Store.Setting("kosBoardChat") == true)
 end
 
--- The view, laid in `parent` from `top` down ; hidden until the leaderboard shows it.
-function View.Build(parent, top)
-	frame = CreateFrame("Frame", nil, parent)
-	Kit.Stretch(frame, parent, 0, top, 0, 0)
+local function Build(page)
+	frame = CreateFrame("Frame", nil, page)
+	Kit.Stretch(frame, page, 0, 30, 0, 0)
+	local heading = Kit.Title(Kit.Text(page, 17, "goldHi"), 17)
+	heading:SetPoint("TOPLEFT", page, "TOPLEFT", 2, -2)
+	heading:SetText("Kill on Sight")
 	local width = ns.Hub.PAGE_WIDTH
 	chat = Kit.Check(frame, "Say guildmates' kills in chat", function(on)
 		ns.Store.Set("kosBoardChat", on and true or false)
 	end)
-	chat:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -210, 0)
+	chat:SetPoint("TOPRIGHT", page, "TOPRIGHT", -210, 0)
 	Kit.Tip(chat, "Say guildmates' kills in chat", "A line in chat when a guildmate kills someone on a kill-on-sight list. Your own kills are always said.")
 	rules = Kit.Text(frame, 12, "text")
 	rules:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, 0)
@@ -98,11 +99,12 @@ function View.Build(parent, top)
 	mine:SetWidth(width - 12)
 	list = Kit.List(frame, width, 300, 26, Row, Fill)
 	Kit.Stretch(list, frame, 0, 60, 0, 0)
-	frame:SetScript("OnShow", View.Draw)
-	frame:Hide()
-	return frame
 end
 
+ns.Hub.AddTab({ key = "kosboard", title = "Kill on Sight", section = "hiscores", order = 1,
+	about = "Who in the guild kills the enemies on its kill-on-sight lists, the most points first.", build = Build, refresh = Draw })
+ns.Listen("OPEN_KOSBOARD", function() ns.Hub.Open("kosboard") end)
+
 for _, signal in ipairs({ "KOSBOARD_CHANGED", "ROSTER_CHANGED", "SETTING_CHANGED" }) do
-	ns.Listen(signal, function() View.Draw() end)
+	ns.Listen(signal, function() ns.Hub.Refresh("kosboard") end)
 end

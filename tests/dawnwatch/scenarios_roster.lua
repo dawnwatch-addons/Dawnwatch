@@ -676,7 +676,29 @@ scenario("achievements: masters marked from the game's skills, told beside the h
 	check(crafter ~= nil and sim.visible(crafter.master) and crafter.master.dwArt._texture == "Interface\\Icons\\Trade_BlackSmithing", "and the master has their mark among its crafters")
 	-- the page
 	A:slash("/dw achievements")
-	check(A.ns.Hub.Current() == "achievements" and A:sees("Master Miner") and A:sees("Two Masteries") and A:sees("Level 60") and A:sees("Wren Dale"), "the Achievements page lists them, with who has them")
+	-- who has the most, first (0.48.0)
+	local board = A.ns.Achievements.Board()
+	check(A.ns.Hub.Current() == "achievements" and #board == 3 and board[1].name == brann and board[1].count == 3, "every player with one is on the board", #board .. " " .. board[1].name .. " " .. board[1].count)
+	check(board[2].count == 3 and board[3].count == 3 and board[2].rank == 1 and board[3].rank == 1, "as many share a rank", board[2].count .. " " .. board[3].count .. " " .. board[3].rank)
+	check(A:sees("You are number 1 with 3 of") and A:sees("(you)") and A:sees("3 achievements") and A:sees("Wren Dale"), "the page opens on the members")
+	-- an alt counts with the main, and what both have counts once
+	local MainOf = A.ns.Roster.MainOf
+	A.ns.Roster.MainOf = function(name) return name == "Wren Dale" and brann or MainOf(name) end
+	local both = A.ns.Achievements.Board()
+	check(#both == 2 and both[1].name == brann and both[1].count == 6 and #both[1].names == 2 and both[2].name == me and both[2].me and both[2].rank == 2, "an alt's count with the main, and the most come first", #both .. " " .. both[1].name .. " " .. both[1].count)
+	A.ns.Roster.MainOf = function(name) return name == brann and me or MainOf(name) end
+	both = A.ns.Achievements.Board()
+	check(both[1].name == me and both[1].count == 5, "what two characters of a player have counts once", both[1].count)
+	A.ns.Roster.MainOf = MainOf
+	A:click("Members  v")
+	-- the choice's own line, not the page's in the sidebar : the last one drawn
+	local pick
+	for _, widget in ipairs(A.widgets) do
+		if widget._kind == "Button" and sim.visible(widget) and rawget(widget, "dwLabel") and widget.dwLabel:GetText() == "Achievements" and widget._parent ~= A.env.DawnwatchHub.side then pick = widget end
+	end
+	pick:Click()
+	A:sees("")
+	check( A:sees("Master Miner") and A:sees("Two Masteries") and A:sees("Level 60") and A:sees("Wren Dale"), "the Achievements page lists them, with who has them")
 	check(A:sees("You have 3 of"), "and what the player has", nil)
 	-- the switch
 	A.ns.Store.Set("achieveNotice", false)

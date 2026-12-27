@@ -66,13 +66,6 @@ local function Build(frame)
 	Check("devMode", "Developer mode: everyone's Dawnwatch version", "For officers: adds the Versions page (Officers section), with the version every guildmate runs, and where you tell the guild which version is on CurseForge so older ones are asked to update.  /dw versions")
 
 	column, y = math.floor(width / 2) + 10, 0
-	Heading("What you share with the guild")
-	Check("shareRecipes", "My recipes (read from my profession book)", "On: recipes Dawnwatch reads when you open your own profession book are told to guildmates who ask for them. Off: they stay on this computer.")
-	Check("shareProfile", "My profile (role, interests, main)", "Off unless you turn it on. My Profile, in the Me section, says exactly what guildmates then see.")
-	Check("shareGear", "My gear (what I wear)", "On: guildmates with Dawnwatch see what you wear on Guild, Guild Gear, with the game's own tooltips. Off: your gear stays on this computer.")
-	Check("sharePrices", "Auction prices (from my Auctionator)", "On: Dawnwatch asks guildmates (and your group) on the same server type for fresher prices than yours, and answers their questions with what your Auctionator has seen. The freshest price is used. Off: neither.")
-	Check("shareLocation", "My location, while alive", "Off unless you turn it on. Sent only while you are alive and in the open world, and forgotten by others after two minutes.")
-	y = y - 10
 	Heading("Field camps")
 	Check("campRangeGate", "Show camps only within " .. Config.CAMP_RANGE_YARDS .. " yards", "Needs this client's distance in yards, which Dawnwatch checks against your own position. If the check fails the limit is not applied and the Camps tab says so. What Dawnwatch reports by itself is on the Automatic page.")
 	y = y - 10
@@ -89,11 +82,11 @@ local function Build(frame)
 	local help = Kit.Text(page, 11, "dim")
 	help:SetPoint("TOPLEFT", page, "TOPLEFT", column, y)
 	help:SetWidth(width - column)
-	help:SetHeight(3 * 14)
+	help:SetHeight(4 * 14)
 	help:SetWordWrap(true)
 	help:SetJustifyH("LEFT")
 	help:SetJustifyV("TOP")
-	help:SetText("/dw help  every command.   The window, its picture and names: the Look page.\nWhat you are told in chat, and in which tab: the Chat Box page.")
+	help:SetText("/dw help  every command.   What guildmates see of you: the Sharing page.\nThe window, its picture and names: the Look page.\nWhat you are told in chat, and in which tab: the Chat Box page.")
 end
 
 ns.Hub.AddTab({ key = "settings", title = "General", was = "Settings", section = "settings", order = 1, build = Build, refresh = Draw })
@@ -101,6 +94,7 @@ ns.Listen("SETTING_CHANGED", function(key)
 	if key == "look" then ns.Print("The window style changes at your next /reload.") end
 	if key ~= "lastTab" then
 		ns.Hub.Refresh("settings")
+		ns.Hub.Refresh("sharing")
 		ns.Hub.Refresh("look")
 		ns.Hub.Refresh("automatic")
 		ns.Hub.Refresh("chatbox")
@@ -586,7 +580,72 @@ local function BuildAuto(frame)
 	y = y - 6
 	Heading("Loot")
 	Check("useGargul", "Record what Gargul hands out", "When Gargul is installed: each item it awards in a raid led by a guildmate goes into the guild's loot history (Events & Groups, Guild Loot), with who got it, when, and whether it was off spec. The loot master's Dawnwatch records it; when the loot master has no Dawnwatch, a raider's does. Gargul itself is never changed. Off: you still see what guildmates recorded.")
-	Check("shareLoot", "Share my finds with the guild", "Rare and better items you get in a dungeon or a raid go into the guild's loot history (Events & Groups, Guild Loot), with how you got them (Need 97, looted, from the loot master), where and from which boss. When a guildmate without Dawnwatch gets one in your group, your Dawnwatch may send theirs. Off: nothing is sent; your own My Loot page keeps everything as before.")
 end
 
 ns.Hub.AddTab({ key = "automatic", title = "Automatic", section = "settings", order = 5, build = BuildAuto, refresh = DrawAuto })
+
+------------------------------------------------------------------------------------------------------------
+-- The Sharing page (0.48.0) : every switch for what goes to the guild, in one place. They were on seven pages ; those
+-- that belong to what a page shows (Speedruns, Attunements, Nearby, My Profile, Enemy Watch) are there as well.
+
+local shareChecks = {}
+
+local function DrawSharing()
+	for key, check in pairs(shareChecks) do check:Set(Store.Setting(key) and true or false) end
+end
+
+local function BuildSharing(frame)
+	local width = ns.Hub.PAGE_WIDTH
+	local half = math.floor(width / 2)
+	local column, y = 0, 0
+	local function Heading(text)
+		local heading = Kit.Heading(frame, text)
+		heading:SetPoint("TOPLEFT", frame, "TOPLEFT", column, y)
+		y = y - 20
+	end
+	-- a switch with a line under it that says who sees what
+	local function Check(key, label, line, tip)
+		local check = Kit.Check(frame, label, function(value) Store.Set(key, value and true or false) end)
+		check:SetPoint("TOPLEFT", frame, "TOPLEFT", column, y)
+		Kit.Tip(check, label, tip)
+		shareChecks[key] = check
+		local text = Kit.Text(frame, 11, "dim")
+		text:SetPoint("TOPLEFT", frame, "TOPLEFT", column + 24, y - 21)
+		text:SetWidth(half - 44)
+		text:SetText(line)
+		y = y - 42
+	end
+	local function Note(text, lines)
+		local note = Kit.Text(frame, 11, "dim")
+		note:SetPoint("TOPLEFT", frame, "TOPLEFT", column, y)
+		note:SetWidth(half - 20)
+		note:SetHeight(lines * 14)
+		note:SetWordWrap(true)
+		note:SetJustifyV("TOP")
+		note:SetText(text)
+		y = y - lines * 14 - 8
+	end
+
+	Heading("Shared until you switch it off")
+	Check("shareRecipes", "My recipes and professions", "Crafters: what you can make.", "Recipes Dawnwatch reads when you open your own profession book are told to guildmates who ask for them. Off: they stay on this computer.")
+	Check("shareGear", "My gear", "Guild Gear: what you wear.", "Guildmates with Dawnwatch see what you wear on Guild, Guild Gear, with the game's own tooltips. Off: your gear stays on this computer.")
+	Check("shareAttune", "My attunements", "Attunements: raids and keys.", "Which raids and keys you are attuned to, and how far along you are.")
+	Check("shareLoot", "My rare finds", "Guild Loot: dungeon and raid loot.", "Rare and better items you get in a dungeon or a raid go into the guild's loot history (Events & Groups, Guild Loot), with how you got them (Need 97, looted, from the loot master), where and from which boss. When a guildmate without Dawnwatch gets one in your group, your Dawnwatch may send theirs. Off: nothing is sent; your own My Loot page keeps everything as before.")
+	Check("sharePrices", "Auction prices", "Plan and Crafters: from your Auctionator.", "Dawnwatch asks guildmates (and your group) on the same server type for fresher prices than yours, and answers their questions with what your Auctionator has seen. The freshest price is used. Off: neither.")
+	Check("kosShare", "My kill-on-sight marks", "KOS List: your newest " .. Config.KOS_SHARED .. ".", "The newest " .. Config.KOS_SHARED .. " names on your list and the guilds you marked, with your reason, are told to guildmates who run Dawnwatch.")
+	Check("spyTell", "Enemies I see", "Watch: who, and where you stand.", "A hostile player who comes near you is told to your party or raid and to your guild, to those who run Dawnwatch: name, class, level and where you stand. Not twice for the same enemy within two minutes.")
+
+	column, y = half + 10, 0
+	Heading("Shared only if you switch it on")
+	Check("sharePlayed", "My levelling times", "Speedruns: tick it to be on the board.", "The level of each character you play, its time played, and the time played when it reached 10, 20, ... 60. Log in once on each character so its time is read.")
+	Check("shareProfile", "My profile", "Roster: role, interests and main.", "Your role, what you enjoy and your main then show in guildmates' rosters. Me, My Profile, says exactly what they see.")
+	Check("shareLocation", "My location", "Nearby: your place on the zone map.", "Sent only while you are alive and in the open world, and forgotten by others after two minutes.")
+	y = y - 6
+	Heading("Shared by what you do")
+	Note("What you post (requests, events, wishlist, votes, calls) is seen by the guild. A campfire you light tells its place: Automatic has that switch.", 3)
+	y = y - 6
+	Heading("Always shared")
+	Note("Your Dawnwatch version, how many guildmates were online each hour, and your kill-on-sight score once you have one.", 3)
+end
+
+ns.Hub.AddTab({ key = "sharing", title = "Sharing", section = "settings", order = 1.5, build = BuildSharing, refresh = DrawSharing })

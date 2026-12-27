@@ -3,7 +3,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "0.47.0"
+ns.VERSION = "0.48.0"
 -- 0.40.1 : false in the workspace. tools\dawnwatch_package.py --release (the release workflow) writes true into the
 -- zip that goes to GitHub and CurseForge, so a copy from there can tell guildmates so (Features\Versions.lua).
 ns.RELEASED = false
@@ -71,6 +71,8 @@ ns.Config = {
 	KOS_MAX = 300,                -- names on the player's own kill-on-sight list
 	KOS_SHARED = 25,              -- of which this many, the newest, are told to the guild
 	KOS_REASON = 48,
+	KOS_GUILDS = 10,              -- whole guilds one player may mark kill on sight, all of them told to the guild (0.48.0)
+	KOS_GUILD_LIFE = 90 * 86400,  -- a guildmate's mark on a guild lasts this long ; one on a player 30 days
 	-- 0.44.0, the kill-on-sight board (the user, 2026-12-23 : "this can probably be abused, but maybe we can make the
 	-- points worth less for people who mark their own kos")
 	KOS_POINTS = 3,               -- a kill of someone a guildmate put on the kill-on-sight list
