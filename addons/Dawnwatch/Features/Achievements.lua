@@ -140,6 +140,46 @@ function Achievements.Of(name)
 	return out
 end
 
+-- Every player who has earned one, the most first (0.48.0). A player's alts count with their main, and an achievement
+-- two of their characters have counts once. Those with as many share a rank.
+-- { { name (the main), class, online, count, defs = { achievements }, names = { characters }, rank, me }, ... }
+function Achievements.Board()
+	local me, players, out = ns.Me(), {}, {}
+	local mainOfMe = me and (ns.Roster.MainOf(me) or me)
+	for _, member in ipairs(ns.Roster.List()) do
+		local defs = Achievements.Of(member.name)
+		if #defs > 0 then
+			local main = ns.Roster.MainOf(member.name) or member.name
+			local line = players[main]
+			if not line then
+				local known = ns.Roster.Get(main)
+				line = { name = main, class = known and known.class or member.class, count = 0, has = {}, defs = {}, names = {} }
+				players[main] = line
+				out[#out + 1] = line
+			end
+			line.names[#line.names + 1] = member.name
+			if member.online then line.online = true end
+			if member.name == me or main == mainOfMe or ns.Alts.IsMine(member.name) then line.me = true end
+			for _, def in ipairs(defs) do line.has[def.key] = true end
+		end
+	end
+	for _, line in ipairs(out) do
+		for _, def in ipairs(Achievements.List()) do
+			if line.has[def.key] then line.defs[#line.defs + 1] = def end
+		end
+		line.count = #line.defs
+		table.sort(line.names)
+	end
+	table.sort(out, function(a, b)
+		if a.count ~= b.count then return a.count > b.count end
+		return a.name < b.name
+	end)
+	for index, line in ipairs(out) do
+		line.rank = index > 1 and out[index - 1].count == line.count and out[index - 1].rank or index
+	end
+	return out
+end
+
 -- The masteries of a member, for their marks : { { line, title, prof, icon, text }, ... }
 function Achievements.Marks(name)
 	local out = {}

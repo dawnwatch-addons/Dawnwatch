@@ -80,6 +80,8 @@ function KosBoard.Marks(enemy)
 			if record.name == enemy and ns.Spy.book:IsOpen(record) then out[#out + 1] = { by = record.owner, at = record.created or 0 } end
 		end
 	end
+	-- (0.48.0) someone of a marked guild counts as if they were marked themselves
+	for _, mark in ipairs(ns.Spy.GuildMarks(ns.Spy.GuildOf(enemy))) do out[#out + 1] = mark end
 	if #out == 0 then
 		local spy = ns.Bridges.SpyRecord(enemy)
 		if spy and spy.kos then out[#out + 1] = { by = me, at = 0 } end
@@ -276,6 +278,6 @@ function KosBoard.Ready()
 			if now - at > Config.KOS_SCORE_GAP then scored[enemy] = nil end
 		end
 	end)
-	-- the board is a view of the Guild Leaderboard (UI\KosBoardTab.lua)
+	-- the board is the first page of Hiscores (UI\KosBoardTab.lua)
 	ns.Commands.Add("kosboard", function() ns.Fire("OPEN_KOSBOARD") end, "/dw kosboard - the kill-on-sight board: who kills the guild's marked enemies")
 end

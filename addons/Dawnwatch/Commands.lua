@@ -35,7 +35,7 @@ local HELP = {
 }
 
 -- other words for a page ; every page and section also answers to its own key (/dw roster, /dw crafting)
-local ALIAS = { avoidlist = "avoid", blacklist = "avoid", ninjas = "avoid", kill = "koslist", standing = "leaderboard", campaigns = "patrols", crafts = "artisans", options = "settings", calls = "muster", groups = "forming", lfg = "forming", vault = "bank", ledger = "bankledger", stock = "bankstock", items = "bankstock", raid = "raids",
+local ALIAS = { avoidlist = "avoid", blacklist = "avoid", ninjas = "avoid", kill = "koslist", leaderboard = "kosboard", standing = "patrolpoints", points = "patrolpoints", sharing = "sharing", privacy = "sharing", campaigns = "patrols", crafts = "artisans", options = "settings", calls = "muster", groups = "forming", lfg = "forming", vault = "bank", ledger = "bankledger", stock = "bankstock", items = "bankstock", raid = "raids",
 	auto = "automatic", planner = "plan", mats = "plan", crafters = "artisans", craft = "artisans",
 	wish = "wishlist", loot = "loothistory", gargul = "loothistory", awards = "loothistory",
 	history = "loothistory", guildloot = "loothistory", rolls = "myloot", myrolls = "myloot", mydrops = "myloot", recruit = "recruits", version = "versions", dev = "versions", classes = "makeup", online = "activity", goals = "needs", window = "look",

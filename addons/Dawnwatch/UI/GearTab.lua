@@ -129,7 +129,7 @@ local function Draw()
 		if text == "" or U.Contains(who.name, text) or ns.Gear.Wears(who.name, text) then items[#items + 1] = { key = who.name, who = who } end
 	end
 	members:SetItems(items, text ~= "" and "Nobody wears anything of that name, as far as Dawnwatch knows."
-		or "No gear known yet.\n\nEach guildmate's own Dawnwatch tells what they wear (Settings, What you share: My gear).")
+		or "No gear known yet.\n\nEach guildmate's own Dawnwatch tells what they wear (Settings, Sharing: My gear).")
 	if not picked or not ns.Gear.Of(picked) then picked = items[1] and items[1].key or nil end
 	members:Select(picked)
 	local entry = picked and ns.Gear.Of(picked)

@@ -313,7 +313,7 @@ local function AwardFill(row, item)
 end
 
 local function Note()
-	if not Store.Setting("shareLoot") then return "Sharing your own finds is switched off (Settings, Automatic). You still see what guildmates' Dawnwatch sent." end
+	if not Store.Setting("shareLoot") then return "Sharing your own finds is switched off (Settings, Sharing). You still see what guildmates' Dawnwatch sent." end
 	if not Store.Setting("useGargul") then return "Recording Gargul's awards is switched off on this computer (Settings, Automatic). You still see what guildmates recorded." end
 	return "The last ninety days: rare and better items guildmates got in dungeons and raids, each sent by their own Dawnwatch, and what Gargul awarded in the guild's raids."
 end

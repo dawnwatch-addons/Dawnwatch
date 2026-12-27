@@ -140,9 +140,9 @@ local function Tooltip(self)
 	else
 		GameTooltip:AddLine("Threat " .. item.threat .. " (" .. item.rank .. ")", item.colour[1], item.colour[2], item.colour[3])
 	end
-	local isKos, reason, whose = ns.Spy.IsKos(entry.name)
+	local isKos, reason, whose, guild = ns.Spy.IsKos(entry.name)
 	if isKos then
-		GameTooltip:AddLine("Kill on sight" .. (whose ~= "you" and (", on " .. whose .. "'s list") or "") .. (reason ~= "" and (": " .. reason) or ""), 1, 0.35, 0.3, true)
+		GameTooltip:AddLine("Kill on sight" .. ns.Spy.Whose(whose, guild) .. (reason ~= "" and (": " .. reason) or ""), 1, 0.35, 0.3, true)
 	end
 	if item.told then
 		GameTooltip:AddLine("Reported by " .. item.told .. " (" .. (item.source == "group" and "your group" or "your guild") .. "), " .. U.Since(item.age) .. ", at "
@@ -163,7 +163,7 @@ local function Key(fn) return type(fn) == "function" and fn() and true or false 
 local function Other(name, mouse)
 	if mouse == "RightButton" then
 		local mine = ns.Spy.KosList and select(3, ns.Spy.IsKos(name)) == "you"
-		Kit.Menu(name, {
+		local entries = {
 			{ text = "Show on the Watch Page", func = function()
 				ns.Hub.Open("watch")
 				ns.Fire("WATCH_SELECT", name)
@@ -173,7 +173,10 @@ local function Other(name, mouse)
 			end },
 			{ text = ns.Spy.IsIgnored(name) and "Stop Ignoring" or "Ignore", func = function() ns.Spy.Ignore(name, not ns.Spy.IsIgnored(name)) end },
 			{ text = "Watch Window Settings", func = function() ns.Hub.Open("watchwindow") end },
-		})
+		}
+		local line = ns.Spy.GuildMenu and ns.Spy.GuildMenu(name)
+		if line then table.insert(entries, 3, line) end
+		Kit.Menu(name, entries)
 		return true
 	end
 	if Key(IsShiftKeyDown) then

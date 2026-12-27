@@ -1,4 +1,4 @@
-DAWNWATCH 0.47.0 (beta)
+DAWNWATCH 0.48.0 (beta)
 A guild hub for World of Warcraft: Forever (interface 16001)
 Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 
@@ -54,6 +54,7 @@ ENEMIES NEAR  (switches: /dw enemies; sounds: /dw sounds)
              your own, and say whose sightings may sound: your own, your group's, your guild's.
   Kill on    /dw kos Name Surname: the reason   (or the button on the Watch page). The newest
   sight      of your list is told to the guild, and guildmates' entries count for you.
+             /dw kosguild Guild Name: the reason marks a whole guild.
   Sharing    who you see is told to your party or raid and to your guild, over Dawnwatch (not
              chat); what they see is listed in your watch window.
   Quiet      /dw snooze stills it for 15 minutes. It is quiet by itself in cities, instances
@@ -104,13 +105,13 @@ Gargul, a recipe) and Enter opens the first page found, or click one (/dw find <
 Go To, beside it, lists every section and page.
 A small number beside a section or a page means something there waits for you.
 
-WHERE EVERYTHING IS (0.47.0)
+WHERE EVERYTHING IS (0.48.0)
 
   Home              the guild at a glance
   Me                My Gear, Gear Guide, Consumables, Wishlist, My Loot, Attunements, My Profile, Uniforms
   Guild             Roster, Guild Chat, Board, Polls, News, Guild Gear, Activity, Classes & Roles, Nearby,
                     Paths & Promotions
-  Hiscores          KOS & Points, Speedruns, Achievements
+  Hiscores          Kill on Sight, Patrol Points, Speedruns, Achievements
   Events & Groups   Events, Forming Now, Help Wanted, Guild Loot
   Crafting & Bank   Crafters, Plan, Crafting Requests, Coverage, Vault, Item List, Bank Requests,
                     Vault Ledger
@@ -118,7 +119,7 @@ WHERE EVERYTHING IS (0.47.0)
   Officers          Notices & Profile, Promotions, Field Reviews, Paths Setup, Guild History, Guild Info,
                     Raid Planner (officers only)
   Recruiting        Invites; Post for the ranks that may invite; Prospects, Recruits, Interview (officers)
-  Settings          General, Look, Chat Box, Notices, Automatic, Sounds, Enemy Watch, Watch Window, Places
+  Settings          General, Sharing, Look, Chat Box, Notices, Automatic, Sounds, Enemy Watch, Watch Window, Places
 
 WHAT THE PAGES DO
 
@@ -203,7 +204,7 @@ Loot Rules, Reserves, Points) and group runs on Events. The guild hands out loot
 plans raids on Discord; Dawnwatch keeps the loot history.
 
 Moved or renamed in 0.47.0 (every /dw word is as it was): see WHERE EVERYTHING IS above. Gear is
-Guild Gear, Guild Leaderboard is KOS & Points, and the page Officers is Notices & Profile. Find a
+Guild Gear, Guild Leaderboard is Kill on Sight and Patrol Points, and the page Officers is Notices & Profile. Find a
 page still finds them by their old names.
 
 
@@ -272,7 +273,7 @@ PATROLS, CRIMSON AND DAWN POINTS, AND THE GUILD LEADERBOARD (0.38.0, by Rig)
      Points. Patrols pay 5 to 30 points by level; a patrol pays once per character.
   4. War, Overlord Reports (/dw overlordreport): report an Overlord objective you helped with,
      without a patrol. Approved, it is worth 25 Dawn Points, once per objective a day.
-  5. Hiscores, KOS & Points (/dw leaderboard): the guild ranked by Crimson, Dawn or both,
+  5. Hiscores, Patrol Points (/dw points): the guild ranked by Crimson, Dawn or both,
      counting what was approved in the last 90 days. Patrols, reports and reviews are kept for 90
      days.
   6. Paths Setup can add "two approved Overlord objectives" to a step of a path. Approved starter
@@ -291,7 +292,7 @@ LOOT WITHOUT GARGUL: MY LOOT AND GUILD LOOT (0.37.0)
      and raids, how (Need 97, looted, from the loot master), where and from which boss, with what
      Gargul awarded. By run, or by member and item; raids, dungeons or both. Each member's
      Dawnwatch sends their own; one who saw a guildmate without Dawnwatch get something sends it.
-  4. Settings, Automatic, Loot: "Share my finds with the guild" off sends nothing of yours.
+  4. Settings, Sharing: "My rare finds" off sends nothing of yours.
 
 
 LOOT HISTORY (0.31.0, with Gargul)
@@ -345,6 +346,15 @@ THE AVOID LIST (0.46.0)
   /dw avoid Name Surname: the reason. The whole guild can read the list and the reasons.
   A player's guild is known only while they are near you, so a guild on the list may be noticed late.
 
+KILL ON SIGHT: A WHOLE GUILD (0.48.0)
+
+  Mark an enemy guild and everyone in it counts as kill on sight, for you and for your guildmates:
+  the sound, the line in chat, and points on the board (3, or 1 when only you marked the guild).
+  Three ways: War > KOS List, "Mark a whole guild"; right-click an enemy (their portrait, the Watch
+  page, or the watch window); /dw kosguild Guild Name: the reason. /dw unkosguild takes it off.
+  Up to 10 guilds each; a guildmate's mark on a guild lasts 90 days. Guildmates need 0.48.0 for it.
+  An enemy's guild is known once they have been in sight of you, or of a guildmate who told you.
+
 EVERY KILL-ON-SIGHT MARK (0.46.0)
 
   War > KOS List (/dw kos): every enemy the guild has marked, by whom, why and when. Each
@@ -366,7 +376,7 @@ CONSUMABLES (0.45.0)
 
 THE KILL-ON-SIGHT BOARD (0.44.0)
 
-  1. Hiscores > KOS & Points, Rank by: Kill on sight (/dw kosboard): who in the guild kills the
+  1. Hiscores > Kill on Sight (/dw kosboard): who in the guild kills the
      enemies on its kill-on-sight lists, the most points first, alts counted with their main.
   2. A kill counts when you fought someone on a list and saw them fall (Dawnwatch's usual win).
      On a guildmate's list: 3 points. Only on your own list, or one of your alts': 1 point, so
@@ -549,6 +559,8 @@ FOR OFFICERS
 
 WHAT YOU SHARE
 
+  Every switch for it is on one page: Settings, Sharing (/dw sharing).
+
   Everything goes over the game's addon channel of your guild (and of your party or raid, for
   sightings), to those who run Dawnwatch. Nothing is sent anywhere outside the game.
 
@@ -561,7 +573,7 @@ WHAT YOU SHARE
                               stood) and the newest names on your kill-on-sight list (/dw enemies);
                               the recipes and skill levels read from your own profession book, what
                               you wear, and prices from your Auctionator when a guildmate asks
-                              (Settings, What you share); your attunements (Me, Attunements,
+                              (Settings, Sharing); your attunements (Me, Attunements,
                               Share mine); the place of a campfire you light or sit down by, at
                               that moment, and a backup call from where you fell when the same
                               player has killed you twice (/dw automatic).
@@ -583,7 +595,7 @@ WHAT YOU SHARE
   What Gargul awards in a guild raid is told to the guild (item, winner, time, raid, off spec) by
   the loot master's Dawnwatch, or a raider's when the loot master has none (Settings, Automatic).
   The rare and better items you get in a dungeon or a raid are told to the guild (item, how, the
-  roll, where, the boss), unless Share my finds is off (Settings, Automatic). Your own rolls and
+  roll, where, the boss), unless My rare finds is off (Settings, Sharing). Your own rolls and
   everything else on My Loot stay on your computer.
   A patrol or Overlord report goes to the guild (the patrol, the zone, your count and your note),
   and so does an officer's decision on it, with the points.
@@ -607,7 +619,8 @@ COMMANDS
   /dw chat | roster | news | nearby | activity | makeup | invites | board | polls | needs
   /dw watch | camps | enemies | places | artisans | plan | requests | coverage
   /dw avoid | kos      the guild's avoid list; every kill-on-sight mark of the guild
-  /dw kosboard         the kill-on-sight board (KOS & Points, Kill on sight)
+  /dw kosboard         the kill-on-sight board (Hiscores)
+  /dw kosguild <guild>: <reason>   a whole guild on your kill-on-sight list (/dw unkosguild <guild>)
   /dw bank (the vault) | stock | bankrequests | events | myloot (rolls) | loothistory (loot, gargul, guildloot)
   /dw officers | versions (officers, developer mode) | settings | look | chatbox | notices | automatic | sounds
   /dw paths (ranks)    the guild's ranks and your path; /dw promotions, /dw pathrules (officers)
@@ -699,10 +712,11 @@ GOOD TO KNOW
   * Crafters, Show unlearned: which recipes WoW Forever has, their profession and skill come from
     AtlasLoot's list for WoW Forever (read as data, with thanks); what they take, what they make
     and their names from the game's own data.
-  * Achievements (Hiscores, Achievements): Master of each profession at 300 (Herbalism, Mining and
+  * Achievements (Hiscores, Achievements), by member (the most first, alts with their main) or by
+    achievement: Master of each profession at 300 (Herbalism, Mining and
     Skinning too), Two Masteries, Level 60. A master is marked with the profession's icon in
     a ring of gold on the roster and among the crafters. Your Dawnwatch tells the guild your
-    skills, with your recipes (Settings, What you share).
+    skills, with your recipes (Settings, Sharing).
   * Camps: an iron oven, an anvil, a loom or any other camp piece put down at a camp is added
     to it by itself, also when a guildmate puts it down at your camp (or you at theirs).
     /dw diag says what the windows are made of and names any part the game refused.

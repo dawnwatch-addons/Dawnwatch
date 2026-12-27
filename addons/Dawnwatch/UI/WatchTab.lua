@@ -58,8 +58,8 @@ local function Draw()
 	rallyNamed:SetLabel(selected and ("Rally Naming " .. U.FirstName(selected.entry.name)) or "Rally Naming...")
 	-- (ns.Spy is in a file of its own, added in 0.12.0 : it is not there when the game took that update in with
 	-- /reload instead of a restart ; the page must not raise for want of it)
-	local isKos, reason, whose = false, "", nil
-	if selected and ns.Spy then isKos, reason, whose = ns.Spy.IsKos(selected.entry.name) end
+	local isKos, reason, whose, guild = false, "", nil, nil
+	if selected and ns.Spy then isKos, reason, whose, guild = ns.Spy.IsKos(selected.entry.name) end
 	local mine = isKos and whose == "you"
 	kosIt:SetOn(selected ~= nil and ns.Spy ~= nil)
 	kosIt:SetLabel(mine and "Off the List" or "Kill on Sight")
@@ -75,8 +75,9 @@ local function Draw()
 	local lines = {}
 	if selected and ns.Spy then
 		local threat = ns.Spy.Threat(selected.entry)
+		if selected.entry.guild then lines[#lines + 1] = "<" .. selected.entry.guild .. ">" end
 		lines[#lines + 1] = "Threat " .. threat .. " (" .. ns.Spy.Rank(threat) .. ")"
-		if isKos then lines[#lines + 1] = "kill on sight" .. (whose ~= "you" and (", on " .. whose .. "'s list") or "") .. (reason ~= "" and (": " .. reason) or "") end
+		if isKos then lines[#lines + 1] = "kill on sight" .. ns.Spy.Whose(whose, guild) .. (reason ~= "" and (": " .. reason) or "") end
 	end
 	if spy then lines[#lines + 1] = spy end
 	spyLine:SetText(table.concat(lines, "   "))
@@ -147,7 +148,7 @@ local function Build(frame)
 		end
 		kosWhy:ClearFocus()
 	end)
-	Kit.Tip(kosIt, "Kill on sight", "Puts the selected enemy on your kill-on-sight list, with the reason in the box. They are announced with their own sound wherever they turn up, and the newest of your list is told to the guild (Settings, Enemy Watch).")
+	Kit.Tip(kosIt, "Kill on sight", "Puts the selected enemy on your kill-on-sight list, with the reason in the box. They are announced with their own sound wherever they turn up, and the newest of your list is told to the guild (Settings, Enemy Watch). Right-click an enemy in the list to mark their whole guild.")
 	kosWhy = Kit.Edit(page, 118, 22, "kos-reason", "why (optional)", 48)
 	kosWhy:SetPoint("RIGHT", kosIt, "LEFT", -6, 0)
 
@@ -160,6 +161,10 @@ local function Build(frame)
 	list:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -56)
 	ns.Hub.Grow(list, page, 0, 56, width, height - 56 - 62, true, true)
 	list.onSelect = Draw
+	list.onMenu = function(item, entries)
+		local line = ns.Spy and ns.Spy.GuildMenu(item.entry.name)
+		if line then entries[#entries + 1] = line end
+	end
 
 	spyLine = Kit.Text(page, 11, "gold")
 	spyLine:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 2, 38)

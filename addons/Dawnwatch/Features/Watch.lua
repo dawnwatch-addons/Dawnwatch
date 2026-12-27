@@ -76,6 +76,7 @@ function Watch.Observe(unit, how)
 	if found.class then entry.class = found.class end
 	if found.level then entry.level = found.level end
 	if found.race then entry.race = found.race end
+	if found.guild then entry.guild = found.guild end
 	local gap = now - (entry.last or 0)
 	if gap > 60 then entry.seen = (entry.seen or 0) + 1 end
 	entry.last, entry.how = now, how
@@ -513,6 +514,10 @@ function Watch.Init()
 	Prune()
 
 	ns.OnEvent("PLAYER_TARGET_CHANGED", function() Watch.Observe("target", "target") end)
+	-- (0.48.0) the guild of someone in view, told after their name
+	ns.OnEvent("PLAYER_GUILD_UPDATE", function(unit)
+		if type(unit) == "string" and not Compat.IsSecret(unit) and unit ~= "player" then Watch.Observe(unit, "nameplate") end
+	end)
 	ns.OnEvent("PLAYER_FOCUS_CHANGED", function() Watch.Observe("focus", "focus") end)
 	ns.OnEvent("UPDATE_MOUSEOVER_UNIT", function() Watch.Observe("mouseover", "mouseover") end)
 	ns.OnEvent("NAME_PLATE_UNIT_ADDED", function(unit)

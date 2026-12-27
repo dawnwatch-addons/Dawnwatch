@@ -1,6 +1,6 @@
 local _, ns = ...
 local Kit, Patrols = ns.Kit, ns.Patrols
-local standings, ranking, reports, details, reviewNote, approve, deny, selectedReport, kosView
+local standings, ranking, reports, details, reviewNote, approve, deny, selectedReport
 
 local function Row(row)
 	row.label = Kit.Text(row, 12, "text")
@@ -9,11 +9,6 @@ local function Row(row)
 end
 
 local function DrawStandings()
-	-- 0.44.0 : Rank by, Kill on sight shows the kill-on-sight board (UI\KosBoardTab.lua) in the list's place
-	local kos = kosView ~= nil and ranking:Get() == "kos"
-	standings:SetShown(not kos)
-	if kosView then kosView:SetShown(kos) end
-	if kos then return ns.KosBoardView.Draw() end
 	local rows = Patrols.Leaderboard(ranking:Get())
 	for _, row in ipairs(rows) do row.key = row.name end
 	standings:SetItems(rows, "No approved Crimson Points or Dawn Points yet.")
@@ -23,10 +18,7 @@ local function BuildStandings(page)
 	local description = Kit.Text(page, 12, "dim")
 	description:SetPoint("TOPLEFT", page, "TOPLEFT", 4, -5)
 	description:SetText("Rank by")
-	-- the board's files are new in 0.44.0 : after a /reload (which loads no new file) they are not there yet
 	local options = {{"points", "Total points"}, {"crimson", "Crimson Points"}, {"dawn", "Dawn Points"}}
-	-- first, and what the page opens with, since 0.46.0 (the user : "the leaderboard for kos should be the first one that comes up")
-	if ns.KosBoardView then table.insert(options, 1, {"kos", "Kill on sight"}) end
 	ranking = Kit.Choice(page, 170, options, DrawStandings)
 	ranking:SetPoint("LEFT", description, "RIGHT", 10, 0)
 	standings = Kit.List(page, ns.Hub.PAGE_WIDTH, 300, 30, Row, function(row, item)
@@ -35,7 +27,6 @@ local function BuildStandings(page)
 		Kit.Tip(row, item.name, "Crimson Points and Dawn Points approved in the last 90 days.")
 	end)
 	Kit.Stretch(standings, page, 0, 30, 0, 0)
-	kosView = ns.KosBoardView and ns.KosBoardView.Build(page, 30)
 end
 
 local function ShowReport(item)
@@ -125,22 +116,16 @@ end
 
 ns.Hub.AddTab({ key = "overlordreport", title = "Overlord Reports", section = "rally", order = 7,
 	about = "Report Overlord objectives you completed to earn Dawn Points after officer review.", build = BuildOverlord })
-ns.Hub.AddTab({ key = "leaderboard", title = "KOS & Points", was = "Guild Leaderboard", wasIn = "0.47.0", section = "hiscores", order = 1,
-	about = "Guild members ranked by kills of the enemies on the guild's kill-on-sight lists, or by approved patrol and campaign points.",
+-- the kill-on-sight board, first in Hiscores, was "Rank by: Kill on sight" here until 0.48.0 (UI\KosBoardTab.lua)
+ns.Hub.AddTab({ key = "patrolpoints", title = "Patrol Points", was = "Guild Leaderboard", wasIn = "0.47.0", section = "hiscores", order = 2,
+	about = "Guild members ranked by the Crimson and Dawn Points officers approved for patrols and Overlord reports.",
 	build = BuildStandings, refresh = DrawStandings })
 ns.Hub.AddTab({ key = "fieldreviews", title = "Field Reviews", section = "officers", order = 3,
 	about = "Review field reports and approve or deny points.",
 	visible = function() return ns.Officers.Am() end, build = BuildReviews, refresh = DrawReviews })
-ns.Listen("OPEN_KOSBOARD", function()
-	ns.Hub.Open("leaderboard")
-	if ranking and kosView then
-		ranking:Set("kos")
-		DrawStandings()
-	end
-end)
 for _, signal in ipairs({ "PATROLS_CHANGED", "ROSTER_CHANGED", "OFFICERS_CHANGED", "GUILD_CHANGED" }) do
 	ns.Listen(signal, function()
 		ns.Hub.Refresh("fieldreviews")
-		ns.Hub.Refresh("leaderboard")
+		ns.Hub.Refresh("patrolpoints")
 	end)
 end

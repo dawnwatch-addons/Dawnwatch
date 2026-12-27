@@ -401,7 +401,10 @@ function Ledger.Ready()
 	end)
 	-- once after login : ask what is open
 	local scope = ""
-	for _, book in ipairs(ledgers) do scope = scope .. book.def.scope end
+	for _, book in ipairs(ledgers) do
+		-- two books may share a letter (kos and kosguild) : asked once, both answer ; the request holds 16 letters at most
+		if not scope:find(book.def.scope, 1, true) then scope = scope .. book.def.scope end
+	end
 	if scope ~= "" then
 		ns.After(ns.Random(Config.HELLO_DELAY_MIN, Config.HELLO_DELAY_MAX) + 2, function()
 			Comms.Send("Q", { scope = scope }, { prio = 3, key = "Q:ledgers" })

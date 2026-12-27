@@ -16,7 +16,10 @@
 -- What it keeps :
 --   DawnwatchDB.kos      { [name] = { reason, at, class, id } }    the player's own kill-on-sight list (id : its
 --                                                                    entry in the guild's shared list, if told)
+--   DawnwatchDB.kosGuilds { [folded guild name] = { name, reason, at, id } }   whole guilds marked (0.48.0 ; the user,
+--                                                                    2026-12-26 : "we need ability to add KOS to a whole guild")
 --   DawnwatchDB.ignored  { [name] = true }                          never announced
+--   the guild's "kosguild" ledger                                   guildmates' marks on whole guilds
 --   the guild's "kos" ledger                                        guildmates' entries, each its writer's own
 -- Wins sit beside the losses in the watch list's entries (Features\Watch.lua : `wins`, `deaths`).
 --
@@ -30,6 +33,8 @@ local Config, U, Store, Compat, Geo, P, Comms = ns.Config, ns.Util, ns.Store, ns
 local Spy = ns.Part("Spy")
 
 local kos, ignored = {}, {}
+local kosGuilds = {}      -- folded guild name -> { name, reason, at, id } : whole guilds the player marked (0.48.0)
+local alertedKos = {}     -- name -> true : they were on a list when last announced
 local alerted = {}        -- name -> game time they were last announced
 local told = {}           -- name -> game time they were last told to group or guild
 local heard = {}          -- name -> what someone else saw : { name, class, level, kos, by, source, at, map, x, y }
@@ -42,6 +47,7 @@ Spy.session = { contacts = 0, wins = 0, told = 0, heard = 0 }
 P.Define("W", {
 	{ "name", P.Text(28), P.REQUIRED }, { "class", P.Class }, { "level", P.Int(0, 99) }, { "kos", P.Flag },
 	{ "map", P.Int(1, 999999), P.REQUIRED }, { "x", P.Coord, P.REQUIRED }, { "y", P.Coord, P.REQUIRED },
+	{ "guild", P.Text(40) },   -- (0.48.0) last : an older Dawnwatch does not look for it
 })
 
 -- The guild's shared kill-on-sight entries : each is its writer's own (Features\Ledger.lua).
@@ -53,12 +59,23 @@ local book = ns.Ledger.New({
 })
 Spy.book = book
 
+-- (0.48.0) Whole guilds. A ledger of its own : an older Dawnwatch would take a guild in the other one for a player.
+local guildBook = ns.Ledger.New({
+	name = "kosguild", kind = "KG", scope = "S",
+	fields = { { "name", P.Text(40), P.REQUIRED }, { "reason", P.Text(Config.KOS_REASON) } },
+	closed = { "X" },
+	life = Config.KOS_GUILD_LIFE, keep = 3600, maxOwn = Config.KOS_GUILDS,
+})
+Spy.guildBook = guildBook
+
 ------------------------------------------------------------------------------------------------------------
 -- Kill on sight
 
 -- Is that name on a kill-on-sight list ? true, the reason, and whose list : "you", a guildmate's name, or
--- "TrueSpy" (that addon's own list, when it is installed and the player lets Dawnwatch read it).
-function Spy.IsKos(name)
+-- "TrueSpy" (that addon's own list, when it is installed and the player lets Dawnwatch read it). Someone marked only
+-- through their guild (0.48.0) : whose is "your guild mark" or the guildmate's name, and the guild comes fourth. So
+-- "you" always means the name itself is on the player's list. `guild` : theirs, when the caller knows it.
+function Spy.IsKos(name, guild)
 	if type(name) ~= "string" then return false end
 	local own = kos[name]
 	if own then return true, own.reason or "", "you" end
@@ -69,7 +86,47 @@ function Spy.IsKos(name)
 	end
 	local spy = ns.Bridges.SpyRecord(name)
 	if spy and spy.kos then return true, spy.reason or "", "TrueSpy" end
+	guild = guild or Spy.GuildOf(name)
+	local mark = guild and Spy.GuildMark(guild)
+	if mark then return true, mark.reason, mark.mine and "your guild mark" or mark.by, mark.name end
 	return false
+end
+
+-- "12 of 40" : of how many enemies on the Watch list the game gave a guild, for /dw diag (it is not known whether this
+-- client always tells an enemy's).
+function Spy.GuildsKnown()
+	local known, all = 0, ns.Watch.List()
+	for _, entry in ipairs(all) do if entry.guild then known = known + 1 end end
+	return known .. " of " .. #all
+end
+
+-- The guild of an enemy, as last seen by the player or told by whoever saw them ; nil when not known.
+function Spy.GuildOf(name)
+	local entry = ns.Watch.Get(name)
+	if entry and entry.guild then return entry.guild end
+	return heard[name] and heard[name].guild or nil
+end
+
+-- The mark on a guild that counts here : { name, reason, by, mine } ; the player's own first. nil when there is none.
+function Spy.GuildMark(guild)
+	if type(guild) ~= "string" or guild == "" then return nil end
+	local key = U.Fold(guild)
+	local own = kosGuilds[key]
+	if own then return { name = own.name, reason = own.reason or "", by = ns.Me(), mine = true } end
+	if Store.Setting("kosGuild") and ns.Guild() then
+		for _, record in ipairs(guildBook:List()) do
+			if U.Fold(record.name) == key and not guildBook:IsMine(record) and guildBook:IsOpen(record) then
+				return { name = record.name, reason = record.reason or "", by = record.owner }
+			end
+		end
+	end
+	return nil
+end
+
+-- Whose list that is, in words, from what Spy.IsKos gave : "", ", on Brann Oakheart's list", ", <Black Hand> is on your list".
+function Spy.Whose(whose, guild)
+	if guild then return ", <" .. guild .. "> is on " .. (whose == "your guild mark" and "your" or (whose .. "'s")) .. " list" end
+	return whose ~= "you" and (", on " .. tostring(whose) .. "'s list") or ""
 end
 
 function Spy.KosList()
@@ -128,6 +185,103 @@ function Spy.AllKos()
 		return a.name < b.name
 	end)
 	return out
+end
+
+-- Every mark on this guild, the earliest first : { { by, at }, ... } (Features\KosBoard.lua counts kills by them).
+function Spy.GuildMarks(guild)
+	local out = {}
+	if type(guild) ~= "string" or guild == "" then return out end
+	local key = U.Fold(guild)
+	if kosGuilds[key] then out[1] = { by = ns.Me(), at = kosGuilds[key].at or 0 } end
+	if ns.Guild() then
+		for _, record in ipairs(guildBook:List()) do
+			if U.Fold(record.name) == key and not guildBook:IsMine(record) and guildBook:IsOpen(record) then out[#out + 1] = { by = record.owner, at = record.created or 0 } end
+		end
+	end
+	return out
+end
+
+-- Every marked guild once, as Spy.AllKos has the players : { name, guild = true, reason, at, mine, marks, seen (how many
+-- of them the player has seen) }.
+function Spy.AllKosGuilds()
+	local byKey, out = {}, {}
+	local function Mark(name, by, reason, at, mine)
+		local key = U.Fold(name)
+		local entry = byKey[key]
+		if not entry then
+			entry = { name = name, guild = true, reason = "", at = 0, marks = {}, seen = 0 }
+			byKey[key] = entry
+			out[#out + 1] = entry
+		end
+		entry.mine = entry.mine or mine
+		entry.marks[#entry.marks + 1] = { by = by, reason = reason or "", at = at or 0 }
+	end
+	for _, own in pairs(kosGuilds) do Mark(own.name, ns.Me(), own.reason, own.at, true) end
+	if ns.Guild() then
+		for _, record in ipairs(guildBook:List()) do
+			if not guildBook:IsMine(record) and guildBook:IsOpen(record) then Mark(record.name, record.owner, record.reason, record.created) end
+		end
+	end
+	for _, entry in ipairs(out) do
+		table.sort(entry.marks, function(a, b)
+			if a.at ~= b.at then return a.at > b.at end
+			return tostring(a.by) < tostring(b.by)
+		end)
+		entry.at = entry.marks[1].at
+		for _, one in ipairs(entry.marks) do
+			if entry.reason == "" then entry.reason = one.reason end
+		end
+	end
+	for _, enemy in ipairs(ns.Watch.List()) do
+		local entry = enemy.guild and byKey[U.Fold(enemy.guild)]
+		if entry then entry.seen = entry.seen + 1 end
+	end
+	table.sort(out, function(a, b)
+		if a.at ~= b.at then return a.at > b.at end
+		return a.name < b.name
+	end)
+	return out
+end
+
+-- Mark a whole guild, or give the mark a new reason. Returns true, or false and why.
+function Spy.KosGuild(name, reason)
+	name = U.Clean((tostring(name or ""):gsub("[<>]", "")), 40)
+	if name == "" then return false, "Which guild?" end
+	local key = U.Fold(name)
+	if key == U.Fold(ns.Guild() or "") then return false, "That is your own guild." end
+	local was = kosGuilds[key]
+	if not was and U.Count(kosGuilds) >= Config.KOS_GUILDS then return false, "You have marked " .. Config.KOS_GUILDS .. " guilds already. Take one off first." end
+	reason = U.Clean(reason or (was and was.reason) or "", Config.KOS_REASON)
+	local entry = { name = was and was.name or name, reason = reason, at = was and was.at or ns.Now(), id = was and was.id or nil }
+	kosGuilds[key] = entry
+	if was and was.id and was.reason ~= reason then guildBook:Change(was.id, { name = entry.name, reason = reason }) end
+	if not entry.id and Store.Setting("kosShare") and ns.Guild() then entry.id = (guildBook:Create({ name = entry.name, reason = reason })) end
+	ns.Print("The guild <" .. entry.name .. "> is on your kill-on-sight list" .. (reason ~= "" and (": " .. reason) or "") .. ".")
+	ns.Fire("KOS_CHANGED")
+	return true
+end
+
+function Spy.UnkosGuild(name)
+	local key = U.Fold(U.Clean((tostring(name or ""):gsub("[<>]", "")), 40))
+	local entry = kosGuilds[key]
+	if not entry then return false end
+	if entry.id then guildBook:Close(entry.id, "X") end
+	kosGuilds[key] = nil
+	ns.Print("The guild <" .. entry.name .. "> is off your kill-on-sight list.")
+	ns.Fire("KOS_CHANGED")
+	return true
+end
+
+-- The lines for a right-click menu on an enemy : { { text, func }, ... } ; one for their guild when it is known.
+function Spy.GuildMenu(name)
+	local guild = Spy.GuildOf(name)
+	if not guild then return nil end
+	local mark = Spy.GuildMark(guild)
+	if mark and mark.mine then return { text = "Guild <" .. guild .. "> Off the List", func = function() Spy.UnkosGuild(guild) end } end
+	return { text = "Kill on Sight: Guild <" .. guild .. ">", func = function()
+		local ok, why = Spy.KosGuild(guild)
+		if not ok then ns.Print(why) end
+	end }
 end
 
 local function Share(name)
@@ -354,7 +508,7 @@ local function Tell(entry, isKos)
 	if now - toldAt < Config.SPY_TELL_GAP or (told[entry.name] and now - told[entry.name] < Config.SPY_TELL_SAME) then return end
 	local here = Geo.Here()
 	if not here then return end
-	local data = { name = entry.name, class = entry.class, level = tonumber(entry.level) or 0, kos = isKos and true or false, map = here.map, x = here.x, y = here.y }
+	local data = { name = entry.name, class = entry.class, level = tonumber(entry.level) or 0, kos = isKos and true or false, map = here.map, x = here.x, y = here.y, guild = entry.guild }
 	local sent = false
 	if ns.Guild() and Comms.Send("W", data, { prio = 3, key = "W:" .. entry.name }) then sent = true end
 	if Compat.InGroup() and Comms.SendGroup("W", data) then sent = true end
@@ -364,7 +518,7 @@ local function Tell(entry, isKos)
 	end
 end
 
-local function Announce(entry, isKos, reason, whose)
+local function Announce(entry, isKos, reason, whose, guild)
 	local threat = Spy.Threat(entry)
 	local rank = Spy.Rank(threat)
 	local kind = isKos and "kos" or (rank == "deadly" and "deadly" or "contact")
@@ -372,7 +526,7 @@ local function Announce(entry, isKos, reason, whose)
 	if isKos or Store.Setting("spyChat") then
 		if isKos then
 			ns.Notify("enemies", "|cffff4a3aKill on sight:|r " .. Described(entry) .. " is near" .. (reason ~= "" and (" (" .. reason .. ")") or "")
-				.. (whose ~= "you" and (", on " .. whose .. "'s list") or "") .. ".")
+				.. Spy.Whose(whose, guild) .. ".")
 		else
 			ns.Notify("enemies", "Enemy near: " .. Described(entry) .. ", threat " .. threat .. ".")
 		end
@@ -394,13 +548,14 @@ local function Seen(entry, how, gap)
 	if Spy.OffHere() then return end
 	local now = ns.Uptime()
 	local fresh = not alerted[entry.name] or now - alerted[entry.name] >= Config.SPY_REALERT
-	if not fresh then return end
-	alerted[entry.name] = now
+	local isKos, reason, whose, guild = Spy.IsKos(entry.name, entry.guild)
+	-- announced a moment ago as anyone else, and now their guild is known and on a list : that is said after all
+	if not fresh and not (guild and not alertedKos[entry.name]) then return end
+	alerted[entry.name], alertedKos[entry.name] = now, isKos or nil
 	heard[entry.name] = nil -- seen with the player's own eyes now
 	Spy.session.contacts = Spy.session.contacts + 1
-	local isKos, reason, whose = Spy.IsKos(entry.name)
 	Tell(entry, isKos)
-	if not Spy.Quiet(entry, isKos) then Announce(entry, isKos, reason or "", whose or "you") end
+	if not Spy.Quiet(entry, isKos) then Announce(entry, isKos, reason or "", whose or "you", guild) end
 	ns.Fire("SPY_CHANGED")
 end
 
@@ -419,8 +574,8 @@ local function Heard(data, sender, source)
 	if own and now - (own.last or 0) <= Config.SPY_NEAR then return end
 	local was = heard[name]
 	local entry = { name = name, class = data.class, level = (tonumber(data.level) or 0) > 0 and tonumber(data.level) or nil, by = sender, source = source,
-		at = now, map = data.map, x = data.x, y = data.y }
-	local mine = Spy.IsKos(name)
+		at = now, map = data.map, x = data.x, y = data.y, guild = (data.guild or "") ~= "" and data.guild or nil }
+	local mine = Spy.IsKos(name, entry.guild)
 	entry.kos = mine or data.kos == true
 	heard[name] = entry
 	Spy.session.heard = Spy.session.heard + 1
@@ -541,6 +696,16 @@ function Spy.Init()
 	if type(db.kos) ~= "table" then db.kos = {} end
 	if type(db.ignored) ~= "table" then db.ignored = {} end
 	kos, ignored = db.kos, db.ignored
+	if type(db.kosGuilds) ~= "table" then db.kosGuilds = {} end
+	kosGuilds = db.kosGuilds
+	for key, entry in pairs(kosGuilds) do
+		if type(key) ~= "string" or type(entry) ~= "table" or type(entry.name) ~= "string" then
+			kosGuilds[key] = nil
+		else
+			entry.reason = type(entry.reason) == "string" and U.Clean(entry.reason, Config.KOS_REASON) or ""
+			entry.at = tonumber(entry.at) or 0
+		end
+	end
 	for name, entry in pairs(kos) do
 		if type(name) ~= "string" or type(entry) ~= "table" then
 			kos[name] = nil
@@ -575,6 +740,36 @@ function Spy.Login()
 		local record = book:Get(id)
 		if not record or book:IsMine(record) then return end
 		ns.Notify("enemies", "|cff88aaffGuild|r: " .. record.owner .. " put " .. tostring(record.name) .. " on the kill-on-sight list" .. ((record.reason or "") ~= "" and (": " .. record.reason) or "") .. ".")
+	end)
+	ns.Listen(guildBook.signal, function(id, what)
+		ns.Fire("KOS_CHANGED")
+		if what ~= "new" or not Store.Setting("kosGuild") then return end
+		local record = guildBook:Get(id)
+		if not record or guildBook:IsMine(record) then return end
+		ns.Notify("enemies", "|cff88aaffGuild|r: " .. record.owner .. " put the whole guild <" .. tostring(record.name) .. "> on the kill-on-sight list" .. ((record.reason or "") ~= "" and (": " .. record.reason) or "") .. ".")
+	end)
+	-- the game's own right-click menu on an enemy player
+	Compat.OnUnitMenu(function(root, context)
+		local unit = type(context) == "table" and Compat.Plain(context.unit)
+		local found = type(unit) == "string" and Compat.HostilePlayer(unit)
+		if not found then return end
+		Spy.menus = true
+		local own = kos[found.name] ~= nil
+		root:CreateDivider()
+		root:CreateTitle("Dawnwatch")
+		root:CreateButton(own and "Off the Kill-on-Sight List" or "Kill on Sight", function() if own then Spy.Unkos(found.name) else Spy.Kos(found.name) end end)
+		if found.guild then ns.Watch.Ensure(found.name).guild = found.guild end
+		local line = Spy.GuildMenu(found.name)
+		if line then root:CreateButton(line.text, line.func) end
+	end)
+	ns.Commands.Add("kosguild", function(rest)
+		if U.Trim(rest or "") == "" then return ns.Hub.Open("koslist") end
+		local name, reason = rest:match("^([^:]*):?%s*(.*)$")
+		local ok, why = Spy.KosGuild(name, reason)
+		if not ok then ns.Print(why .. "  /dw kosguild Guild Name: the reason") end
+	end, "/dw kosguild <guild>: <reason> - put a whole enemy guild on your kill-on-sight list (/dw unkosguild <guild> takes it off)")
+	ns.Commands.Add("unkosguild", function(rest)
+		if not Spy.UnkosGuild(rest) then ns.Print("No guild of that name is on your list.") end
 	end)
 	ns.Commands.Add("kos", function(rest)
 		if U.Trim(rest or "") == "" then return ns.Hub.Open("koslist") end

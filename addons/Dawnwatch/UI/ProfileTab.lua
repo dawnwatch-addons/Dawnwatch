@@ -40,11 +40,11 @@ local function Summary()
 	local own, words = ns.Artisans.Own(), {}
 	for _, prof in ipairs(own) do words[#words + 1] = prof.name .. " " .. prof.skill end
 	if not Store.Setting("shareRecipes") then
-		lines[#lines + 1] = "No professions and no recipes: sharing them is off (Settings)."
+		lines[#lines + 1] = "No professions and no recipes: sharing them is off (Settings, Sharing)."
 	elseif #words > 0 then
-		lines[#lines + 1] = "Professions: " .. table.concat(words, ", ") .. ", with the recipes read from your book (Settings)."
+		lines[#lines + 1] = "Professions: " .. table.concat(words, ", ") .. ", with the recipes read from your book (Settings, Sharing)."
 	else
-		lines[#lines + 1] = "Professions: none read yet. Open your profession book and they are told (Settings)."
+		lines[#lines + 1] = "Professions: none read yet. Open your profession book and they are told (Settings, Sharing)."
 	end
 	lines[#lines + 1] = Store.Setting("shareLocation") and "Where you are, while you live, on your zone map (Nearby)." or "Not where you are: location sharing is off (Nearby)."
 	lines[#lines + 1] = "Never: your Watch list, or the notes you write about members."

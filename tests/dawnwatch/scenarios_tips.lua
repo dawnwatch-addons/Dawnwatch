@@ -49,7 +49,7 @@ scenario("tips: the sidebar and the tabs say what each section and page holds", 
 	-- a page : what it holds, and its word
 	A:slash("/dw speedruns")
 	lines = A:hover("Achievements")
-	check(lines and lines[1] == "Achievements" and Has(lines, "Masters of each profession") and Has(lines, "/dw achievements"), "the Achievements tab says what it holds, and its word")
+	check(lines and lines[1] == "Achievements" and Has(lines, "masters of each profession") and Has(lines, "/dw achievements"), "the Achievements tab says what it holds, and its word")
 	A:slash("/dw watch")
 	lines = A:hover("Calls")
 	check(lines and Has(lines, "Every open call for backup") and Has(lines, "Called Muster before Dawnwatch 0.28.0.") and Has(lines, "/dw muster"), "a renamed tab says its old name too")

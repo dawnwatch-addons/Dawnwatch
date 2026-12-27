@@ -504,7 +504,7 @@ scenario("field paths: guild review and shared points", function(sim, check)
 	sim.advance(65)
 	local winner = C.ns.Patrols.Leaderboard()[1]
 	check(winner and winner.name == B.ns.Me() and winner.points == 5 and winner.crimson == 5 and winner.dawn == 0 and winner.rank == 1, "a low-level gold assignment awards five points even if an override was supplied")
-	for _, tab in ipairs({ "patrols", "leaderboard", "fieldreviews" }) do
+	for _, tab in ipairs({ "patrols", "patrolpoints", "fieldreviews" }) do
 		check(A.ns.Hub.Open(tab) ~= false, "opens " .. tab)
 	end
 
@@ -615,8 +615,8 @@ scenario("patrol presets: independent PvE routes and Overlord reports", function
 	local incomplete = C.ns.Util.Copy(saved)
 	incomplete.crimson, incomplete.dawn = nil, nil
 	check(not standings.decisions.def.decode(standings.decisions.def.encode(incomplete)), "an approval without both point balances is rejected")
-	B:slash("/dw leaderboard")
-	B:click("Kill on sight  v")
+	B:slash("/dw points")
+	B:click("Total points  v")
 	B:click("Dawn Points")
 	check(B:button("Dawn Points  v") ~= nil, "members can switch the leaderboard to Dawn Points")
 	B:slash("/dw overlordreport")

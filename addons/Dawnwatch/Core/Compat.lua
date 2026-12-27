@@ -219,6 +219,9 @@ function Compat.HostilePlayer(unit)
 	if type(level) == "number" and not IsSecret(level) and level > 0 and level < 100 then found.level = level end
 	local race = Try(UnitRace, unit)
 	if type(race) == "string" and not IsSecret(race) then found.race = race end
+	-- (0.48.0) their guild : the client knows it only of those in sight, and may say it a moment after the name
+	local guild = Compat.Plain((Try(GetGuildInfo, unit)))
+	if type(guild) == "string" and guild ~= "" then found.guild = guild end
 	return found
 end
 
@@ -1290,7 +1293,7 @@ end
 -- Lines of Dawnwatch's own in the right-click menus of other players : fill(root, context) each time one opens. Not
 -- while the game is played with a controller : its menu code walks the entries itself, and an addon's among them
 -- taints it. Returns whether the client has such menus.
-local UNIT_MENUS = { "PLAYER", "PARTY", "RAID_PLAYER", "RAID", "FRIEND", "CHAT_ROSTER", "COMMUNITIES_WOW_MEMBER" }
+local UNIT_MENUS = { "PLAYER", "ENEMY_PLAYER", "PARTY", "RAID_PLAYER", "RAID", "FRIEND", "CHAT_ROSTER", "COMMUNITIES_WOW_MEMBER" }
 function Compat.OnUnitMenu(fill)
 	if type(Menu) ~= "table" or type(Menu.ModifyMenu) ~= "function" then return false end
 	local ready = false      -- the game may run the function at once, for a menu opened before

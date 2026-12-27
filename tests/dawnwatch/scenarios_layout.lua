@@ -7,13 +7,13 @@ local PLACES = {
 	{ "home", "home" },
 	{ "character", "mygear", "guide", "consumables", "wishlist", "myloot", "attunements", "profile", "uniforms" },
 	{ "guild", "roster", "chat", "board", "polls", "news", "gear", "activity", "makeup", "nearby", "paths" },
-	{ "hiscores", "leaderboard", "speedruns", "achievements" },
+	{ "hiscores", "kosboard", "patrolpoints", "speedruns", "achievements" },
 	{ "raids", "events", "forming", "needs", "loothistory" },
 	{ "crafting", "artisans", "plan", "requests", "coverage", "bank", "bankstock", "bankrequests", "bankledger" },
 	{ "rally", "muster", "watch", "koslist", "avoid", "camps", "patrols", "overlordreport" },
 	{ "officers", "officers", "promotions", "fieldreviews", "pathrules", "guildhistory", "guildinfo", "raidplanner", "versions" },
 	{ "recruiting", "posting", "prospects", "recruits", "interview", "invites" },
-	{ "settings", "settings", "look", "chatbox", "notices", "automatic", "sounds", "enemies", "watchwindow", "places" },
+	{ "settings", "settings", "sharing", "look", "chatbox", "notices", "automatic", "sounds", "enemies", "watchwindow", "places" },
 }
 
 -- The sidebar as it reads from the top : the sections, and the open one's pages.
@@ -52,18 +52,18 @@ scenario("layout: every page in its place, one section open at a time, Officers 
 		for index = 2, #place do want[#want + 1] = place[1] .. ":" .. place[index] end
 	end
 	check(table.concat(keys, " ") == table.concat(want, " "), "every page in its section, in order", table.concat(keys, " "))
-	check(#keys == 63, "63 pages including the dev features and three test tabs (0.41.0: My Gear, 0.43.0: Speedruns, 0.45.0: Consumables, 0.46.0: KOS List, Avoid List)", #keys)
+	check(#keys == 65, "65 pages including the dev features and three test tabs (0.41.0: My Gear, 0.43.0: Speedruns, 0.45.0: Consumables, 0.46.0: KOS List, Avoid List, 0.48.0: Kill on Sight, Sharing)", #keys)
 
 	-- an officer : every section, closed but for the one on screen
 	A:slash("/dw home")
 	check(Sidebar(sim, A) == "Home, Me, Guild, Hiscores, Events & Groups, Crafting & Bank, War, Officers, Recruiting, Settings",
 		"an officer's sidebar, with Settings at the foot", Sidebar(sim, A))
 	A:click("Hiscores")
-	check(A.ns.Hub.Current() == "leaderboard" and Sidebar(sim, A) == "Home, Me, Guild, Hiscores, KOS & Points, Speedruns, Achievements, Events & Groups, Crafting & Bank, War, Officers, Recruiting, Settings",
+	check(A.ns.Hub.Current() == "kosboard" and Sidebar(sim, A) == "Home, Me, Guild, Hiscores, Kill on Sight, Patrol Points, Speedruns, Achievements, Events & Groups, Crafting & Bank, War, Officers, Recruiting, Settings",
 		"a click opens Hiscores: the boards stand under it", Sidebar(sim, A))
-	check(A:button("KOS & Points").dwStyle == "crimson" and A:button("Hiscores").dwStyle == "plain", "the page on screen is the one marked")
+	check(A:button("Kill on Sight").dwStyle == "crimson" and A:button("Hiscores").dwStyle == "plain", "the page on screen is the one marked")
 	A:click("Achievements")
-	check(A.ns.Hub.Current() == "achievements" and A:button("Achievements").dwStyle == "crimson" and A:button("KOS & Points").dwStyle == "plain", "a click on a page opens it")
+	check(A.ns.Hub.Current() == "achievements" and A:button("Achievements").dwStyle == "crimson" and A:button("Kill on Sight").dwStyle == "plain", "a click on a page opens it")
 	A:click("War")
 	check(A.ns.Hub.Current() == "muster" and A:button("Speedruns") == nil and A:button("KOS List") ~= nil and A:button("Avoid List") ~= nil,
 		"another section opens, and the first one closes")
@@ -107,7 +107,7 @@ scenario("layout: every page in its place, one section open at a time, Officers 
 
 	-- the old words still lead somewhere
 	for word, page in pairs({ insights = "activity", events = "events", camps = "camps", loot = "loothistory", gargul = "loothistory", muster = "muster", calls = "muster",
-		enemies = "enemies", makeup = "makeup", needs = "needs", history = "loothistory", gear = "gear", guide = "guide", settings = "settings" }) do
+		leaderboard = "kosboard", points = "patrolpoints", standing = "patrolpoints", sharing = "sharing", enemies = "enemies", makeup = "makeup", needs = "needs", history = "loothistory", gear = "gear", guide = "guide", settings = "settings" }) do
 		A:slash("/dw " .. word)
 		check(A.ns.Hub.Current() == page, "/dw " .. word .. " opens " .. page, A.ns.Hub.Current())
 	end
@@ -128,7 +128,7 @@ scenario("layout: Find a page by its name, its old name or what it holds ; Go To
 		return hits[1] and hits[1].key or nil, hits
 	end
 	check(First(A, "gear") == "gear" and First(A, "gear guide") == "guide", "a page's name: gear (Guild Gear's old one), gear guide")
-	check(First(A, "guild leaderboard") == "leaderboard" and First(A, "kos") ~= nil and First(A, "avoid") == "avoid", "the leaderboard by its old name, the avoid list")
+	check(First(A, "guild leaderboard") == "patrolpoints" and First(A, "sharing") == "sharing" and First(A, "kos") ~= nil and First(A, "avoid") == "avoid", "the leaderboard by its old name, the avoid list")
 	check(First(A, "notices") == "notices", "a name typed whole comes before a longer one that begins with it: Notices, then Notices & Profile", First(A, "notices"))
 	check(First(A, "enchant") == "gear", "what a page holds: enchant finds Gear", First(A, "enchant"))
 	check(First(A, "muster") == "muster" and First(A, "loot history") == "loothistory" and First(A, "makeup") == "makeup", "a page's old name: muster, loot history, makeup")
@@ -182,4 +182,29 @@ scenario("layout: Find a page by its name, its old name or what it holds ; Go To
 	B:click("Go To")
 	check(B:button("menu: Officers") == nil and B:button("menu: Recruiting") ~= nil, "a member's menu has no Officers")
 	check(#A.errors + #B.errors == 0, "none of it raised an error", A.errors[1] or B.errors[1])
+end)
+
+scenario("layout: Sharing has every switch for what goes to the guild, and they are the pages' own", function(sim, check)
+	local A = Guild(sim, 1)
+	A:slash("/dw sharing")
+	check(A.ns.Hub.Current() == "sharing" and (A:sees("Shared until you switch it off") or A:sees("SHARED UNTIL YOU SWITCH IT OFF")), "/dw sharing opens the page")
+	for label, key in pairs({ ["My recipes and professions"] = "shareRecipes", ["My gear"] = "shareGear", ["My attunements"] = "shareAttune", ["My rare finds"] = "shareLoot",
+		["Auction prices"] = "sharePrices", ["My kill-on-sight marks"] = "kosShare", ["Enemies I see"] = "spyTell",
+		["My levelling times"] = "sharePlayed", ["My profile"] = "shareProfile", ["My location"] = "shareLocation" }) do
+		local before = A.ns.Store.Setting(key) and true or false
+		A:click(label)
+		check((A.ns.Store.Setting(key) and true or false) == not before, label .. " switches " .. key)
+		A:click(label)
+		check((A.ns.Store.Setting(key) and true or false) == before, label .. " switches it back")
+	end
+	-- a share setting with no switch here would be one nobody finds
+	for key, value in pairs(A.ns.DefaultSettings) do
+		if type(value) == "boolean" and key:find("^share") then check(({ shareRecipes = 1, shareGear = 1, shareAttune = 1, shareLoot = 1, sharePrices = 1, sharePlayed = 1, shareProfile = 1, shareLocation = 1 })[key] ~= nil, key .. " is on the Sharing page") end
+	end
+	A:click("My levelling times")
+	A:slash("/dw speedruns")
+	check(A.ns.Store.Setting("sharePlayed") == true, "ticked on Sharing, it is on for Speedruns")
+	A:slash("/dw settings")
+	check(not A:sees("My gear"), "General has none of them any more")
+	check(#A.errors == 0, "none of it raised an error", A.errors[1])
 end)

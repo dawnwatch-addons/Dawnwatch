@@ -124,7 +124,7 @@ local function Build(frame)
 	Kit.Stretch(list, frame, 0, 76, 0, 0)
 end
 
-ns.Hub.AddTab({ key = "speedruns", title = "Speedruns", section = "hiscores", order = 2, build = Build, refresh = function() if page then Draw() end end,
+ns.Hub.AddTab({ key = "speedruns", title = "Speedruns", section = "hiscores", order = 3, build = Build, refresh = function() if page then Draw() end end,
 	about = "The guild's levelling times by time played: fastest to 60 and to each ten levels, who is levelling now, by class and season." })
 
 ns.Listen("PLAYED_CHANGED", function() ns.Hub.Refresh("speedruns") end)

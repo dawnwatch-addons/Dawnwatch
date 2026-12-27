@@ -13,7 +13,7 @@
 --     kept on this character only (Store.CharPart("loot")), uncommon and better, at most Drops.MINE_MOST, a year.
 --   * the guild's : the rare and better items guildmates got there, how (Need 97, Greed, looted, from the loot master),
 --     where and from which boss. Each member's Dawnwatch sends their own ; a guildmate's who has no Dawnwatch is sent
---     by one who saw it, after a short random wait, whoever is first. Settings, Automatic : "Share my finds" off sends
+--     by one who saw it, after a short random wait, whoever is first. Settings, Sharing : "My rare finds" off sends
 --     nothing. Sheets (Features\Sheets.lua) as LootLog's, kind GD : one an hour of the realm's clock, "D2026121320",
 --     then "D2026121320b" when one is full ; anyone in the guild may add to one, they merge ; ninety days kept.
 --   * Gargul's awards (Features\LootLog.lua) are shown with them on the Guild Loot page ; an item found and awarded
@@ -803,7 +803,7 @@ function Drops.Describe()
 	for _, draft in pairs(Drafts()) do waiting = waiting + #(draft.finds or {}) end
 	return string.format("%d loot lines heard, %d read in a dungeon or raid, %d rolls, %d ended, %d from the game's loot history, %d bosses; "
 		.. "%d of mine kept; %d guild finds in %d sheets, %d waiting to be sent%s%s", heard.lines, heard.read, heard.rolls, heard.ended, heard.history,
-		heard.bosses, #Mine(), #Drops.List(), #book:List(), waiting, Store.Setting("shareLoot") and "" or "; sharing switched off (Settings)",
+		heard.bosses, #Mine(), #Drops.List(), #book:List(), waiting, Store.Setting("shareLoot") and "" or "; sharing switched off (Settings, Sharing)",
 		Drops.waits and (", " .. Drops.waits .. " waited on for a guildmate without Dawnwatch") or "")
 end
 
