@@ -3,7 +3,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "0.48.0"
+ns.VERSION = "0.48.1"
 -- 0.40.1 : false in the workspace. tools\dawnwatch_package.py --release (the release workflow) writes true into the
 -- zip that goes to GitHub and CurseForge, so a copy from there can tell guildmates so (Features\Versions.lua).
 ns.RELEASED = false
@@ -357,7 +357,8 @@ ns.DefaultSettings = {
 	campRangeGate = true,         -- show camps only within CAMP_RANGE_YARDS (needs the world conversion)
 	minimapButton = true,         -- the button on the minimap's rim
 	christmas = "snow",           -- the Christmas look round the hub, 1 December to 6 January (UI\Christmas.lua) : snow (falling
-	                              -- snow and Santa's sleigh), flakes (snow only), sleigh (sleigh only), still (neither) or off
+	                              -- snow and Santa's sleigh), flakes (snow only), sleigh (sleigh only), still (neither) or off ;
+	                              -- from 27 December the New Year look, its confetti and fireworks by the same choice
 	heraldry = true,              -- Crimson Hall: top-wrapped ribbons and shared page trim
 	look = "stone",               -- the windows, made of the game's own frames and buttons : stone (Dark stone, the pages
 	                              -- on the game's dark stone) or game (Parchment, the pages on its parchment). The plain

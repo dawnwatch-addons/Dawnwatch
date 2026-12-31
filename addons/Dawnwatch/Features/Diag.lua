@@ -48,7 +48,7 @@ function Diag.Lines()
 	Add("Windows", (ns.Kit.built and ("the game's own parts" .. ground) or "none built yet this session")
 		.. (#refused > 0 and ("; this client refused: " .. table.concat(refused, ", ")) or ""))
 	Add("Band", ns.Hub.BannerState())
-	if ns.Christmas then Add("Christmas look", ns.Christmas.Describe()) end
+	if ns.Christmas then Add(ns.Christmas.Title(), ns.Christmas.Describe()) end
 	Add("Chat lines", ns.Chatbox.Describe())
 	Add("Notices", ns.Notices.Describe())
 	if ns.Guide then Add("Guide", ns.Guide.Describe()) end
@@ -132,6 +132,7 @@ function Diag.Lines()
 	if ns.Keys then Add("Keys", ns.Keys.Describe()) end
 	Add("Loot history", ns.LootLog and ns.LootLog.Describe() or "NOT LOADED: the game must be restarted after the update")
 	Add("Loot and rolls", ns.Drops and ns.Drops.Describe() or "NOT LOADED: the game must be restarted after the update")
+	Add("Loot traded", ns.Trades and ns.Trades.Describe() or "NOT LOADED: the game must be restarted after the update")
 	local read = ns.Bank.lastRead
 	Add("Guild bank", string.format("functions %s; %s", YesNo(Has("GetGuildBankItemLink") and Has("QueryGuildBankTab") and Has("GetNumGuildBankTabs")),
 		read and (read.problem and ("nothing read: " .. read.problem) or (read.tabs .. " tabs read at the last visit, " .. read.changed .. " changed"))

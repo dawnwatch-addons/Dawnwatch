@@ -405,6 +405,14 @@ function Methods:SetModelByCreatureDisplayID(display, custom)
 	self._display, self._loaded = display, there and not self._client.slowModels
 	return there
 end
+-- A model by its file's number (the New Year fireworks) : there, slow or missing as a display is (client.models[file]).
+function Methods:SetModelByFileID(file, mips)
+	Need(IsNumber(file) and file > 0 and file % 1 == 0, "SetModelByFileID: a file number expected")
+	Need(mips == nil or rawtype(mips) == "boolean", "SetModelByFileID: useMips is true or false")
+	local there = (self._client.models or {})[file] ~= false
+	self._file, self._loaded = file, there and not self._client.slowModels
+	return there
+end
 function Methods:IsLoaded() return self._loaded == true end
 function Methods:SetPosition(x, y, z)
 	Need(IsNumber(x) and IsNumber(y) and IsNumber(z), "SetPosition: three numbers expected")
@@ -437,7 +445,8 @@ function sim.loadModels(client)
 	client.slowModels = nil
 	for _, widget in ipairs(client.widgets) do
 		for _, actor in ipairs(rawget(widget, "_actors") or {}) do
-			if actor._display and (client.models or {})[actor._display] ~= false then actor._loaded = true end
+			local model = actor._display or actor._file
+			if model and (client.models or {})[model] ~= false then actor._loaded = true end
 		end
 	end
 end

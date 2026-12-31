@@ -99,7 +99,7 @@ local ABOUT = {
 	interview = "The guild's interview questions, ready to whisper.",
 	settings = "Calls, the map, other addons, the self-check.",
 	sharing = "What guildmates see of you: recipes, gear, attunements, loot, levelling times, profile, location, each with a switch.",
-	look = "The window: zoom, text size, the picture across the top, names, style, and the Christmas look.",
+	look = "The window: zoom, text size, the picture across the top, names, style, and the Christmas and New Year looks.",
 	chatbox = "What Dawnwatch tells you in chat, by kind: each kind in a chat tab of your choice, or nowhere.",
 	notices = "Calls kept quiet while you are busy (dungeons, battlegrounds, the auction house...), the bell by the minimap, reminders of requests in a capital.",
 	automatic = "What Dawnwatch does without being asked, each with a switch.",
@@ -895,7 +895,7 @@ local function Build()
 	if type(UISpecialFrames) == "table" then table.insert(UISpecialFrames, WINDOW) end -- Escape closes it
 	Layout()
 	Place()
-	-- in December, the Christmas look (UI\Christmas.lua) : hooked last, after the window's own scripts are set
+	-- in December, the Christmas look, then the New Year's (UI\Christmas.lua) : hooked last, after the window's own scripts are set
 	if ns.Christmas then ns.Christmas.Attach(window) end
 end
 

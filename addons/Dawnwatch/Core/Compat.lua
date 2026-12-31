@@ -1172,6 +1172,21 @@ function Compat.UnitInSight(name)
 	return unit
 end
 
+-- The trade window, only read : who it is with (the game's unit "NPC" while it is open), and the links of what lies in it,
+-- the player's six slots and the other's (the seventh is the one that is not traded).
+function Compat.TradePartner()
+	return Compat.FullName("NPC")
+end
+
+function Compat.TradeLinks()
+	local gave, got = {}, {}
+	for slot = 1, 6 do
+		gave[#gave + 1] = Compat.Plain(Try(GetTradePlayerItemLink, slot))
+		got[#got + 1] = Compat.Plain(Try(GetTradeTargetItemLink, slot))
+	end
+	return gave, got
+end
+
 ------------------------------------------------------------------------------------------------------------
 -- WoW Forever's native Group Finder. Only read what Blizzard's browse panel
 -- has already received. Never initiate a search, listing, invitation or application.

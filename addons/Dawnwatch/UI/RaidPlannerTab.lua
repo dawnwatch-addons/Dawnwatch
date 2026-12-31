@@ -503,7 +503,6 @@ local function BuildWindow()
 	end
 	ns.Listen("ROSTER_CHANGED",function()
 		if not f:IsShown() then return end
-		if not P.CanOpen() then f:Hide(); return end
 		guild=roster(); renderRoster()
 	end)
 end
@@ -523,7 +522,13 @@ end
 function P.Close()
 	if window and window:IsShown() then window:Hide() end
 end
-for _,signal in ipairs({"GUILD_CHANGED","OFFICERS_CHANGED"}) do ns.Listen(signal,P.Close) end
+ns.Listen("GUILD_CHANGED",P.Close)
+-- OFFICERS_CHANGED comes with every read of the roster (and opening the planner asks for one) : it closes only for someone
+-- the roster shows below the officers now. One not in it, or without a rank, is a roster still loading.
+ns.Listen("OFFICERS_CHANGED",function()
+	local rank=ns.Officers.RankOf(ns.Me() or "")
+	if rank and rank<99 and not ns.Officers.Am() then P.Close() end
+end)
 ns.OnEvent("PLAYER_REGEN_DISABLED",P.Close)
 
 local function BuildTab(page)

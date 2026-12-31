@@ -6,6 +6,11 @@
 -- 10 to 30 seconds (UI\Sleigh.lua). Settings, Look: snow and sleigh (as installed), snow only, sleigh only, neither,
 -- or off ; /dw christmas. It is on this screen only : nothing of it is sent.
 --
+-- From 27 December the same pieces are dressed for the New Year (the user, 2026-12-30: "lets transition everyones
+-- clients from a christmas theme, to a new years theme, via the world of warcraft fireworks and whatnot"): gold
+-- tinsel, hanging stars, a party hat, a crate of rockets, confetti for the snow, and the game's own fireworks for
+-- the sleigh (UI\Fireworks.lua). Both looks share one setting, so whoever left Christmas out gets no New Year either.
+--
 -- The art is Dawnwatch's own, drawn by tools\dawnwatch_christmas.py in the window's units ; KinFolk's look was the
 -- idea, none of its code or art is here. Everything moves by the game's own animations (an animation group per
 -- flake and per light), so no Dawnwatch code runs each frame: a flake runs a few lines when it starts to fall
@@ -16,7 +21,10 @@ local U, Store, Compat, Kit = ns.Util, ns.Store, ns.Compat, ns.Kit
 
 local Christmas = ns.Part("Christmas")
 
-local MEDIA = Kit.MEDIA .. "xmas_"
+local MEDIA, NEWYEAR = Kit.MEDIA .. "xmas_", Kit.MEDIA .. "newyear_"
+-- The pieces with a New Year picture (tools\dawnwatch_newyear.py), drawn to the same size and lines ; the bow, the
+-- bulbs and their glow serve both.
+local REDRESSED = { swag = true, side = true, baubles = true, holly = true, hat = true, gifts = true, flake = true, star = true }
 
 -- The garland across the top hangs in swags of about this width (an odd number of them, so that the middle one
 -- dips under the title), each drawn this high from this far above the window's top edge. Its line, as drawn :
@@ -41,6 +49,9 @@ local HAT_WIDTH, HAT_HEIGHT, HAT_X, HAT_Y = 74, 56, -13, 29
 -- flashes (safe for players who must avoid flashing light).
 local BULB_SPACING = 42
 local BULB_COLOURS = { { 1, 0.3, 0.26 }, { 1, 0.8, 0.32 }, { 0.42, 0.95, 0.5 }, { 0.42, 0.68, 1 }, { 1, 0.92, 0.74 } }
+-- The New Year's : the bulbs in gold, warm white and crimson, the confetti in gold, crimson, silver and blue.
+local NEWYEAR_BULBS = { { 1, 0.78, 0.3 }, { 1, 0.94, 0.78 }, { 1, 0.36, 0.3 } }
+local CONFETTI = { { 1, 0.8, 0.34 }, { 0.92, 0.24, 0.26 }, { 0.92, 0.94, 1 }, { 1, 0.9, 0.62 }, { 0.42, 0.62, 1 } }
 local BAUBLES = 4          -- crimson, gold, silver, sapphire, side by side in xmas_baubles
 local FAIRY_LIGHTS = 5     -- small lights along each side strand
 
@@ -50,8 +61,9 @@ local FLAKES = { top = 80, bottom = 56, left = 34, right = 34 }
 local BAND = 40
 local FALL_SLOW, FALL_FAST = 16, 28
 
--- The season, on this computer's calendar: 1 December to 6 January.
+-- The season, on this computer's calendar: 1 December to 6 January ; the New Year's look from 27 December.
 local LAST_JANUARY_DAY = 6
+local NEWYEAR_DAY = 27
 
 local window             -- the hub (Christmas.Attach)
 local deco, snow         -- the frame of the garland and all on it ; the frame of the falling snow
@@ -59,8 +71,10 @@ local swags, bows, hung, bulbs = {}, {}, {}, {}   -- the top garland's pieces, l
 local lights = {}        -- every light that pulses : { glow, bulb, groups = { ... } }
 local flakes = {}
 local laidWidth
+local dressed = {}       -- every texture with a picture for each look : { texture, name }
+local worn               -- the look they wear now
 
-Christmas.trying = false -- /dw christmas now : shown out of season, for this session only
+Christmas.trying = false -- /dw christmas now, /dw newyear now : that look ("christmas", "newyear"), for this session only
 
 local function Random(low, high)
 	return ns.Random(low, high)
@@ -76,7 +90,15 @@ function Christmas.InSeason()
 	return today.month == 12 or (today.month == 1 and (tonumber(today.day) or 99) <= LAST_JANUARY_DAY)
 end
 
--- What moves, for each choice : falling snow, the sleigh. "snow" is everything (as installed ; it meant snow alone
+-- Which look it is today : "christmas" or "newyear".
+function Christmas.Theme()
+	if Christmas.trying then return Christmas.trying end
+	local today = Compat.DateParts()
+	if today and Christmas.InSeason() and (today.month == 1 or (tonumber(today.day) or 0) >= NEWYEAR_DAY) then return "newyear" end
+	return "christmas"
+end
+
+-- What moves, for each choice : falling snow, the sleigh ; at New Year, the confetti and the fireworks. "snow" is everything (as installed ; it meant snow alone
 -- in 0.21.0, so a player who kept it gets the sleigh too), "still" nothing (as in 0.21.0, where it was "no falling
 -- snow"). Anything else saved reads as snow.
 local MOVES = { snow = { true, true }, flakes = { true, false }, sleigh = { false, true }, still = { false, false } }
@@ -110,9 +132,15 @@ end
 ------------------------------------------------------------------------------------------------------------
 -- Pieces
 
-local function Tex(parent, file, layer, sub)
+-- `always` : the Christmas picture in both looks.
+local function Tex(parent, file, layer, sub, always)
 	local texture = parent:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0)
-	texture:SetTexture(MEDIA .. file)
+	if REDRESSED[file] and not always then
+		dressed[#dressed + 1] = { texture, file }
+		texture:SetTexture((worn == "newyear" and NEWYEAR or MEDIA) .. file)
+	else
+		texture:SetTexture(MEDIA .. file)
+	end
 	return texture
 end
 
@@ -129,6 +157,11 @@ local function Pulse(texture, low, high, seconds)
 	return group
 end
 
+local function Tint(light, colour)
+	light.glow:SetVertexColor(colour[1], colour[2], colour[3], 1)
+	light.bulb:SetVertexColor(colour[1], colour[2], colour[3], 1)
+end
+
 -- A light : its glow (added, so it brightens what is under it) and, for a bulb, the bulb, pulsing together.
 local function Light(size, colour, withBulb)
 	local light = { groups = {} }
@@ -142,14 +175,19 @@ local function Light(size, colour, withBulb)
 		light.bulb:SetSize(7, 12)
 		light.groups[2] = Pulse(light.bulb, 0.7, 1, seconds)
 	else
-		light.bulb = Tex(deco, "flake", "ARTWORK", 3)
+		light.bulb = Tex(deco, "flake", "ARTWORK", 3, true)
 		light.bulb:SetSize(3, 3)
 		light.groups[2] = Pulse(light.bulb, 0.6, 1, seconds)
 	end
-	light.glow:SetVertexColor(colour[1], colour[2], colour[3], 1)
-	light.bulb:SetVertexColor(colour[1], colour[2], colour[3], 1)
+	Tint(light, colour)
 	lights[#lights + 1] = light
 	return light
+end
+
+-- The colour of the garland's bulb of this number, in the look worn now.
+local function BulbColour(index)
+	local colours = worn == "newyear" and NEWYEAR_BULBS or BULB_COLOURS
+	return colours[(index - 1) % #colours + 1]
 end
 
 -- Sets one light pulsing, at a moment of its own so that no two pulse together.
@@ -259,7 +297,7 @@ local function Lay()
 		if index <= wanted then
 			local new = not light
 			if new then
-				light = Light(22, BULB_COLOURS[(index - 1) % #BULB_COLOURS + 1], true)
+				light = Light(22, BulbColour(index), true)
 				bulbs[index] = light
 			end
 			local swag, step = math.floor((index - 1) / perSwag), (index - 1) % perSwag
@@ -374,16 +412,22 @@ local function Fall(flake)
 	flake.hide:SetStartDelay(math.max(0, seconds / 2 - 0.7))
 end
 
+-- Snow is white ; confetti has its colours. (The alpha is set again after the colour, which carries one of its own.)
+local function Colour(flake, index)
+	local colour = worn == "newyear" and CONFETTI[(index - 1) % #CONFETTI + 1] or { 1, 1, 1 }
+	flake.texture:SetVertexColor(colour[1], colour[2], colour[3], 1)
+	flake.texture:SetAlpha(flake.alpha)
+end
+
 local function Flake(side)
 	local star = math.random() < 0.15
 	local texture = Tex(snow, star and "star" or "flake", "ARTWORK", 0)
 	local size = star and Random(7, 11) or Random(3, 6)
 	texture:SetSize(size, size)
 	local alpha = Random(0.6, 1)
-	texture:SetAlpha(alpha)
 	local group = texture:CreateAnimationGroup()
 	group:SetLooping("REPEAT")
-	local flake = { side = side, texture = texture, group = group }
+	local flake = { side = side, texture = texture, group = group, alpha = alpha }
 	flake.first = group:CreateAnimation("Translation")
 	flake.first:SetOrder(1)
 	flake.second = group:CreateAnimation("Translation")
@@ -401,6 +445,7 @@ local function Flake(side)
 	group:SetScript("OnLoop", function() Fall(flake) end)
 	Fall(flake)
 	flakes[#flakes + 1] = flake
+	Colour(flake, #flakes)
 end
 
 local function PlaySnow(on)
@@ -459,10 +504,20 @@ local function Build()
 	end
 end
 
+-- Puts today's look on every piece already made.
+local function Wear(theme)
+	if worn == theme then return end
+	worn = theme
+	for _, piece in ipairs(dressed) do piece[1]:SetTexture((theme == "newyear" and NEWYEAR or MEDIA) .. piece[2]) end
+	for index, light in ipairs(bulbs) do Tint(light, BulbColour(index)) end
+	for index, flake in ipairs(flakes) do Colour(flake, index) end
+end
+
 -- Shows or hides it all as the season and the player's choice say, and sets it moving while the window is open.
 function Christmas.Refresh()
 	if not window then return end
-	local on = Christmas.On()
+	local on, theme = Christmas.On(), Christmas.Theme()
+	if on then Wear(theme) end
 	if on and not deco then Build() end
 	if not deco then return end
 	local sleighLevel = Levels()
@@ -472,13 +527,16 @@ function Christmas.Refresh()
 	local open = window:IsShown()
 	PlaySnow(open and Christmas.Snowing())
 	PlayLights(open and on)
-	if ns.Sleigh then ns.Sleigh.Set(window, open and Christmas.Flying(), sleighLevel) end
+	local flying = open and Christmas.Flying()
+	if ns.Sleigh then ns.Sleigh.Set(window, flying and theme == "christmas", sleighLevel) end
+	if ns.Fireworks then ns.Fireworks.Set(window, flying and theme == "newyear") end
 end
 
 local function Stop()
 	PlaySnow(false)
 	PlayLights(false)
 	if ns.Sleigh then ns.Sleigh.Stop() end
+	if ns.Fireworks then ns.Fireworks.Stop() end
 end
 
 -- Called once, when the hub is made (UI\Hub.lua), after its own scripts are set.
@@ -506,8 +564,14 @@ function Christmas.Describe()
 	for _, light in ipairs(lights) do
 		if light.groups[1]:IsPlaying() then pulsing = pulsing + 1 end
 	end
-	text = text .. "; " .. falling .. " of " .. #flakes .. " flakes falling, " .. pulsing .. " lights glowing" .. ((window and window:IsShown()) and "" or " (the window is closed)")
-	if Christmas.Flying() and ns.Sleigh then text = text .. "; the sleigh: " .. ns.Sleigh.Describe() end
+	text = text .. "; " .. falling .. " of " .. #flakes .. (Christmas.Theme() == "newyear" and " pieces of confetti falling, " or " flakes falling, ") .. pulsing .. " lights glowing" .. ((window and window:IsShown()) and "" or " (the window is closed)")
+	if Christmas.Flying() then
+		if Christmas.Theme() == "newyear" then
+			if ns.Fireworks then text = text .. "; fireworks: " .. ns.Fireworks.Describe() end
+		elseif ns.Sleigh then
+			text = text .. "; the sleigh: " .. ns.Sleigh.Describe()
+		end
+	end
 	return text
 end
 
@@ -531,67 +595,107 @@ end
 ------------------------------------------------------------------------------------------------------------
 -- The switch
 
-local WORDS = { on = "snow", all = "snow", off = "off", still = "still", quiet = "still", nosnow = "sleigh", nosleigh = "flakes" }
+local WORDS = { on = "snow", all = "snow", off = "off", still = "still", quiet = "still", nosnow = "sleigh", nosleigh = "flakes",
+	noconfetti = "sleigh", nofireworks = "flakes" }
+local TITLES = { christmas = "Christmas look", newyear = "New Year look" }
+local IN_WORDS = {
+	christmas = { snow = "on, with falling snow and Santa's sleigh", flakes = "on, with falling snow, no sleigh",
+		sleigh = "on, with Santa's sleigh, no falling snow", still = "on, nothing falling or flying", off = "off" },
+	newyear = { snow = "on, with confetti and fireworks", flakes = "on, with confetti, no fireworks",
+		sleigh = "on, with fireworks, no confetti", still = "on, nothing falling or flying", off = "off" },
+}
+local ON_THE_LOOK_PAGE = {
+	christmas = { snow = "Snow and Santa's sleigh", flakes = "Falling snow only", sleigh = "Santa's sleigh only",
+		still = "Nothing falling or flying", off = "Off" },
+	newyear = { snow = "Confetti and fireworks", flakes = "Falling confetti only", sleigh = "Fireworks only",
+		still = "Nothing falling or flying", off = "Off" },
+}
+local TIPS = {
+	christmas = "From 1 to 26 December: a garland with lights and bows across the top of the window, a Santa hat on the crest, gifts at its corners, snow falling round it, and Santa's sleigh flying by every 10 to 30 seconds (the game's own reindeer and Great-father Winter). From 27 December to 6 January it becomes the New Year look, with fireworks. On your screen only. The other choices keep the garland and leave out the snow, the sleigh or both.  /dw christmas, /dw christmas fly",
+	newyear = "From 27 December to 6 January: gold tinsel with lights and stars across the top of the window, a party hat on the crest, a crate of rockets at its corners, confetti falling round it, and the game's own fireworks bursting behind it. On your screen only, without sound. The other choices keep the tinsel and leave out the confetti, the fireworks or both. The Christmas look, 1 to 26 December, follows the same choice.  /dw newyear, /dw newyear fire",
+}
 
 -- The choice in words : here, in chat and on the self-check.
-function Christmas.Words(chosen)
-	return ({ snow = "on, with falling snow and Santa's sleigh", flakes = "on, with falling snow, no sleigh",
-		sleigh = "on, with Santa's sleigh, no falling snow", still = "on, nothing falling or flying",
-		off = "off" })[chosen or Christmas.Chosen()]
+function Christmas.Words(chosen, theme)
+	return IN_WORDS[theme or Christmas.Theme()][chosen or Christmas.Chosen()]
 end
 
-local function Say()
+-- Today's look by its name ; and its choices and what it is, for the Look page.
+function Christmas.Title() return TITLES[Christmas.Theme()] end
+function Christmas.Options()
+	local options, words = {}, ON_THE_LOOK_PAGE[Christmas.Theme()]
+	for index, value in ipairs(Christmas.CHOICES) do options[index] = { value, words[value] } end
+	return options, TIPS[Christmas.Theme()]
+end
+
+-- When each shows, and how to see it at another time.
+local function When(theme)
+	if theme == "newyear" then return "from 27 December to 6 January; /dw newyear now shows it until you log out" end
+	return "from 1 December to 6 January, dressed for the New Year from the 27th; /dw christmas now shows it until you log out"
+end
+
+local function Say(theme)
 	local chosen = Christmas.Chosen()
-	local text = Christmas.Words(chosen)
-	if chosen ~= "off" and not Christmas.InSeason() then
-		text = text .. ". It shows from 1 December to 6 January; /dw christmas now shows it until you log out"
-	end
-	ns.Print("The Christmas look is " .. text .. ".")
+	local text = Christmas.Words(chosen, theme)
+	if chosen ~= "off" and not (Christmas.InSeason() and Christmas.Theme() == theme) then text = text .. ". It shows " .. When(theme) end
+	ns.Print("The " .. TITLES[theme] .. " is " .. text .. ".")
 end
 
-local function Command(rest)
+-- The sleigh across, or a volley of fireworks, now, to look at it.
+local function Fly(theme)
+	local was = Christmas.Chosen()
+	if was == "off" or not MOVES[was][2] then Store.Set("christmas", With(was ~= "off" and MOVES[was][1], true)) end
+	Christmas.Refresh()
+	if not (Christmas.On() and Christmas.Theme() == theme) then
+		return ns.Print("The " .. TITLES[theme] .. " shows " .. When(theme) .. ".")
+	end
+	if not (window and window:IsShown()) then ns.Hub.Open() end
+	if theme == "newyear" then
+		if ns.Fireworks.Fire() then return ns.Print("Happy New Year! Up they go.") end
+		return ns.Print("The fireworks wait until the window is open.")
+	end
+	local ok, why = ns.Sleigh.Fly()
+	if ok then return ns.Print("Here comes Santa's sleigh.") end
+	if why == "flying" then return ns.Print("Santa's sleigh is crossing now.") end
+	return ns.Print("Santa's sleigh is waiting for the game's reindeer and Great-father Winter; try again in a moment.")
+end
+
+local function Command(rest, theme)
 	local word = U.Fold(U.Trim(rest or ""))
 	if word == "now" then
-		Christmas.trying = true
+		Christmas.trying = theme
 		if Christmas.Chosen() == "off" then Store.Set("christmas", "snow") end
 		Christmas.Refresh()
-		return ns.Print("The Christmas look shows until you log out, whatever the date.")
+		return ns.Print("The " .. TITLES[theme] .. " shows until you log out, whatever the date.")
 	end
-	if word == "fly" then
-		-- Santa's sleigh across now, to look at it
-		local was = Christmas.Chosen()
-		if was == "off" or not MOVES[was][2] then Store.Set("christmas", With(was ~= "off" and MOVES[was][1], true)) end
-		Christmas.Refresh()
-		if not Christmas.On() then
-			return ns.Print("The Christmas look shows from 1 December to 6 January; /dw christmas now shows it until you log out.")
-		end
-		if not (window and window:IsShown()) then ns.Hub.Open() end
-		local ok, why = ns.Sleigh.Fly()
-		if ok then return ns.Print("Here comes Santa's sleigh.") end
-		if why == "flying" then return ns.Print("Santa's sleigh is crossing now.") end
-		return ns.Print("Santa's sleigh is waiting for the game's reindeer and Great-father Winter; try again in a moment.")
-	end
+	if word == "fly" or word == "fire" then return Fly(theme) end
 	local chosen = WORDS[word]
 	local now = Christmas.Chosen()
 	local moves = MOVES[now] or { true, true }
-	if word == "snow" then
+	if word == "snow" or word == "confetti" then
 		chosen = With(now == "off" or not moves[1], now == "off" or moves[2])
-	elseif word == "sleigh" then
+	elseif word == "sleigh" or word == "fireworks" then
 		chosen = With(now == "off" or moves[1], now == "off" or not moves[2])
 	elseif word == "" then
 		chosen = now == "off" and "snow" or "off"
 	end
 	if not chosen then
+		if theme == "newyear" then
+			return ns.Print("/dw newyear  on, off, confetti (on or off), fireworks (on or off), fire (some fireworks now), or now (shown whatever the date until you log out).")
+		end
 		return ns.Print("/dw christmas  on, off, snow (falling snow on or off), sleigh (Santa's sleigh on or off), fly (the sleigh across now), or now (shown out of season until you log out).")
 	end
 	Store.Set("christmas", chosen)
-	Say()
+	Say(theme)
 end
 
 function Christmas.Login()
 	ns.Listen("SETTING_CHANGED", function(key)
 		if key == "christmas" then Christmas.Refresh() end
 	end)
-	ns.Commands.Add("christmas", Command, "/dw christmas - the Christmas look round the window: on, off, snow (falling snow on or off), sleigh (Santa's sleigh on or off), fly")
-	ns.Commands.Add("xmas", Command)
+	local function ForChristmas(rest) return Command(rest, "christmas") end
+	ns.Commands.Add("christmas", ForChristmas, "/dw christmas - the Christmas look round the window: on, off, snow (falling snow on or off), sleigh (Santa's sleigh on or off), fly")
+	ns.Commands.Add("xmas", ForChristmas)
+	ns.Commands.Add("newyear", function(rest) return Command(rest, "newyear") end,
+		"/dw newyear - the New Year look round the window: on, off, confetti (on or off), fireworks (on or off), fire")
 end

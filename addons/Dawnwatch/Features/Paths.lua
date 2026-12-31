@@ -1096,7 +1096,8 @@ function Paths.PromoteMacro(name)
 end
 
 local function Settle()
-	if not promoting then return end
+	-- told once : the roster is read again and again after it (0.48.1)
+	if not promoting or promoting.state == "promoted" then return end
 	local member = ns.Roster.Get(promoting.who)
 	if not member then return end
 	local now = Paths.PositionOf(member.rank) or member.rankIndex

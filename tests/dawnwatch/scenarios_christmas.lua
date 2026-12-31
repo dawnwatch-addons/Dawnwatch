@@ -28,6 +28,17 @@ local function Drawn(client, sim)
 	return out, snowFrame
 end
 
+-- The New Year's pictures that show : { swag = 5, hat = 1, ... }.
+local function NewYear(client, sim)
+	local out = {}
+	for _, widget in ipairs(client.widgets) do
+		local file = rawget(widget, "_texture")
+		local name = type(file) == "string" and file:match("Media\\newyear_(%a+)$")
+		if name and sim.visible(widget) then out[name] = (out[name] or 0) + 1 end
+	end
+	return out
+end
+
 local function Open(client, sim, day)
 	client.today = day and { month = day[1], day = day[2] } or nil
 	client.ns.Christmas.Refresh()
@@ -124,9 +135,11 @@ scenario("christmas: from 1 December to 6 January only, and /dw christmas now sh
 	local X = A.ns.Christmas
 	check(not X.InSeason() and X.Counts() == 0 and next((Drawn(A, sim))) == nil, "on 15 January nothing of it is made")
 	check(X.Describe():find("waits for 1 December", 1, true) ~= nil, "it says when it comes")
-	for _, day in ipairs({ { 11, 30, false }, { 12, 1, true }, { 12, 25, true }, { 12, 31, true }, { 1, 1, true }, { 1, 6, true }, { 1, 7, false }, { 7, 14, false } }) do
+	for _, day in ipairs({ { 11, 30, false }, { 12, 1, true }, { 12, 25, true }, { 12, 26, true }, { 12, 27, true }, { 12, 31, true }, { 1, 1, true }, { 1, 6, true }, { 1, 7, false }, { 7, 14, false } }) do
 		Open(A, sim, day)
-		local shown = Drawn(A, sim).hat ~= nil
+		local newyear = day[1] == 1 or day[2] >= 27
+		local shown = Drawn(A, sim).hat ~= nil or NewYear(A, sim).hat ~= nil
+		check(not shown or (NewYear(A, sim).hat ~= nil) == newyear, day[1] .. "/" .. day[2] .. " wears the hat of its own look")
 		check(X.InSeason() == day[3] and shown == day[3], day[1] .. "/" .. day[2] .. (day[3] and " has it" or " has none of it"))
 	end
 	-- out of season, on asking
@@ -449,4 +462,163 @@ scenario("christmas: /dw christmas fly sends the sleigh across now", function(si
 	C:slash("/dw christmas fly")
 	sim.frames(8, 0.1)
 	check(C.ns.Sleigh.State().flown == 1 and #C.errors == 0, "a window of plain parts has its sleigh too", table.concat(C.errors, " | "))
+end)
+
+-- The New Year look (UI\Christmas.lua, UI\Fireworks.lua) ---------------------------------------------------------
+
+local SWAPPED = { "swag", "side", "baubles", "holly", "hat", "gifts", "flake", "star" }
+
+scenario("newyear: from 27 December the same window is dressed for the New Year, without a reload", function(sim, check)
+	local A = Guild(sim, 1)
+	Open(A, sim, { 12, 26 })
+	local X = A.ns.Christmas
+	check(X.Theme() == "christmas" and Drawn(A, sim).hat ~= nil and next(NewYear(A, sim)) == nil, "26 December is still Christmas")
+	local _, _, _, _, swags = X.Counts()
+	A.ns.Hub.Close()
+	A.today = { month = 12, day = 27 }
+	A:slash("/dw home")
+	sim.advance(3)
+	check(X.Theme() == "newyear", "opened on the 27th it is the New Year's")
+	local new, old = NewYear(A, sim), Drawn(A, sim)
+	for _, name in ipairs(SWAPPED) do check(new[name] ~= nil, "its " .. name .. " is the New Year's") end
+	check(old.hat == nil and old.gifts == nil and old.swag == nil and old.side == nil and old.star == nil, "nothing of Christmas is left on it")
+	check(new.swag == swags and new.hat == 1 and new.gifts == 2 and old.bow ~= nil and old.bulb ~= nil, "in the same places, with the same bows and lights")
+	local flakes, falling, lights, glowing = X.Counts()
+	check(flakes == 204 and falling == 204 and glowing == lights, "the confetti falls and the lights glow")
+	local tints = {}
+	for _, widget in ipairs(A.widgets) do
+		if rawget(widget, "_texture") and tostring(widget._texture):find("newyear_flake", 1, true) then
+			local c = widget._SetVertexColor
+			tints[c[1] .. "/" .. c[2] .. "/" .. c[3]] = true
+		end
+	end
+	local colours = 0
+	for _ in pairs(tints) do colours = colours + 1 end
+	check(colours == 5, "the confetti has five colours", colours)
+	sim.frames(35, 0.5)
+	check(A.ns.Sleigh.State().flown == 0 and not A.ns.Sleigh.State().pending, "Santa stays home")
+	-- a session that lasts into the next December
+	A.ns.Hub.Close()
+	A.today = { month = 12, day = 1 }
+	A:slash("/dw home")
+	check(Drawn(A, sim).hat ~= nil and next(NewYear(A, sim)) == nil and not A.ns.Fireworks.State().pending, "and back to Christmas on 1 December")
+	check(#A.errors == 0, "no error", table.concat(A.errors, " | "))
+end)
+
+scenario("newyear: the game's own fireworks go up behind the window, a few at a time", function(sim, check)
+	local A = Guild(sim, 1)
+	Open(A, sim, { 12, 31 })
+	local F, hub = A.ns.Fireworks, A.env.DawnwatchHub
+	local known = {}
+	for _, shell in ipairs(F.SHELLS) do known[shell[1]] = true end
+	for _, file in ipairs({ 166165, 166166, 166167, 166168, 166169, 166170 }) do check(known[file], "one of the game's own fireworks: " .. file) end
+	local width, height = hub:GetWidth(), hub:GetHeight()
+	local seen, starts, models, bad, most, bursts, long = {}, {}, {}, {}, 0, {}, 0
+	for _ = 1, 1200 do
+		sim.frames(0.1, 0.1)
+		local up = 0
+		for index, pad in ipairs(F.State().pads) do
+			if pad.up then
+				up = up + 1
+				if seen[index] ~= pad.age and (not seen[index] or pad.age < seen[index]) then
+					starts[#starts + 1] = sim.uptime
+					models[pad.actor._file] = true
+					local point = pad.frame._points.CENTER
+					local x, y = point[2], point[3] + 14
+					if x > 0 and x < width and y < 8 and y > -height then bad[#bad + 1] = x .. "," .. y end
+					if not known[pad.actor._file] then bad[#bad + 1] = "model " .. tostring(pad.actor._file) end
+					-- it starts short of the middle and goes forward to it (an actor facing +y goes right)
+					if math.abs(pad.actor._position[2] + 2.78 * (pad.actor._yaw > 0 and 1 or -1)) > 0.01 then bad[#bad + 1] = "start" end
+					if pad.scene:GetFrameLevel() >= hub:GetFrameLevel() or pad.frame:GetFrameLevel() >= pad.scene:GetFrameLevel() then bad[#bad + 1] = "level" end
+					if rawget(pad.scene, "_mouse") or rawget(pad.frame, "_mouse") then bad[#bad + 1] = "mouse" end
+				end
+				seen[index] = pad.age
+				long = math.max(long, pad.age)
+			else
+				if pad.frame:IsShown() or pad.frame._scripts.OnUpdate then bad[#bad + 1] = "left behind" end
+				seen[index] = nil
+			end
+		end
+		most = math.max(most, up)
+	end
+	check(#bad == 0, "each bursts outside the window, behind it, and takes no mouse", table.concat(bad, " | "))
+	check(#starts >= 15, "in two minutes many go up", #starts)
+	local close, rest = math.huge, 0
+	for index = 2, #starts do
+		close, rest = math.min(close, starts[index] - starts[index - 1]), math.max(rest, starts[index] - starts[index - 1])
+	end
+	check(close >= 1.45, "never two bursts together: at least a second and a half apart", close)
+	check(rest >= 9.8 and rest <= 25.3, "with a rest of 10 to 25 seconds between volleys", rest)
+	check(most >= 2 and most <= 4, "at most four in the air", most)
+	check(long < 4.5, "each is put away before its model bursts a second time", long)
+	local kinds = 0
+	for _ in pairs(models) do kinds = kinds + 1 end
+	check(kinds >= 4, "of many colours", kinds)
+
+	-- closed in the middle of it
+	A:slash("/dw newyear fire")
+	sim.frames(1, 0.1)
+	A.ns.Hub.Close()
+	local up, fired = 0, F.State().fired
+	for _, pad in ipairs(F.State().pads) do if pad.up or pad.frame:IsShown() then up = up + 1 end end
+	check(up == 0 and not F.State().pending, "closing the window puts them all away")
+	sim.frames(40, 0.5)
+	check(F.State().fired == fired, "and none goes up while it is closed")
+	check(#A.errors == 0, "no error", table.concat(A.errors, " | "))
+end)
+
+scenario("newyear: a client without the game's models sends up Dawnwatch's own bursts, and little room keeps them on the screen", function(sim, check)
+	local A = Guild(sim, 1)
+	A.models = {}
+	for _, shell in ipairs(A.ns.Fireworks.SHELLS) do A.models[shell[1]] = false end
+	A.screenTop = 760
+	Open(A, sim, { 1, 1 })
+	local F, hub = A.ns.Fireworks, A.env.DawnwatchHub
+	local drawn, highest = false, -math.huge
+	for _ = 1, 600 do
+		sim.frames(0.1, 0.1)
+		for _, pad in ipairs(F.State().pads) do
+			if pad.up and pad.burst:IsShown() and pad.burst:GetAlpha() > 0.9 then drawn = true end
+			if pad.up then highest = math.max(highest, pad.frame._points.CENTER[3] + 14) end
+		end
+	end
+	check(drawn and F.State().alone == F.State().fired and F.State().fired > 3, "each burst is Dawnwatch's own, in full", F.State().alone .. " of " .. F.State().fired)
+	check(highest <= 30.5, "with 60 units above the window none bursts off the screen", highest)
+	A:slash("/dw diag")
+	check(A:said("New Year look: on, with confetti and fireworks; 204 of 204 pieces of confetti falling") and A:said("without the game's own model"), "the self-check says so")
+	check(#A.errors == 0, "no error", table.concat(A.errors, " | "))
+end)
+
+scenario("newyear: it follows the choice made for Christmas, and has its own words", function(sim, check)
+	local A = Guild(sim, 1)
+	A.ns.Store.Set("christmas", "off")
+	Open(A, sim, { 12, 31 })
+	local X, F = A.ns.Christmas, A.ns.Fireworks
+	sim.frames(35, 0.5)
+	check(next(NewYear(A, sim)) == nil and F.State().fired == 0, "whoever turned Christmas off gets no New Year either")
+	A:slash("/dw newyear")
+	check(X.Chosen() == "snow" and A:said("The New Year look is on, with confetti and fireworks.") and NewYear(A, sim).hat == 1, "/dw newyear turns it on")
+	A:slash("/dw newyear confetti")
+	check(X.Chosen() == "sleigh" and NewYear(A, sim).flake == nil and F.State().pending, "fireworks without confetti")
+	A:slash("/dw newyear fireworks")
+	check(X.Chosen() == "still" and not F.State().pending, "neither")
+	A:slash("/dw newyear fire")
+	sim.advance(0.1)
+	check(X.Chosen() == "sleigh" and F.State().fired == 1 and A:said("Happy New Year!"), "/dw newyear fire puts them back and sends some up")
+	A:slash("/dw newyear sparkle")
+	check(A:said("/dw newyear  on, off, confetti") and X.Chosen() == "sleigh", "a word it does not know changes nothing")
+	A:slash("/dw look")
+	check(A:sees("New Year look") and A:button("Fireworks only  v") ~= nil, "the Look page names it and its choices")
+	A:click("Fireworks only  v")
+	A:click("Confetti and fireworks")
+	check(X.Chosen() == "snow", "and changes it")
+	A.today = { month = 7, day = 14 }
+	A:slash("/dw newyear fire")
+	check(A:said("The New Year look shows from 27 December to 6 January"), "in July it says when it shows")
+	A:slash("/dw newyear now")
+	sim.advance(1)
+	check(X.Theme() == "newyear" and NewYear(A, sim).hat == 1 and A:said("The New Year look shows until you log out"), "/dw newyear now shows it in July")
+	A:slash("/dw christmas now")
+	check(X.Theme() == "christmas" and Drawn(A, sim).hat ~= nil and NewYear(A, sim).hat == nil, "/dw christmas now the other")
+	check(#A.errors == 0, "no error", table.concat(A.errors, " | "))
 end)
