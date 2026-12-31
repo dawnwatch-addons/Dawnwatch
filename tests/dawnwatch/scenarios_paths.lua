@@ -221,6 +221,43 @@ scenario("paths: a step of two ranks is two clicks through the rank between; a s
 	check(#A.errors == 0, "no blocked action", table.concat(A.errors, " / "))
 end)
 
+scenario("paths: a promotion is told once, however often the roster is read after it; and the next step of the same member can be clicked", function(sim, check)
+	sim.rankNames = CRIMSON
+	local A, B = Guild(sim, 2)
+	Ranks(sim, { [A] = 0, [B] = 9 })
+	A.ns.Paths.Judge("Brann Oakheart", "F", A.ns.Now() - 20 * DAY)
+	A.ns.Paths.Judge("Brann Oakheart", "H", 1)
+	sim.advance(3)
+	local told, notify = 0, A.ns.Notify
+	A.ns.Notify = function(kind, text, ...)
+		if text:find("Brann Oakheart is ", 1, true) then told = told + 1 end
+		return notify(kind, text, ...)
+	end
+	A:slash("/dw promotions")
+	RowOf(sim, A, function(item) return item.name == "Brann Oakheart" end):Click()
+	A:click("Promote to Guardsman")
+	local secure = A.ns.GameButton.Secure()
+	secure:Click()
+	sim.advance(4)
+	check(A.ns.Roster.Get("Brann Oakheart").rank == "Guardsman" and told == 1, "the promotion is told when the roster shows it", told)
+	for _ = 1, 5 do
+		A:fire("GUILD_ROSTER_UPDATE")
+		sim.advance(3)
+	end
+	sim.advance(300)
+	check(told == 1, "and not again as the roster is read again", told)
+	check(A:sees("Brann Oakheart is Guardsman now"), "the window still says it")
+
+	-- the next step, without a /reload between
+	A.ns.GameButton.Close()
+	A:click("Promote to Crimson Guard")
+	check(secure:IsShown() and secure:GetAttribute("macrotext") == "/gpromote Brann Oakheart", "the button is there for the next step")
+	secure:Click()
+	sim.advance(4)
+	check(A.ns.Roster.Get("Brann Oakheart").rank == "Crimson Guard" and told == 2, "and that promotion is told once too", told)
+	check(#A.errors == 0, "no errors", table.concat(A.errors, " / "))
+end)
+
 scenario("paths: officers set the paths on Paths Setup; every member follows; lines not understood and ranks the game lacks are named; back to standard", function(sim, check)
 	sim.rankNames = CRIMSON
 	local A, B = Guild(sim, 2)

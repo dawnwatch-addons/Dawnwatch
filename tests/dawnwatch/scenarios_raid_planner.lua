@@ -38,6 +38,36 @@ scenario("raid planner: officers can open it; members and combat cannot", functi
 	check(frame and not frame:IsShown(), "a guild change closes the workspace")
 end)
 
+scenario("raid planner: it stays open as the roster is read again, also half loaded; it closes for one who is no officer any more", function(sim, check)
+	local a = sim.client("Hesta Brass", { guild = GUILD, level = 60 })
+	RaidRanks(a)
+	sim.advance(16)
+	a:slash("/dw raidplanner")
+	local frame = a.env.DawnwatchRaidPlanner
+	check(frame and frame:IsShown(), "open")
+	for _ = 1, 5 do
+		a:fire("GUILD_ROSTER_UPDATE", false)
+		sim.advance(12)
+	end
+	check(frame:IsShown(), "still open a minute and five roster updates later")
+	local whole = a.roster
+	a.roster = function(self)
+		local out = {}
+		for _, row in ipairs(whole(self)) do if row[1] ~= "Hesta Brass" then out[#out + 1] = row end end
+		out[#out + 1] = { "Tess Vale", "Member", 5, 60 }
+		return out
+	end
+	a.ns.Roster.Refresh()
+	check(a.ns.Officers.RankOf("Hesta Brass") == nil and frame:IsShown(), "a roster still loading, without the player, does not close it")
+	a.roster = function(self)
+		local list = whole(self)
+		for _, row in ipairs(list) do if row[1] == "Hesta Brass" then row[2], row[3] = "Member", 5 end end
+		return list
+	end
+	a.ns.Roster.Refresh()
+	check(not frame:IsShown(), "demoted : it closes")
+end)
+
 scenario("raid planner: the level and online filters intersect without removing assignments", function(sim, check)
 	local a = sim.client("Hesta Brass", { guild = GUILD, level = 60 })
 	local b = sim.client("Berrin Lake", { guild = GUILD, level = 60 })

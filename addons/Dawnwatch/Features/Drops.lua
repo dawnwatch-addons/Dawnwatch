@@ -155,6 +155,7 @@ local function Item(text)
 	end
 	return { link = link:sub(1, 255), id = id, quality = quality or 0 }
 end
+Drops.Item = Item
 
 -- A name in a line, as the roster has it ; the player's own for "You" (and for a line about the player).
 local function Who(text, self)
@@ -244,8 +245,14 @@ end
 
 -- How the character got it, or how the roll went : "won on Need 97" ; "looted" ; "Need 34, won by Brann Oakheart (Need 97)"
 function Drops.MineText(entry)
+	if entry.to then -- traded on (Features\Trades.lua)
+		local had = U.Copy(entry)
+		had.to = nil
+		return (entry.h == "m" and "master loot" or Drops.MineText(had)) .. "; traded to " .. entry.to
+	end
 	if entry.h == "l" then return "looted" end
 	if entry.h == "m" then return "from the loot master" end
+	if entry.h == "t" then return "traded by " .. tostring(entry.f) end
 	if entry.h then return "won on " .. Drops.ChoiceText(entry.h, entry.r) end
 	local mine = entry.s == "p" and "passed" or ("rolled " .. Drops.ChoiceText(entry.s, entry.r))
 	if entry.e then return mine .. "; everyone passed" end
@@ -253,15 +260,20 @@ function Drops.MineText(entry)
 	return mine
 end
 
--- The last `days` days : { items, epics, rolls, won, best }
+-- Did the character roll for it ? (Looted, from the loot master and traded are none.)
+function Drops.Rolled(entry)
+	return entry.s ~= nil or (entry.h ~= nil and entry.h ~= "l" and entry.h ~= "m" and entry.h ~= "t")
+end
+
+-- The last `days` days, without what was traded on : { items, epics, rolls, won, best }
 function Drops.MyCounts(days)
 	local counts = { items = 0, epics = 0, rolls = 0, won = 0, best = nil }
 	for _, entry in ipairs(Drops.Mine(ns.Now() - days * 86400)) do
-		if entry.h then
+		if entry.h and not entry.to then
 			counts.items = counts.items + 1
 			if (entry.q or 0) >= 4 then counts.epics = counts.epics + 1 end
 		end
-		if entry.s and entry.s ~= "p" or (entry.h and entry.h ~= "l" and entry.h ~= "m") then
+		if Drops.Rolled(entry) and entry.s ~= "p" then
 			counts.rolls = counts.rolls + 1
 			if entry.h then counts.won = counts.won + 1 end
 			if entry.r and (not counts.best or entry.r > counts.best) then counts.best = entry.r end
@@ -538,6 +550,7 @@ local function Key(to, item, at)
 	for position = 1, #to do sum = (sum * 31 + to:byte(position)) % 1679616 end
 	return U.Base36(item) .. "t" .. U.Base36(math.floor(at / 300)) .. "w" .. U.Base36(sum)
 end
+Drops.Key = Key
 
 -- A guildmate got an item here : written down for the guild (rare and better ; theirs, or one of theirs who has no
 -- Dawnwatch).
@@ -572,6 +585,7 @@ end
 local open = {}    -- rolls heard of and not ended, oldest first : { link, item, at, where, choices = { [who] = { s, r } }, order }
 local ended = {}   -- item .. "\031" .. winner (or "") -> when : a roll ended, so that the game's history and the lines
                    -- telling the same end make one (by the item's number : the two may write its link differently)
+local seen = {}    -- who .. "\031" .. item -> { at, place, boss, raid } : who was seen getting what, for its trade
 local won = {}     -- who .. "\031" .. item -> when they won it : "receives loot" after it is the same item
 
 local function Open(item, here)
@@ -641,7 +655,10 @@ local function End(item, winner, here)
 	local me = ns.Me()
 	local mine, theirs = drop.choices[me], winner and drop.choices[winner]
 	local place = drop.where or here
-	if winner then won[winner .. "\031" .. item.id] = now end
+	if winner then
+		won[winner .. "\031" .. item.id] = now
+		seen[winner .. "\031" .. item.id] = { at = now, place = place.place, boss = drop.boss or Boss(place), raid = place.raid }
+	end
 	if winner == me then
 		KeepMine({ a = now, l = item.link, i = item.id, q = item.quality, p = place.place, t = place.raid or nil, b = drop.boss or Boss(place),
 			h = mine and mine.s ~= "p" and mine.s or "n", r = mine and mine.r, k = RollList(drop) })
@@ -659,6 +676,7 @@ local function Got(item, who, count, here)
 		won[mark] = nil
 		return
 	end
+	seen[mark] = { at = now, place = here.place, boss = Boss(here), raid = here.raid }
 	local how = Master() and "m" or "l"
 	if who == ns.Me() and (item.quality or 0) >= Drops.KEEP_QUALITY then
 		KeepMine({ a = now, l = item.link, i = item.id, q = item.quality, n = count and count > 1 and count or nil, p = here.place,
@@ -724,10 +742,88 @@ function Drops.HistoryDrop(encounter, key)
 end
 
 ------------------------------------------------------------------------------------------------------------
--- The guild's, with Gargul's awards
+-- Loot traded on (Features\Trades.lua hears the trades)
 
--- How a find came : "Need 97" ; "looted" ; "from the loot master" ; for one of Gargul's : "Gargul, off spec"
+-- The character traded an item away : the newest of its own of that item, got within `within` seconds and not traded
+-- yet, says to whom from now on. Returns it, or nil when the item was no loot of theirs.
+function Drops.TradedAway(item, to, within)
+	for _, entry in ipairs(Drops.Mine(ns.Now() - within)) do
+		if entry.i == item and entry.h and not entry.to then
+			entry.to = to
+			Changed()
+			return entry
+		end
+	end
+	return nil
+end
+
+-- Where someone got that item : { at, place, boss, raid }, seen here or among the guild's finds ; nil when not known.
+function Drops.LootOf(who, item, within)
+	local since = ns.Now() - within
+	local had = seen[who .. "\031" .. item]
+	if had and had.at >= since then return had end
+	for _, one in ipairs(Drops.Guild(since)) do
+		if one.item == item and (one.to == who or one.first == who) then return one end
+	end
+	return nil
+end
+
+-- The character got an item by trade.
+function Drops.TradedHere(item, from, source)
+	if (item.quality or 0) < Drops.KEEP_QUALITY then return end
+	KeepMine({ a = ns.Now(), l = item.link, i = item.id, q = item.quality, p = source.place, t = source.raid or nil, b = source.boss, h = "t", f = from })
+end
+
+-- Each trade put to the find it moved : the newest of that item its giver held then. The entry's `to` is who has it now,
+-- `first` who got it, `trades` the trades, oldest first. A giver whose copies of the item were one find (two within a
+-- quarter of an hour) and who has traded that one already : another entry like it. A trade whose find is not known (not
+-- arrived yet) stands by itself.
+local function JoinTrades(out, since)
+	if not ns.Trades then return end -- a new file the running game has not loaded yet
+	local byItem = {}
+	for _, one in ipairs(out) do
+		byItem[one.item] = byItem[one.item] or {}
+		table.insert(byItem[one.item], one)
+	end
+	for _, trade in ipairs(ns.Trades.List(since)) do
+		local held, twin
+		for _, one in ipairs(byItem[trade.item] or {}) do
+			local age = trade.at - one.at
+			if age >= -120 and age <= ns.Trades.WITHIN then -- (two computers' clocks)
+				if one.to == trade.from and (not held or one.at > held.at) then held = one end
+				if one.first == trade.from and (not twin or one.at > twin.at) then twin = one end
+			end
+		end
+		if not held then
+			held = { key = "T" .. trade.key, item = trade.item, to = trade.from, at = twin and twin.at or trade.at, how = twin and twin.how,
+				roll = twin and twin.roll, place = twin and twin.place, boss = twin and twin.boss, raid = twin and twin.raid }
+			out[#out + 1] = held
+			byItem[trade.item] = byItem[trade.item] or {}
+			table.insert(byItem[trade.item], held)
+		end
+		held.first = held.first or held.to
+		held.trades = held.trades or {}
+		table.insert(held.trades, trade)
+		held.to = trade.to
+	end
+end
+
+------------------------------------------------------------------------------------------------------------
+-- The guild's, with Gargul's awards and the trades
+
+-- How a find came : "Need 97" ; "looted" ; "from the loot master" ; for one of Gargul's : "Gargul, off spec" ; and who
+-- traded it on : "traded by Song, then Brann, looted"
+local How
 function Drops.HowText(find)
+	local how = How(find)
+	if not find.trades then return how end
+	local by = {}
+	for index, trade in ipairs(find.trades) do by[index] = U.FirstName(trade.from) or trade.from end
+	return "traded by " .. table.concat(by, ", then ") .. (how ~= "" and (", " .. how) or "") -- first : a narrow list cuts the end
+end
+
+function How(find)
+	if not find.award and not find.how then return "" end
 	if find.award then
 		local how = ns.LootLog.How(find.award)
 		return "Gargul" .. (how ~= "" and (", " .. how) or "")
@@ -739,7 +835,7 @@ end
 
 -- Every find and every one of Gargul's awards since `since`, newest first ; an award and a find of the same item to
 -- the same member within half an hour are one (the award, with the find's place and boss).
--- { key, item, to, at, how, roll, place, boss, raid, award (Gargul's), find (Dawnwatch's) }
+-- { key, item, to, at, how, roll, place, boss, raid, award (Gargul's), find (Dawnwatch's), first, trades (JoinTrades) }
 function Drops.Guild(since)
 	-- the finds by member and item, so that each award looks at its own few and not at ninety days of them
 	local out, byWho = {}, {}
@@ -747,15 +843,25 @@ function Drops.Guild(since)
 		local one = { key = find.key, item = find.item, to = find.to, at = find.at, how = find.how, roll = find.roll,
 			place = find.place, boss = find.boss, raid = find.raid, find = find }
 		out[#out + 1] = one
-		local mark = tostring(find.to) .. "\031" .. tostring(find.item)
-		byWho[mark] = byWho[mark] or {}
-		table.insert(byWho[mark], one)
+	end
+	JoinTrades(out, since)
+	-- under everyone who held it : whoever Gargul gave it to may have traded it on
+	for _, one in ipairs(out) do
+		local function Under(who)
+			local mark = tostring(who) .. "\031" .. tostring(one.item)
+			byWho[mark] = byWho[mark] or {}
+			table.insert(byWho[mark], one)
+		end
+		Under(one.first or one.to)
+		for _, trade in ipairs(one.trades or {}) do Under(trade.to) end
 	end
 	for _, award in ipairs(ns.LootLog.List(since)) do
 		local same
 		if not award.de then
 			for _, one in ipairs(byWho[tostring(award.to) .. "\031" .. tostring(award.item)] or {}) do
-				if not one.award and math.abs(one.at - award.at) <= 1800 then same = one break end
+				-- (a loot master may award it long after taking it, and trade it after that)
+				local last = one.trades and one.trades[#one.trades].at or one.at
+				if not one.award and award.at >= one.at - 1800 and award.at <= last + 1800 then same = one break end
 			end
 		end
 		if same then

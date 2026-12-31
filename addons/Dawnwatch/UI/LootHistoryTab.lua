@@ -181,22 +181,17 @@ end
 
 local QUALITY_FLOOR = { all = 2, rare = 3, epic = 4 }
 
--- A roll : one the character made, won or not (a looted item or one from the loot master is none).
-local function Rolled(entry)
-	return entry.s ~= nil or (entry.h ~= nil and entry.h ~= "l" and entry.h ~= "m")
-end
-
 local function MineEntries()
 	local floor = QUALITY_FLOOR[mineQuality:Get()] or 2
 	local rolls = mineView:Get() == "rolls"
 	local text = U.Trim(mineSearch:GetText())
 	local out = {}
 	for _, entry in ipairs(ns.Drops.Mine()) do
-		local keep = (entry.q or 0) >= floor and (not rolls or Rolled(entry))
+		local keep = (entry.q or 0) >= floor and (not rolls or ns.Drops.Rolled(entry))
 		if keep and text ~= "" then
 			local _, name = U.ItemLink(entry.l or "")
 			keep = U.Contains(name or Compat.ItemName(entry.i) or "", text) or U.Contains(entry.p or "", text) or U.Contains(entry.b or "", text)
-				or U.Contains(entry.w or "", text)
+				or U.Contains(entry.w or "", text) or U.Contains(entry.to or "", text) or U.Contains(entry.f or "", text)
 		end
 		if keep then out[#out + 1] = entry end
 	end
@@ -224,7 +219,7 @@ local function DrawMine()
 			local got, rolled = 0, 0
 			for _, entry in ipairs(run.items) do
 				if entry.h then got = got + 1 end
-				if Rolled(entry) then rolled = rolled + 1 end
+				if ns.Drops.Rolled(entry) then rolled = rolled + 1 end
 			end
 			items[#items + 1] = { key = run.key, title = run.place .. (run.raid and "  (raid)" or ""),
 				sub = (Compat.DateText("%a %d %b", run.at) or "") .. "   " .. Count(got, "item") .. "   " .. Count(rolled, "roll") }
@@ -315,7 +310,15 @@ end
 local function Note()
 	if not Store.Setting("shareLoot") then return "Sharing your own finds is switched off (Settings, Sharing). You still see what guildmates' Dawnwatch sent." end
 	if not Store.Setting("useGargul") then return "Recording Gargul's awards is switched off on this computer (Settings, Automatic). You still see what guildmates recorded." end
-	return "The last ninety days: rare and better items guildmates got in dungeons and raids, each sent by their own Dawnwatch, and what Gargul awarded in the guild's raids."
+	return "The last ninety days: rare and better items guildmates got in dungeons and raids, who they were traded to, and what Gargul awarded."
+end
+
+-- Is one of those who traded it on of that name ?
+local function TradedBy(entry, text)
+	for _, trade in ipairs(entry.trades or {}) do
+		if U.Contains(trade.from, text) then return true end
+	end
+	return false
 end
 
 local function GuildEntries(since)
@@ -339,7 +342,7 @@ local function DrawHistory()
 		local items = {}
 		for _, entry in ipairs(entries) do
 			if text == "" or U.Contains(entry.to, text) or U.Contains(Compat.ItemName(entry.item) or "", text) or U.Contains(entry.place or "", text)
-				or U.Contains(entry.boss or "", text) then
+				or U.Contains(entry.boss or "", text) or TradedBy(entry, text) then
 				items[#items + 1] = { key = entry.key, entry = entry, when = Compat.DateText("%d %b", entry.at), where = true }
 			end
 		end
@@ -395,6 +398,9 @@ local function BuildHistory(frame)
 				if item.entry.find then
 					local found, problem = ns.Drops.Remove(item.entry.find.key)
 					ok, why = ok or found, found and why or problem
+				end
+				for _, trade in ipairs(item.entry.trades or {}) do
+					if ns.Trades.Remove(trade.key) then ok = true end
 				end
 				historyStatus:SetText(ok and "Taken out for everyone." or why)
 				historyStatus.dwSaid = true

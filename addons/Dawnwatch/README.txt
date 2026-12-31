@@ -1,4 +1,4 @@
-DAWNWATCH 0.48.0 (beta)
+DAWNWATCH 0.48.1 (beta)
 A guild hub for World of Warcraft: Forever (interface 16001)
 Made by Song and Rig, for Crimson Dawn and for any guild that wants it
 
@@ -183,7 +183,8 @@ WHAT THE PAGES DO
   Events & Groups (was Events & Loot until 0.46.0; /dw raids still opens it)
              Events: guild events with sign-up: Going, Maybe, Not Going, and your role.
              My Loot (under Me): what you looted and won in dungeons and raids, and every roll you made.
-             Guild Loot (was Loot History): what guildmates got there, and Gargul's raid awards
+             Guild Loot (was Loot History): what guildmates got there, and Gargul's raid awards,
+                        and who looted items were traded to
              (see LOOT WITHOUT GARGUL and LOOT HISTORY below).
   Officers   (officers only) who counts as an officer, the guild's profile, notices to the guild;
              Versions (developer mode). Promotions: members' requests and who meets a step, each
@@ -633,6 +634,8 @@ COMMANDS
   /dw keys             which keys open Dawnwatch and the guild window
   /dw christmas        the Christmas look on or off; /dw christmas snow or sleigh: the falling snow
                        or Santa's sleigh on or off; /dw christmas fly: the sleigh across now
+  /dw newyear          the New Year look on or off; /dw newyear confetti or fireworks: each on or
+                       off; /dw newyear fire: some fireworks now
   /dw sound on|off     the sound of an incoming call
   /dw share on|off     sharing your location
   /dw test             a made-up call on your computer only (nothing is sent)
@@ -653,7 +656,7 @@ GOOD TO KNOW
     Your own picture: 1024 x 128 pixels (or 256 or 512 high), .tga or .blp, in a folder of its own,
     Interface\AddOns\DawnwatchBanner\ (updates leave it alone). Restart the game, then type
     its name on the Look page.
-  * Christmas: from 1 December to 6 January the window dresses up: a garland with soft lights
+  * Christmas: from 1 to 26 December the window dresses up: a garland with soft lights
     and bows across its top, a strand of pine down each side, a Santa hat on the crest, gifts
     at its bottom corners and snow falling round it. Every 10 to 30 seconds Santa's sleigh flies
     by above the window: the game's own reindeer and Great-father Winter, waving, in a sleigh
@@ -661,6 +664,10 @@ GOOD TO KNOW
     "Christmas look": snow and Santa's sleigh (as installed), falling snow only, Santa's sleigh
     only, nothing falling or flying, or off; /dw christmas does the same. Only on your screen,
     and all of it stands still while the window is closed.
+  * New Year: from 27 December to 6 January the same pieces turn to gold tinsel, stars, a party
+    hat, a crate of rockets and confetti, and the game's own fireworks go up behind the window,
+    a few every 10 to 25 seconds, without sound. It follows the choice you made for Christmas:
+    whoever turned that off sees nothing new. /dw look or /dw newyear changes it.
   * Chat lines (/dw chatbox): what Dawnwatch tells you without being asked comes in six kinds,
     calls for help, enemies near, requests and polls, guild news, your camp, plan and loot, and
     Dawnwatch updates. Settings, Chat Box sends each kind to the chat tab you choose, or nowhere,

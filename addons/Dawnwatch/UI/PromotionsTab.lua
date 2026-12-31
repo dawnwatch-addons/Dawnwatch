@@ -363,7 +363,7 @@ local function OpenPromote()
 				.. ns.Paths.PromoteMacro(name) .. ", as if you typed it, and the game moves them up one rank"
 				.. ((clicks or 0) > 1 and (". " .. target .. " is " .. clicks .. " ranks up: click once, wait for the roster, click again.") or ".")
 				.. " Promoted shows only when the roster does."
-			if now and now.state == "promoted" then
+			if now and now.state == "promoted" and member.rank == target then -- not for the step after it (0.48.1)
 				view.status, view.colour, view.typed = name .. " is " .. member.rank .. " now, as the roster shows.", "good", nil
 			elseif now and now.state == "waiting" then
 				view.status = "Asked the game. Waiting for the roster to show it..."

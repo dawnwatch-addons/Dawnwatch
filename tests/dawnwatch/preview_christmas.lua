@@ -18,5 +18,22 @@ A.screenTop = nil
 A:slash("/dw look")
 sim.advance(1)
 shot("christmas-look", A, "DawnwatchHub")
+-- The New Year look : a moment with several shells up. Dawnwatch's own burst shows ; the game's model over it cannot
+-- be drawn here.
+A.today = { month = 12, day = 31 }
+A.ns.Christmas.Refresh()
+A:slash("/dw home")
+A.models = {}
+for _, shell in ipairs(A.ns.Fireworks.SHELLS) do A.models[shell[1]] = false end
+A.screenTop = 800
+A:slash("/dw newyear fire")
+for _ = 1, 3 do
+	sim.frames(0.9, 0.1)
+	A.ns.Fireworks.Launch()
+end
+sim.frames(1.6, 0.1)
+shot("newyear", A, "")
+A.ns.Fireworks.Stop()
+A.models, A.screenTop = nil, nil
 A.today = nil
 A.ns.Christmas.Refresh()

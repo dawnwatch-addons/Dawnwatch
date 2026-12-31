@@ -1410,6 +1410,23 @@ every 10 to 30 seconds: the game's own reindeer and Great-father Winter in a dra
 Settings, Look, "Christmas look": snow and Santa's sleigh (the default), falling snow only, the sleigh only, nothing
 falling or flying, or off. See 0.21.0 and 0.22.0 above.
 
+After 0.48.1 (the user, 2026-12-30: "lets transition everyones clients from a christmas theme, to a new years theme,
+via the world of warcraft fireworks and whatnot"), Christmas ends on 26 December and **the New Year look** runs from
+27 December to 6 January, by each computer's calendar. Nothing is sent: a guildmate sees it once their Dawnwatch has
+this version.
+
+- The same pieces in the same places with other pictures (`tools\dawnwatch_newyear.py`, `Media\newyear_*.tga`): gold
+  tinsel, hanging stars, rosettes, a party hat, a crate of rockets, confetti in five colours. A window already made is
+  dressed again when it opens on the 27th; no `/reload`.
+- **Fireworks** (`UI\Fireworks.lua`) for the sleigh: three to five shells, 1.6 to 2.6 seconds apart, then 10 to 25
+  seconds' rest, bursting over the top or beside the window, on frames behind it. They are the game's models by file
+  number: 166165 to 166170 (`Spells\Fireworks_*`, all six in this client's SpellVisualEffectName, build 1.60.1.71619).
+  Read from the files: the rocket climbs 8.33 yards and 2.78 forward in 1.5 s, bursts, sparks live 3 s, the animation
+  is 3 s long; so a shell is faded from 2.9 s and put away at 4.2, before a second burst at 4.5.
+- Behind each a soft burst drawn for Dawnwatch, alone and in full where the game has not loaded its model after a second.
+- No sound. The setting is `christmas`, the same one: its choices read "Confetti and fireworks" and so on while the New
+  Year look is on. `/dw newyear [on|off|confetti|fireworks|fire|now]`.
+
 0.13.0 (the user, 2026-11-23: "can we update the interface even more to use wow icons, and have a wallpaper of
 theramore garrison (header/banner) it looks a bit better since the last update but we need it to really look nice",
 with a screenshot of another guild addon's crafting page as "a real reference"). From that picture the building
@@ -1778,6 +1795,44 @@ guild's Gear page follow it.
 - The draft's paper doll and 3D model were left out: with the upgrades beside it the page has not the room. The
   Gear page shows the player in 3D; Ctrl-click (or the menu's Try It On) puts an item on in the game's dressing room.
 
+## Who loot was traded to (after 0.48.1, no version set yet)
+
+The user, 2026-12-29: "dawnwatch should also track master looted loot, and who it was traded to". A new file
+(`Features\Trades.lua`): the game must be started again.
+
+- What the loot master hands out from the loot window was tracked already ("receives loot" under Master Looter: "from the
+  loot master"). New: what someone takes themselves and trades on.
+- **Where it comes from**: the game's trade window. `TRADE_SHOW` and `UnitName("NPC")` give the partner,
+  `GetTradePlayerItemLink` / `GetTradeTargetItemLink` slots 1 to 6 what is in it, read when a side accepts
+  (`TRADE_ACCEPT_UPDATE`), and `UI_INFO_MESSAGE` with `ERR_TRADE_COMPLETE` that it is done. The same calls as the game's
+  own TradeFrame.lua; **the order of the last events is not known from the game**, so both orders are allowed for.
+- **Only loot**: given, when the character got it in a dungeon or a raid in the last seven days; received, when the other
+  was seen getting it or the guild's finds say so.
+- **Who writes it down**: the giver's Dawnwatch; the receiver's when the giver is a guildmate without Dawnwatch. A trade
+  between two without Dawnwatch cannot be seen by anyone else. Rare and better, under "My rare finds".
+- **Guild Loot**: the member shown is who has it now; "traded by Song, then Brann, from the loot master". The search finds
+  the givers too. Gargul's award, the find and the trade of one item are one row. An officer's Take Out of the Record takes
+  the trades with it. **My Loot**: "master loot; traded to Brann Oakheart", and "traded by Song Sky" for the receiver.
+- **How it travels**: a sheet book of its own (`GT`, scope `Q`). 0.48.x refuses a `GD` sheet with anything new in it, but
+  ignores a kind it does not know.
+
+## The Raid Planner closing by itself (after 0.48.1, no version set yet)
+
+The user, 2026-12-30: "raid planner keeps auto closing on me".
+
+- It closed on `OFFICERS_CHANGED`, which `Features\Officers.lua` fires after every read of the roster; opening the planner
+  asks for a read itself. It now closes on that signal only when the roster shows the player below the officers.
+- It still closes when a fight starts and when the player's guild changes. Plans are kept either way.
+
+## A promotion told again and again (0.48.1)
+
+The user, 2026-12-27: "after promoting, the message that checks to see if the person was promoted, keeps repeating".
+
+- `Settle` (`Features\Paths.lua`) runs at every read of the roster and told a promotion each time it saw the new rank. It
+  now stops once the promotion is told.
+- The same kept state held the Promote window shut for that member's next step until a `/reload`: it said "promoted" for the
+  step before. It says so now only while the member holds the rank the window is for.
+
 ## Kill on sight for a whole guild (0.48.0)
 
 The user, 2026-12-26: "we need ability to add KOS to a whole guild".
@@ -1969,6 +2024,7 @@ end of a kind is read by older clients as before. A kind a client does not know 
 | `BQ` | anyone, once after login, when looking at the Bank pages, and on hearing a guildmate hold newer tabs (0.24.1) | the revision held for each of the 8 tabs |
 | `GA` | the loot master's (or a raider's) Dawnwatch | the loot history, a sheet book (0.31.0): `b=` base time, `z=` raid names, `a=` awards `key:item:to:at:flags:revision:raid` (base 36) |
 | `GD` | the finder's (or a witness's) Dawnwatch | the guild's finds in dungeons and raids, a sheet book (0.37.0): `b=` base time, `z=` places, `y=` bosses, `a=` finds `key:item:to:at:how:roll:place:boss:flags:revision` (base 36) |
+| `GT` | the giver's (or the receiver's) Dawnwatch | looted items traded on, a sheet book (after 0.48.1): `b=` base time, `a=` trades `key:item:from:to:at:flags:revision` (base 36) |
 | `PR` | an officer | the guild's paths, a sheet book (0.32.0), the sheet `rules`: `m=` meanings `rank:words`, `s=` steps `from:to:letters` |
 | `PF` | an officer | the officers' word on one member (0.32.0): `w=` the member, `f=` facts `letter:value:by:at` (base 36) |
 | `PK` | an officer | KinFolk's records imported (0.34.0), a sheet `kin1`..`kin8`: `t=` the import's stamp, `n=` its parts, `m=` members, `x=` inviters and rank changes (0.36.0; see Paths and promotions) |
@@ -2322,6 +2378,10 @@ Run `/reload` first on both. Errors are in `/bugsack`.
 | 267 | 0.45.0, full restart (new files): `/dw uniforms`, choose each of the five | Your own character in 3D at the right, in that uniform with the guild's tabard; drag turns it, the wheel comes closer. **Say which piece is missing or wrong, and whether the tabard shows your guild's crest.** |
 | 268 | 0.45.0: `/dw consumables` | Your class, spec and race are chosen. Left: every kind with its best, and how many you carry. Click a few: the right side lists that kind best first. Names and icons fill in within seconds. **Say if an item keeps a red question mark, or if one does not exist in the game.** |
 | 269 | 0.45.0: on Consumables, choose another class, spec and race; then open the Gear Guide | The lists follow; the Gear Guide shows the same choice. Every Character tab still fits the window. |
+| 285 | After 0.48.1, full restart (new files and pictures), 27 December to 6 January: `/dw`, then `/dw newyear fire` | Gold tinsel, party hat, crates of rockets, confetti; rockets climb and burst behind the window, over its top and beside it. **Say if only a thin drawn burst shows with no rocket climbing to it (the game's model is not drawing), if they burst off-centre from the drawn one, or if they lie over a page.** |
+| 284 | After 0.48.1, an officer: open the Raid Planner out of combat and leave it open for five minutes | It stays open. |
+| 283 | After 0.48.1, full restart (new file): loot a rare or better item in a dungeon or raid, trade it to a guildmate, wait a minute | My Loot says "traded to <name>"; Guild Loot shows it under them, "traded by <you>". **If not, `/dw diag` and send the "Loot traded" line: it counts trades opened and complete.** |
+| 282 | 0.48.1, an officer: promote someone from Promotions, then play on for a few minutes | "<name> is <rank> now" is said once. |
 | 280 | 0.48.0: target an enemy who is in a guild, then `/dw diag` | "guild known of" is above 0. **If it stays 0 while you see enemies with a guild name, whole-guild marks cannot work on this client: say so.** |
 | 281 | 0.48.0: right-click that enemy's portrait, Kill on Sight: Guild | The guild is on War, KOS List; the next of theirs you see is announced as kill on sight, naming the guild. |
 | 278 | 0.48.0: open Hiscores | Kill on Sight comes first, then Patrol Points; Achievements lists members with their icons. **Say if an icon is missing or runs off.** |

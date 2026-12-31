@@ -24,6 +24,18 @@ for index, id in ipairs(core) do
 	sim.advance(4)
 end
 sim.advance(40)
+-- the loot master takes an epic and trades it to a raider, who trades it on (Features\Trades.lua)
+local cutter = { 17076, "Bonereaver's Edge", 4 }
+sim.bossDies(folk, "Ragnaros")
+sim.lootGot(folk, A.name, cutter)
+sim.advance(60)
+for _, pair in ipairs({ { A, folk[3] }, { folk[3], folk[4] } }) do
+	sim.openTrade(pair[1], pair[2])
+	sim.offer(pair[1], { cutter })
+	sim.accept(pair[1])
+	sim.accept(pair[2])
+	sim.advance(20)
+end
 -- 0.37.0 : a dungeon run without Gargul, from the game's loot lines (A's My Loot, everyone's Guild Loot)
 local five = { folk[1], folk[2], folk[3], folk[4], folk[5] }
 for _, who in ipairs(five) do who.raidZone, who.dungeon = nil, "Scholomance" end
